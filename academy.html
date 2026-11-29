@@ -1752,43 +1752,7 @@
           (assignment.rubric||[]).forEach(item=>rubric.append(activityText('li',item.criterion+' — '+item.points+' puntos')));
           card.append(rubric);
           if(adminPreview) {
-            card.append(activityText('p','Vista docente: el estudiante deberá entregar un archivo o fotografía.','activity-warning'));
-            const {data:{user:adminUser}}=await supabase.auth.getUser();
-            const submissions=await supabase.from('assignment_submissions').select('id,user_id,file_path,comment,score,status,feedback,submitted_at').eq('assignment_id',assignment.id).order('submitted_at',{ascending:false});
-            if(submissions.error) throw submissions.error;
-            if(!submissions.data?.length) card.append(activityText('p','Todavía no hay entregas de estudiantes.','learning-note'));
-            for(const submission of (submissions.data||[])) {
-              const review=document.createElement('div');review.className='question-field';
-              review.append(activityText('strong','Entrega · '+submission.user_id));
-              review.append(activityText('small','Enviada: '+new Date(submission.submitted_at).toLocaleString('es-EC')+' · Estado: '+submission.status));
-              if(submission.comment) review.append(activityText('p','Comentario: '+submission.comment));
-              const signed=await supabase.storage.from('academy-assignment-submissions').createSignedUrl(submission.file_path,3600);
-              if(!signed.error && signed.data?.signedUrl) {
-                const link=document.createElement('a');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Abrir archivo entregado';link.className='learning-material';review.append(link);
-              }
-              const gradeForm=document.createElement('form');gradeForm.className='question-field';
-              const scoreLabel=activityText('label','Calificación (0 a 10)');
-              const score=document.createElement('input');score.type='number';score.min='0';score.max='10';score.step='0.5';score.required=true;score.value=submission.score??'';
-              const feedbackInput=document.createElement('textarea');feedbackInput.placeholder='Explica los aciertos, aspectos por mejorar y recomendaciones concretas…';feedbackInput.maxLength=2000;feedbackInput.value=submission.feedback||'';
-              const feedbackHint=activityText('small','Comentario visible para el estudiante · máximo 2.000 caracteres','payment-meta');
-              const feedbackCount=activityText('small',feedbackInput.value.length+'/2000 caracteres','payment-meta');
-              feedbackInput.addEventListener('input',()=>feedbackCount.textContent=feedbackInput.value.length+'/2000 caracteres');
-              const save=document.createElement('button');save.type='submit';save.textContent='Guardar calificación y comentario';
-              gradeForm.append(scoreLabel,score,activityText('label','Retroalimentación para el estudiante'),feedbackInput,feedbackHint,feedbackCount,save);
-              gradeForm.addEventListener('submit',async event=>{
-                event.preventDefault();const value=Number(score.value);
-                if(!Number.isFinite(value)||value<0||value>10){showAdminMessage('La calificación debe estar entre 0 y 10.','error');return;}
-                save.disabled=true;
-                try {
-                  const result=await supabase.from('assignment_submissions').update({score:value,status:'reviewed',feedback:feedbackInput.value.trim()||null,reviewed_by:adminUser.id,reviewed_at:new Date().toISOString()}).eq('id',submission.id);
-                  if(result.error) throw result.error;
-                  showAdminMessage('Deber calificado correctamente.');
-                  await loadLessonActivities(lesson,true);
-                  area.remove();
-                } catch(error) { showAdminMessage(error.message||'No se pudo guardar la calificación.','error');save.disabled=false; }
-              });
-              review.append(gradeForm);card.append(review);
-            }
+            card.append(activityText('p','Vista previa docente: se muestra la configuración del deber. Las entregas y calificaciones reales no se cargan ni pueden modificarse desde esta vista.','activity-warning'));
           } else if(studentPreview) {
             card.append(activityText('p','Vista de estudiante: así aparecerá la entrega. No se subirá ningún archivo ni se creará una entrega real.','activity-warning'));
             const file=document.createElement('input');file.type='file';file.accept='.pdf,.jpg,.jpeg,.png,.webp';file.disabled=true;
@@ -1851,50 +1815,19 @@
           if(questionsResult.error) throw questionsResult.error;
           const questions=questionsResult.data||[];
           if(adminPreview) {
-            const keysResult=await supabase.from('assessment_answer_keys').select('question_id,expected_answer').in('question_id',questions.map(q=>q.id));
+            const questionsResult=await supabase.from('assessment_questions').select('id,prompt,question_type,options,points,sort_order').eq('assessment_id',assessment.id).order('sort_order',{ascending:true});
+            if(questionsResult.error) throw questionsResult.error;
+            const questions=questionsResult.data||[];
+            const keysResult=questions.length
+              ? await supabase.from('assessment_answer_keys').select('question_id,expected_answer').in('question_id',questions.map(q=>q.id))
+              : {data:[],error:null};
             if(keysResult.error) throw keysResult.error;
             const keys=new Map((keysResult.data||[]).map(k=>[k.question_id,k.expected_answer]));
-            card.append(activityText('strong','Clave de respuestas · Solo docente'));
+            card.append(activityText('p','Vista previa docente: preguntas y claves visibles solo para administración. No se muestran intentos reales ni se permiten cambios de calificaciones.','activity-warning'));
             questions.forEach((q,index)=>{
               card.append(activityText('p',(index+1)+'. '+q.prompt));
               card.append(activityText('p','Respuesta esperada: '+(keys.get(q.id)||'Sin clave'),'activity-warning'));
             });
-            const {data:{user:adminUser}}=await supabase.auth.getUser();
-            const attempts=await supabase.from('assessment_attempts').select('id,user_id,responses,score,status,feedback,submitted_at').eq('assessment_id',assessment.id).order('submitted_at',{ascending:false});
-            if(attempts.error) throw attempts.error;
-            if(!attempts.data?.length) card.append(activityText('p','Todavía no hay evaluaciones enviadas.','learning-note'));
-            for(const attempt of (attempts.data||[])) {
-              const review=document.createElement('div');review.className='question-field';
-              review.append(activityText('strong','Evaluación · '+attempt.user_id));
-              review.append(activityText('small','Enviada: '+new Date(attempt.submitted_at).toLocaleString('es-EC')+' · Estado: '+attempt.status));
-              const answers=new Map((attempt.responses||[]).map(item=>[item.question_id,item.answer]));
-              questions.forEach((q,index)=>{
-                review.append(activityText('p',(index+1)+'. '+q.prompt));
-                review.append(activityText('p','Respuesta: '+(answers.get(q.id)||'Sin respuesta'),'activity-warning'));
-              });
-              const gradeForm=document.createElement('form');gradeForm.className='question-field';
-              const scoreLabel=activityText('label','Calificación (0 a 3)');
-              const score=document.createElement('input');score.type='number';score.min='0';score.max='3';score.step='0.5';score.required=true;score.value=attempt.score??'';
-              const feedbackInput=document.createElement('textarea');feedbackInput.placeholder='Explica qué respuestas están bien fundamentadas y qué conceptos conviene reforzar…';feedbackInput.maxLength=2000;feedbackInput.value=attempt.feedback||'';
-              const feedbackHint=activityText('small','Comentario visible para el estudiante · máximo 2.000 caracteres','payment-meta');
-              const feedbackCount=activityText('small',feedbackInput.value.length+'/2000 caracteres','payment-meta');
-              feedbackInput.addEventListener('input',()=>feedbackCount.textContent=feedbackInput.value.length+'/2000 caracteres');
-              const save=document.createElement('button');save.type='submit';save.textContent='Guardar calificación y comentario';
-              gradeForm.append(scoreLabel,score,activityText('label','Retroalimentación para el estudiante'),feedbackInput,feedbackHint,feedbackCount,save);
-              gradeForm.addEventListener('submit',async event=>{
-                event.preventDefault();const value=Number(score.value);
-                if(!Number.isFinite(value)||value<0||value>3){showAdminMessage('La calificación debe estar entre 0 y 3.','error');return;}
-                save.disabled=true;
-                try {
-                  const result=await supabase.from('assessment_attempts').update({score:value,status:'reviewed',feedback:feedbackInput.value.trim()||null,reviewed_by:adminUser.id,reviewed_at:new Date().toISOString()}).eq('id',attempt.id);
-                  if(result.error) throw result.error;
-                  showAdminMessage('Evaluación calificada correctamente.');
-                  await loadLessonActivities(lesson,true);
-                  area.remove();
-                } catch(error) { showAdminMessage(error.message||'No se pudo guardar la calificación.','error');save.disabled=false; }
-              });
-              review.append(gradeForm);card.append(review);
-            }
           } else if(studentPreview) {
             card.append(activityText('p','Vista de estudiante: las respuestas se pueden revisar, pero el envío está desactivado y no se guardará información.','activity-warning'));
             questions.forEach((q,index)=>{
