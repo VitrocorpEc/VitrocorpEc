@@ -135,6 +135,36 @@
     .admin-preview-disabled{width:100%;min-height:72px;padding:9px;border:1px solid #d8e1d8;border-radius:8px;background:#f5f7f5;color:#718078}
     @media(max-width:700px){.admin-preview-layout{grid-template-columns:1fr}.admin-preview-area{padding:12px}}
 
+
+    /* Ajustes de presentación para el panel administrativo y la vista previa */
+    .admin-course{display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .admin-course>div:first-child{flex:1 1 360px;min-width:0}
+    .admin-course strong{display:block;line-height:1.4;margin:0 0 5px}
+    .admin-course small{display:block;line-height:1.5;overflow-wrap:anywhere}
+    .admin-course-actions{display:flex;flex:0 0 auto;align-items:center;gap:8px;flex-wrap:wrap}
+    .admin-course-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;white-space:normal;font:600 .85rem 'DM Sans';}
+    .admin-preview-head .admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .admin-preview-layout{align-items:start}
+    .admin-preview-module{display:block;padding:0 0 12px;margin:0 0 4px}
+    .admin-preview-module h4{display:block;line-height:1.4;margin:0 0 8px}
+    .admin-preview-module>p{display:block;margin:0 0 8px;line-height:1.55}
+    .admin-preview-lesson{display:block;box-sizing:border-box;width:100%;min-height:42px;margin:6px 0;padding:10px 12px;line-height:1.4;white-space:normal;text-align:left}
+    .admin-preview-player>h4{display:block;line-height:1.4;margin:0 0 10px}
+    .admin-preview-player>p{display:block;margin:8px 0 12px;line-height:1.6}
+    .admin-preview-materials{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+    .admin-preview-materials strong{display:block;margin-bottom:2px}
+    .admin-preview-materials a{display:block;width:fit-content;max-width:100%;line-height:1.5;padding:3px 0}
+    .admin-preview-activities{display:grid;gap:10px}
+    .admin-preview-activity-card{display:block;line-height:1.55}
+    @media(max-width:700px){
+      .admin-course{align-items:stretch;flex-direction:column;gap:10px}
+      .admin-course-actions{width:100%}
+      .admin-course-actions button{flex:1 1 auto}
+      .admin-preview-layout{grid-template-columns:minmax(0,1fr)}
+      .admin-preview-head{align-items:flex-start}
+      .admin-preview-head .admin-actions{width:100%}
+    }
+
 </style>
 </head>
 <body>
