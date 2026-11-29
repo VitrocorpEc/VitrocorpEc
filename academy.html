@@ -104,6 +104,37 @@
     .content-entry .lesson-row strong{font-size:.9rem}
     .content-status{font-size:.76rem;font-weight:700;color:#2d6a4f}
     .content-status.draft{color:#8a6420}
+
+    .admin-preview-area{display:grid;gap:16px;background:#f8fbf8;border:1px solid #cfe2d4;border-radius:14px;padding:18px;margin-top:18px}
+    .admin-preview-area[hidden]{display:none}
+    .admin-preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .admin-preview-head h3{margin:0;color:#214b37;font:700 1.05rem Syne,sans-serif}
+    .admin-preview-notice{padding:12px 14px;border:1px solid #ead7a7;background:#fff8e8;color:#73551b;border-radius:10px;font-size:.88rem;line-height:1.5}
+    .admin-preview-layout{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.6fr);gap:14px}
+    .admin-preview-modules,.admin-preview-player{background:#fff;border:1px solid #e4ebe4;border-radius:12px;padding:14px;min-width:0}
+    .admin-preview-modules{display:grid;align-content:start;gap:12px}
+    .admin-preview-module{border-bottom:1px solid #edf1ed;padding-bottom:10px}
+    .admin-preview-module h4{margin:0 0 8px;color:#214b37;font:700 .95rem Syne,sans-serif}
+    .admin-preview-lesson{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border:1px solid #d8e1d8;border-radius:8px;background:#f8fbf8;color:#2d6a4f;font:600 .85rem 'DM Sans';cursor:pointer}
+    .admin-preview-lesson[aria-current="true"]{background:#edf8f0;border-color:#40916c}
+    .admin-preview-player h4{font:700 1.05rem Syne,sans-serif;color:#214b37;margin:0 0 8px}
+    .admin-preview-player p{color:#52685a;line-height:1.6}
+    .admin-preview-video{width:100%;aspect-ratio:16/9;border:0;border-radius:9px;background:#10251a}
+    .admin-preview-materials,.admin-preview-activities{display:grid;gap:9px;margin-top:16px;padding-top:14px;border-top:1px solid #e7ede7}
+    .admin-preview-materials a{color:#2d6a4f;font-weight:600;overflow-wrap:anywhere}
+    .admin-preview-reading{margin-top:16px;padding:clamp(14px,3vw,24px);border:1px solid #dce9df;border-radius:10px;background:#fbfdfb;color:#304b3b;line-height:1.7;overflow-wrap:anywhere}
+    .admin-preview-reading h1,.admin-preview-reading h2,.admin-preview-reading h3,.admin-preview-reading h4{font-family:Syne,sans-serif;color:#214b37;line-height:1.3}
+    .admin-preview-reading table{width:100%;border-collapse:collapse;display:block;overflow-x:auto;font-size:.86rem}
+    .admin-preview-reading th,.admin-preview-reading td{border:1px solid #dce7dc;padding:8px;text-align:left;min-width:100px}
+    .admin-preview-reading th{background:#edf5ee}
+    .admin-preview-reading code{background:#edf3ed;padding:2px 4px;border-radius:4px}
+    .admin-preview-activity-card{padding:12px;border:1px solid #e4ebe4;border-radius:9px;background:#fff}
+    .admin-preview-activity-card h5{margin:0 0 7px;color:#214b37;font:700 .9rem Syne,sans-serif}
+    .admin-preview-activity-card p{margin:5px 0}
+    .admin-preview-answer{background:#fff8e8;border-radius:7px;padding:8px;color:#73551b!important}
+    .admin-preview-disabled{width:100%;min-height:72px;padding:9px;border:1px solid #d8e1d8;border-radius:8px;background:#f5f7f5;color:#718078}
+    @media(max-width:700px){.admin-preview-layout{grid-template-columns:1fr}.admin-preview-area{padding:12px}}
+
 </style>
 </head>
 <body>
@@ -208,6 +239,22 @@
         <div class="full admin-actions"><button class="admin-button" id="course-save" type="submit">Guardar curso</button><button class="admin-button secondary" id="course-cancel" type="button" hidden>Cancelar edición</button></div>
       </form>
       <div><h2>Cursos registrados</h2><div class="admin-course-list" id="admin-course-list"><div class="dash-empty">Cargando cursos…</div></div></div>
+
+      <section class="admin-preview-area" id="admin-preview-area" hidden aria-label="Vista previa administrativa del aula">
+        <div class="admin-preview-head">
+          <h3 id="admin-preview-title">Vista previa del aula</h3>
+          <div class="admin-actions">
+            <button type="button" class="admin-button secondary" id="admin-preview-student-toggle">Vista de estudiante</button>
+            <button type="button" class="admin-button secondary" id="admin-preview-close">Cerrar vista previa</button>
+          </div>
+        </div>
+        <div class="admin-preview-notice" id="admin-preview-notice">Vista previa de solo lectura. No crea matrículas, no registra progreso, no recibe entregas ni modifica evaluaciones.</div>
+        <div class="admin-preview-layout">
+          <div class="admin-preview-modules" id="admin-preview-modules">Cargando módulos…</div>
+          <div class="admin-preview-player" id="admin-preview-player"><p>Selecciona una lección para revisar su contenido.</p></div>
+        </div>
+        <div class="admin-preview-materials" id="admin-preview-course-materials" hidden></div>
+      </section>
       <div class="message" id="admin-message" role="status" aria-live="polite"></div>
     </section>
     </section>
@@ -441,6 +488,189 @@
       document.getElementById('course-repurchase').checked=true; document.getElementById('course-status').value='draft';
       document.getElementById('course-save').textContent='Guardar curso'; courseCancel.hidden=true;
     }
+
+    const adminPreviewArea=document.getElementById('admin-preview-area');
+    const adminPreviewTitle=document.getElementById('admin-preview-title');
+    const adminPreviewModules=document.getElementById('admin-preview-modules');
+    const adminPreviewPlayer=document.getElementById('admin-preview-player');
+    const adminPreviewCourseMaterials=document.getElementById('admin-preview-course-materials');
+    const adminPreviewStudentToggle=document.getElementById('admin-preview-student-toggle');
+    let adminPreviewCourseId=null,adminPreviewStudentMode=false,adminPreviewCurrentLesson=null;
+    const previewLessonSources={
+      'c56f59c2-dc51-46ad-9d23-ddad08e7674f':'bioemprendimiento/sesion-1-fundamentos-micropropagacion-bioseguridad.md',
+      '56d5fd4d-2190-4373-9d5d-2322d8c2e02b':'bioemprendimiento/sesion-2-procesos-clave-cultivo-in-vitro.md',
+      '6d067cd6-cc3c-4775-8533-04a4265b73d2':'bioemprendimiento/sesion-3-del-laboratorio-al-mercado.md',
+      'c078f863-1ee6-4a83-ba57-547645fa16f3':'bioemprendimiento/sesion-4-modelo-negocio-biotecnologico.md',
+      '29ca02df-2ccb-46f9-93ad-a421d76ea151':'bioemprendimiento/sesion-5-comunicar-ciencia-sin-perder-rigor.md',
+      'fd454b6d-d45b-485a-8c29-e8b97a4763ac':'bioemprendimiento/sesion-6-divulgacion-cientifica-motor-negocio.md',
+      'c825c7c3-7a4a-4548-b33b-13f23e7eb500':'canamo/sesion-1-matriz-cumplimiento-normativo-canamo.md',
+      '0a45fb21-f375-4e8d-8b6e-07801cc89319':'canamo/sesion-2-mapa-licencias-trazabilidad-documental.md',
+      '46a7439b-06dd-4da4-870a-43b92a1fadd2':'canamo/sesion-3-biologia-requerimientos-agronomicos-canamo.md',
+      '5366264a-77c9-4f4d-b629-2e19eeaa7b03':'canamo/sesion-4-propagacion-poscosecha-canamo.md',
+      '28a8fd72-dd19-4421-aa8f-9e633f5dd9a0':'canamo/sesion-5-procesamiento-aplicaciones-industriales-canamo.md',
+      '15286e05-4aac-41ee-96fa-931787102932':'canamo/sesion-6-modelo-negocio-producto-canamo.md'
+    };
+    function escapePreviewHtml(value) {
+      return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+    function formatPreviewInline(value) {
+      return escapePreviewHtml(value)
+        .replace(/`([^`]+)`/g,'<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+        .replace(/~~([^~]+)~~/g,'<del>$1</del>')
+        .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g,'$1<em>$2</em>');
+    }
+    function renderPreviewMarkdown(markdown) {
+      const lines=String(markdown||'').replace(/\r/g,'').split('\n');
+      const html=[];
+      let paragraph=[],listType=null,listItems=[];
+      const flushParagraph=()=>{if(paragraph.length){html.push('<p>'+paragraph.map(formatPreviewInline).join('<br>')+'</p>');paragraph=[];}};
+      const flushList=()=>{if(listType){const tag=listType==='ol'?'ol':'ul';html.push('<'+tag+'>'+listItems.map(item=>'<li>'+formatPreviewInline(item)+'</li>').join('')+'</'+tag+'>');listType=null;listItems=[];}};
+      const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim());
+      for(let i=0;i<lines.length;i++){
+        const line=lines[i],trim=line.trim();
+        if(!trim){flushParagraph();flushList();continue;}
+        if(/^\|.*\|$/.test(trim)&&i+1<lines.length&&/^\|?\s*:?-{3,}/.test(lines[i+1].trim())){
+          flushParagraph();flushList();
+          const headers=cells(line);i++;
+          i++;
+          const rows=[];
+          while(i<lines.length&&/^\|.*\|$/.test(lines[i].trim())){rows.push(cells(lines[i]));i++;}
+          i--;
+          html.push('<table><thead><tr>'+headers.map(cell=>'<th>'+formatPreviewInline(cell)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+formatPreviewInline(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table>');
+          continue;
+        }
+        const heading=trim.match(/^(#{1,4})\s+(.+)$/);
+        if(heading){flushParagraph();flushList();const level=Math.min(4,heading[1].length);html.push('<h'+level+'>'+formatPreviewInline(heading[2])+'</h'+level+'>');continue;}
+        if(/^(-{3,}|\*{3,}|_{3,})$/.test(trim)){flushParagraph();flushList();html.push('<hr>');continue;}
+        const bullet=trim.match(/^[-*+]\s+(.+)$/),ordered=trim.match(/^\d+[.)]\s+(.+)$/);
+        if(bullet||ordered){flushParagraph();const type=ordered?'ol':'ul';if(listType&&listType!==type)flushList();listType=type;listItems.push((bullet||ordered)[1]);continue;}
+        flushList();paragraph.push(trim.replace(/\s{2,}$/,''));
+      }
+      flushParagraph();flushList();
+      return html.join('');
+    }
+    function previewNode(tag,text,className){const node=document.createElement(tag);if(className)node.className=className;node.textContent=text??'';return node;}
+    function previewRawUrl(path){return 'https://raw.githubusercontent.com/VitrocorpEc/VitroCorpEc/academy/student-learning-preview/academy/content/'+path.split('/').map(encodeURIComponent).join('/');}
+    async function openAdminPreview(courseId,courseTitle){
+      const {data:isAdmin,error:adminError}=await supabase.rpc('is_current_user_admin');
+      if(adminError||isAdmin!==true){showMessage('No tienes autorización para abrir la vista previa administrativa.','error');return;}
+      adminPreviewCourseId=courseId;adminPreviewStudentMode=false;adminPreviewCurrentLesson=null;
+      adminPreviewArea.hidden=false;adminPreviewTitle.textContent='Vista previa: '+courseTitle;
+      adminPreviewStudentToggle.textContent='Vista de estudiante';
+      adminPreviewModules.textContent='Cargando módulos y lecciones…';
+      adminPreviewPlayer.replaceChildren(previewNode('p','Selecciona una lección para revisar su contenido.'));
+      adminPreviewCourseMaterials.replaceChildren();
+      adminPreviewCourseMaterials.hidden=true;
+      adminPreviewArea.scrollIntoView({behavior:'smooth',block:'start'});
+      const {data:modules,error:moduleError}=await supabase.from('course_modules').select('id,title,description,sort_order').eq('course_id',courseId).order('sort_order',{ascending:true});
+      if(moduleError){adminPreviewModules.textContent='No se pudieron cargar los módulos: '+moduleError.message;return;}
+      if(!modules?.length){adminPreviewModules.textContent='Este curso todavía no tiene módulos.';return;}
+      const moduleIds=modules.map(m=>m.id);
+      const {data:lessons,error:lessonError}=await supabase.from('course_lessons').select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes').in('module_id',moduleIds).order('sort_order',{ascending:true});
+      if(lessonError){adminPreviewModules.textContent='No se pudieron cargar las lecciones: '+lessonError.message;return;}
+      adminPreviewModules.replaceChildren();
+      modules.forEach(module=>{
+        const section=document.createElement('section');section.className='admin-preview-module';
+        section.append(previewNode('h4',module.title));
+        if(module.description)section.append(previewNode('p',module.description));
+        const moduleLessons=(lessons||[]).filter(l=>l.module_id===module.id);
+        if(!moduleLessons.length)section.append(previewNode('p','Este módulo todavía no tiene lecciones.'));
+        moduleLessons.forEach(lesson=>{
+          const button=previewNode('button',lesson.title,'admin-preview-lesson');button.type='button';
+          button.addEventListener('click',()=>showAdminPreviewLesson(lesson,button));
+          section.append(button);
+        });
+        adminPreviewModules.append(section);
+      });
+      const resources=courseId==='4292913b-fb96-4fdb-bfb9-bd2836e308ac'
+        ? ['bioemprendimiento/Micropropagacion.pdf','bioemprendimiento/bioemprendimiento Presentación1.pdf','bioemprendimiento/divulgacion sesion1.pdf','bioemprendimiento/divulgacion sesion2.pdf']
+        : courseId==='14127285-f903-4aad-8edd-cf725e44c6b9'
+        ? ['canamo/curso_canamo_sesion1.pdf','canamo/curso_canamo_sesion2.pdf'] : [];
+      if(resources.length){
+        adminPreviewCourseMaterials.hidden=false;
+        adminPreviewCourseMaterials.append(previewNode('strong','Material complementario del curso'));
+        resources.forEach(path=>{const link=previewNode('a',path.split('/').pop());link.href=previewRawUrl(path);link.target='_blank';link.rel='noopener';adminPreviewCourseMaterials.append(link);});
+      }
+    }
+    async function showAdminPreviewLesson(lesson,activeButton){
+      adminPreviewCurrentLesson=lesson;
+      adminPreviewModules.querySelectorAll('.admin-preview-lesson').forEach(button=>button.setAttribute('aria-current',String(button===activeButton)));
+      adminPreviewPlayer.replaceChildren();
+      adminPreviewPlayer.append(previewNode('h4',lesson.title));
+      if(lesson.description)adminPreviewPlayer.append(previewNode('p',lesson.description));
+      if(lesson.youtube_video_id&&/^[A-Za-z0-9_-]{11}$/.test(lesson.youtube_video_id)){
+        const frame=document.createElement('iframe');frame.className='admin-preview-video';frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(lesson.youtube_video_id);frame.title='Video: '+lesson.title;frame.loading='lazy';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;adminPreviewPlayer.append(frame);
+      }else adminPreviewPlayer.append(previewNode('p','Esta lección todavía no tiene un video disponible.'));
+      if(lesson.presentation_url){
+        try{const u=new URL(lesson.presentation_url);if(u.protocol==='https:'){const link=previewNode('a','Abrir material complementario');link.href=u.href;link.target='_blank';link.rel='noopener';adminPreviewPlayer.append(link);}}catch(_){}
+      }
+      const source=previewLessonSources[lesson.id];
+      if(source){
+        const reading=previewNode('section','Cargando lectura académica…','admin-preview-reading');adminPreviewPlayer.append(reading);
+        try{
+          const response=await fetch(previewRawUrl(source),{cache:'no-store'});
+          if(!response.ok)throw new Error('HTTP '+response.status);
+          reading.innerHTML=renderPreviewMarkdown(await response.text());
+        }catch(error){reading.textContent='No se pudo cargar la lectura académica ('+error.message+').';}
+      }
+      await loadAdminPreviewActivities(lesson);
+    }
+    async function loadAdminPreviewActivities(lesson){
+      const area=previewNode('section','','admin-preview-activities');
+      area.append(previewNode('h4','Actividades y evaluación'));
+      adminPreviewPlayer.append(area);
+      try{
+        const [assignmentResult,assessmentResult]=await Promise.all([
+          supabase.from('lesson_assignments').select('id,title,instructions,max_score,rubric,is_published').eq('lesson_id',lesson.id).maybeSingle(),
+          supabase.from('lesson_assessments').select('id,title,instructions,max_score,is_published').eq('lesson_id',lesson.id).maybeSingle()
+        ]);
+        if(assignmentResult.error)throw assignmentResult.error;
+        if(assessmentResult.error)throw assessmentResult.error;
+        const assignment=assignmentResult.data,assessment=assessmentResult.data;
+        if(assignment){
+          const card=previewNode('article','','admin-preview-activity-card');
+          card.append(previewNode('h5',assignment.title||'Actividad'));
+          if(assignment.instructions)card.append(previewNode('p',assignment.instructions));
+          if(assignment.rubric)card.append(previewNode('p','Rúbrica: '+(typeof assignment.rubric==='string'?assignment.rubric:JSON.stringify(assignment.rubric,null,2))));
+          if(adminPreviewStudentMode)card.append(previewNode('p','La entrega está desactivada en esta vista de estudiante.'));
+          area.append(card);
+        }
+        if(assessment){
+          const card=previewNode('article','','admin-preview-activity-card');
+          card.append(previewNode('h5',assessment.title||'Evaluación'));
+          if(assessment.instructions)card.append(previewNode('p',assessment.instructions));
+          const {data:questions,error:questionsError}=await supabase.from('assessment_questions').select('id,prompt,question_type,options,points,sort_order').eq('assessment_id',assessment.id).order('sort_order',{ascending:true});
+          if(questionsError)throw questionsError;
+          let keys=new Map();
+          if(!adminPreviewStudentMode&&(questions||[]).length){
+            const result=await supabase.from('assessment_answer_keys').select('question_id,expected_answer').in('question_id',questions.map(q=>q.id));
+            if(result.error)throw result.error;
+            keys=new Map((result.data||[]).map(k=>[k.question_id,k.expected_answer]));
+          }
+          (questions||[]).forEach((question,index)=>{
+            card.append(previewNode('p',(index+1)+'. '+question.prompt));
+            if(adminPreviewStudentMode){
+              const disabled=previewNode('textarea','','admin-preview-disabled');disabled.disabled=true;disabled.placeholder='Respuesta desactivada en vista previa.';card.append(disabled);
+            }else{
+              card.append(previewNode('p','Respuesta esperada: '+(keys.get(question.id)||'Sin clave'),'admin-preview-answer'));
+            }
+          });
+          card.append(previewNode('p',adminPreviewStudentMode?'Vista de estudiante: no se pueden enviar respuestas.':'Vista docente: se muestran las claves; no se consultan intentos ni calificaciones.','admin-preview-answer'));
+          area.append(card);
+        }
+        if(!assignment&&!assessment)area.append(previewNode('p','Esta lección no tiene actividades ni evaluaciones registradas.'));
+      }catch(error){area.append(previewNode('p','No se pudieron cargar las actividades: '+(error.message||'error desconocido')));}
+    }
+    adminPreviewStudentToggle.addEventListener('click',async()=>{
+      if(!adminPreviewCurrentLesson)return;
+      adminPreviewStudentMode=!adminPreviewStudentMode;
+      adminPreviewStudentToggle.textContent=adminPreviewStudentMode?'Volver a vista docente':'Vista de estudiante';
+      const active=adminPreviewModules.querySelector('.admin-preview-lesson[aria-current="true"]');
+      await showAdminPreviewLesson(adminPreviewCurrentLesson,active);
+    });
+    document.getElementById('admin-preview-close').addEventListener('click',()=>{adminPreviewArea.hidden=true;adminPreviewCurrentLesson=null;});
+
     async function loadAdminCourses() {
       adminCourseList.replaceChildren();
       const {data,error}=await supabase.from('courses').select('id,title,slug,price,access_duration_days,status,short_description,description,cover_image_url,allow_renewal,allow_repurchase').order('created_at',{ascending:false});
@@ -450,6 +680,7 @@
         const item=document.createElement('div');item.className='admin-course';const info=document.createElement('div');
         const name=document.createElement('strong');name.textContent=course.title;
         const details=document.createElement('small');details.textContent=course.slug+' · $'+Number(course.price).toFixed(2)+' · '+course.access_duration_days+' días · '+course.status;info.append(name,details);
+        const actions=document.createElement('div');actions.className='admin-course-actions';const preview=document.createElement('button');preview.type='button';preview.className='preview-button';preview.textContent='Vista previa del aula';preview.addEventListener('click',()=>openAdminPreview(course.id,course.title));actions.append(preview);
         const edit=document.createElement('button');edit.type='button';edit.textContent='Editar';
         edit.addEventListener('click',()=>{
           document.getElementById('course-id').value=course.id;document.getElementById('course-title').value=course.title||'';
@@ -459,7 +690,7 @@
           document.getElementById('course-cover').value=course.cover_image_url||'';document.getElementById('course-renewal').checked=Boolean(course.allow_renewal);
           document.getElementById('course-repurchase').checked=Boolean(course.allow_repurchase);document.getElementById('course-save').textContent='Actualizar curso';
           courseCancel.hidden=false;adminCourseForm.scrollIntoView({behavior:'smooth',block:'start'});
-        });item.append(info,edit);adminCourseList.append(item);
+        });actions.append(edit);item.append(info,actions);adminCourseList.append(item);
       });
     }
     const moduleForm = document.getElementById('module-form');
