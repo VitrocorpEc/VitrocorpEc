@@ -230,6 +230,12 @@
         <h2>Mis cursos</h2>
         <div class="dash-list" id="my-courses"><div class="dash-empty">Consultando tus matrículas…</div></div>
       </section>
+      <section class="dash-section" id="student-course-area" hidden>
+        <div class="dash-head"><div><div class="eyebrow">Aula virtual</div><h2 id="student-course-title">Curso</h2></div><button type="button" class="logout" id="student-course-close">Volver a mis cursos</button></div>
+        <div id="student-course-modules" class="admin-preview-modules"></div>
+        <div id="student-course-player" class="admin-preview-player"><p>Selecciona una lección para comenzar.</p></div>
+        <div id="student-course-materials" class="admin-preview-course-materials" hidden></div>
+      </section>
       <section class="dash-section">
         <h2>Cursos disponibles</h2>
         <div class="dash-list" id="available-courses"><div class="dash-empty">Consultando el catálogo…</div></div>
@@ -441,6 +447,7 @@
         item.append(status);
       }
       container.append(item);
+      return item;
     }
 
     async function renderDashboard(user) {
@@ -459,7 +466,7 @@
 
       const [profileResult, enrollmentResult, courseResult] = await Promise.all([
         supabase.from('student_profiles').select('full_name,country').eq('user_id', user.id).maybeSingle(),
-        supabase.from('enrollments').select('id,status,starts_at,expires_at,courses(title,short_description)').eq('user_id', user.id).order('created_at', { ascending: false }),
+        supabase.from('enrollments').select('id,course_id,status,starts_at,expires_at,courses(title,short_description)').eq('user_id', user.id).order('created_at', { ascending: false }),
         supabase.from('courses').select('id,title,short_description,access_duration_days').eq('status', 'published').order('created_at', { ascending: false })
       ]);
 
@@ -484,7 +491,14 @@
           const course = enrollment.courses;
           const expiry = enrollment.expires_at ? ' · Acceso hasta: ' + new Date(enrollment.expires_at).toLocaleDateString('es-EC') : '';
           const statusLabels = { active: 'Matrícula activa', pending: 'Pendiente', expired: 'Acceso vencido', revoked: 'Matrícula revocada' };
-          addCourseItem(myCourses, course?.title || 'Curso', (course?.short_description || 'Matrícula registrada') + expiry, statusLabels[enrollment.status] || enrollment.status);
+          const card=addCourseItem(myCourses, course?.title || 'Curso', (course?.short_description || 'Matrícula registrada') + expiry, statusLabels[enrollment.status] || enrollment.status);
+          const now=Date.now();
+          const active=enrollment.status==='active'&&(!enrollment.starts_at||new Date(enrollment.starts_at).getTime()<=now)&&(!enrollment.expires_at||new Date(enrollment.expires_at).getTime()>now);
+          if(active){
+            const enter=document.createElement('button');enter.type='button';enter.className='preview-button';enter.textContent='Entrar al curso';
+            enter.addEventListener('click',()=>openStudentCourse(enrollment.course_id,course?.title||'Curso'));
+            card.append(enter);
+          }
         });
       }
 
@@ -548,6 +562,100 @@
       '28a8fd72-dd19-4421-aa8f-9e633f5dd9a0':'14127285-f903-4aad-8edd-cf725e44c6b9/sesion-5-procesamiento-aplicaciones-industriales-canamo.md',
       '15286e05-4aac-41ee-96fa-931787102932':'14127285-f903-4aad-8edd-cf725e44c6b9/sesion-6-modelo-negocio-producto-canamo.md'
     };
+    const studentCourseArea=document.getElementById('student-course-area');
+    const studentCourseTitle=document.getElementById('student-course-title');
+    const studentCourseModules=document.getElementById('student-course-modules');
+    const studentCoursePlayer=document.getElementById('student-course-player');
+    const studentCourseMaterials=document.getElementById('student-course-materials');
+
+    document.getElementById('student-course-close').addEventListener('click',()=>{
+      studentCourseArea.hidden=true;
+      document.getElementById('my-courses').parentElement.hidden=false;
+    });
+
+    async function openStudentCourse(courseId,courseTitle){
+      if(!courseId)return;
+      studentCourseArea.hidden=false;
+      document.getElementById('my-courses').parentElement.hidden=true;
+      studentCourseTitle.textContent=courseTitle;
+      studentCourseModules.textContent='Cargando módulos…';
+      studentCoursePlayer.replaceChildren(previewNode('p','Selecciona una lección para comenzar.'));
+      studentCourseMaterials.replaceChildren();
+      studentCourseMaterials.hidden=true;
+      studentCourseArea.scrollIntoView({behavior:'smooth',block:'start'});
+      const {data:modules,error:moduleError}=await supabase.from('course_modules')
+        .select('id,title,description,sort_order').eq('course_id',courseId).order('sort_order',{ascending:true});
+      if(moduleError){studentCourseModules.textContent='No se pudieron cargar los módulos. '+moduleError.message;return;}
+      if(!modules?.length){studentCourseModules.textContent='Este curso no tiene módulos publicados disponibles.';return;}
+      const moduleIds=modules.map(module=>module.id);
+      const {data:lessons,error:lessonError}=await supabase.from('course_lessons')
+        .select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes')
+        .in('module_id',moduleIds).eq('is_published',true).order('sort_order',{ascending:true});
+      if(lessonError){studentCourseModules.textContent='No se pudieron cargar las lecciones. '+lessonError.message;return;}
+      studentCourseModules.replaceChildren();
+      modules.forEach(module=>{
+        const section=document.createElement('section');section.className='admin-preview-module';
+        section.append(previewNode('h4',module.title));
+        if(module.description)section.append(previewNode('p',module.description));
+        const moduleLessons=(lessons||[]).filter(lesson=>lesson.module_id===module.id);
+        if(!moduleLessons.length)section.append(previewNode('p','Todavía no hay lecciones publicadas en este módulo.'));
+        moduleLessons.forEach(lesson=>{
+          const button=previewNode('button',lesson.title,'admin-preview-lesson');button.type='button';
+          button.addEventListener('click',()=>showStudentLesson(lesson,button));
+          section.append(button);
+        });
+        studentCourseModules.append(section);
+      });
+      const resources=courseId==='4292913b-fb96-4fdb-bfb9-bd2836e308ac'
+        ? ['4292913b-fb96-4fdb-bfb9-bd2836e308ac/Micropropagacion.pdf','4292913b-fb96-4fdb-bfb9-bd2836e308ac/bioemprendimiento-presentacion1.pdf.pdf','4292913b-fb96-4fdb-bfb9-bd2836e308ac/divulgacion sesion1.pdf','4292913b-fb96-4fdb-bfb9-bd2836e308ac/divulgacion sesion2.pdf']
+        : courseId==='14127285-f903-4aad-8edd-cf725e44c6b9'
+        ? ['14127285-f903-4aad-8edd-cf725e44c6b9/curso_canamo_sesion1.pdf','14127285-f903-4aad-8edd-cf725e44c6b9/curso_canamo_sesion2.pdf'] : [];
+      if(resources.length){
+        studentCourseMaterials.hidden=false;
+        studentCourseMaterials.append(previewNode('strong','Material complementario del curso'));
+        resources.forEach(path=>{
+          const filename=path.split('/').pop();
+          const link=previewNode('a','Ver '+filename);link.href='#';
+          link.addEventListener('click',async event=>{
+            event.preventDefault();
+            const pdfWindow=window.open('about:blank','_blank');
+            if(!pdfWindow){showMessage('Permite las ventanas emergentes para abrir el PDF.','error');return;}
+            pdfWindow.document.title=filename;pdfWindow.document.body.textContent='Cargando documento…';
+            try{
+              const blob=await downloadPreviewStorageObject(path);
+              const pdfBlob=blob.type==='application/pdf'?blob:new Blob([blob],{type:'application/pdf'});
+              const objectUrl=URL.createObjectURL(pdfBlob);pdfWindow.location.replace(objectUrl);
+              window.setTimeout(()=>URL.revokeObjectURL(objectUrl),5*60*1000);
+            }catch(error){pdfWindow.close();showMessage('No se pudo abrir el PDF: '+error.message,'error');}
+          });
+          studentCourseMaterials.append(link);
+        });
+      }
+    }
+
+    async function showStudentLesson(lesson,activeButton){
+      studentCourseModules.querySelectorAll('.admin-preview-lesson').forEach(button=>button.setAttribute('aria-current',String(button===activeButton)));
+      studentCoursePlayer.replaceChildren(previewNode('h3',lesson.title));
+      if(lesson.description)studentCoursePlayer.append(previewNode('p',lesson.description));
+      if(lesson.youtube_video_id&&/^[A-Za-z0-9_-]{11}$/.test(lesson.youtube_video_id)){
+        const frame=document.createElement('iframe');frame.className='admin-preview-video';
+        frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(lesson.youtube_video_id);
+        frame.title='Video: '+lesson.title;frame.loading='lazy';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;
+        studentCoursePlayer.append(frame);
+      }
+      if(lesson.presentation_url){
+        try{const u=new URL(lesson.presentation_url);if(u.protocol==='https:'){const link=previewNode('a','Abrir material de la lección');link.href=u.href;link.target='_blank';link.rel='noopener';studentCoursePlayer.append(link);}}catch(_){}
+      }
+      const source=previewLessonSources[lesson.id];
+      if(source){
+        const reading=previewNode('section','Cargando lectura…','admin-preview-reading');studentCoursePlayer.append(reading);
+        try{
+          const blob=await downloadPreviewStorageObject(source);
+          reading.innerHTML=renderPreviewMarkdown(await blob.text());
+        }catch(error){reading.textContent='No se pudo cargar la lectura: '+error.message;}
+      }
+    }
+
     function escapePreviewHtml(value) {
       return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
     }
