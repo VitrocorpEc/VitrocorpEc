@@ -646,18 +646,24 @@
         adminPreviewCourseMaterials.append(previewNode('strong','Material complementario del curso'));
         resources.forEach(path=>{
           const filename=path.split('/').pop();
-          const link=previewNode('a','Descargar '+filename);
+          const link=previewNode('a','Ver '+filename);
           link.href='#';link.addEventListener('click',async event=>{
-            event.preventDefault();link.setAttribute('aria-busy','true');
+            event.preventDefault();
+            const previewWindow=window.open('about:blank','_blank');
+            if(!previewWindow){showMessage('Permite las ventanas emergentes para abrir el PDF.','error');return;}
+            previewWindow.document.title=filename;
+            previewWindow.document.body.textContent='Cargando documento…';
+            link.setAttribute('aria-busy','true');
             try{
               const blob=await downloadPreviewStorageObject(path);
-              const objectUrl=URL.createObjectURL(blob);
-              const downloadLink=document.createElement('a');
-              downloadLink.href=objectUrl;downloadLink.download=filename;
-              document.body.append(downloadLink);downloadLink.click();downloadLink.remove();
-              window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-            }catch(error){showMessage('No se pudo descargar el material: '+error.message,'error');}
-            finally{link.removeAttribute('aria-busy');}
+              const pdfBlob=blob.type==='application/pdf'?blob:new Blob([blob],{type:'application/pdf'});
+              const objectUrl=URL.createObjectURL(pdfBlob);
+              previewWindow.location.replace(objectUrl);
+              window.setTimeout(()=>URL.revokeObjectURL(objectUrl),5*60*1000);
+            }catch(error){
+              previewWindow.close();
+              showMessage('No se pudo abrir el material: '+error.message,'error');
+            }finally{link.removeAttribute('aria-busy');}
           });
           adminPreviewCourseMaterials.append(link);
         });
