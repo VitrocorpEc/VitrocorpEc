@@ -78,6 +78,18 @@ Implementar primero el ciclo de pago bancario en la rama aislada de QA: botón d
 
 Después conectar en la interfaz las RPC de gestión de matrículas y emisión de certificados que ya existen. No se ha ejecutado ninguna de estas funciones de escritura en el proyecto remoto durante esta revisión.
 
+## Implementación inicial de interfaz — flujo de transferencia bancaria (pendiente de prueba local)
+
+Se añadió a `academy.html` en esta rama QA una primera integración de interfaz para las funciones existentes:
+
+- Botón de inscripción para cursos con precio mayor que cero, conectado a `create_bank_transfer_payment`.
+- Visualización de datos bancarios de la solicitud mediante `get_bank_transfer_details`.
+- Formulario de comprobante que acepta PDF/JPG/PNG/WEBP hasta 5 MB, carga al bucket privado `academy-payment-proofs` en la ruta `user_id/payment_id/filename` y llama a `attach_bank_transfer_proof`.
+- Panel administrativo con enlace temporal al comprobante y botones de aprobar/rechazar mediante `admin_review_payment_submission`; al aprobar, el backend crea la matrícula.
+- Las acciones se mantienen deshabilitadas fuera del Supabase local aislado por el guardado de solo lectura ya existente.
+
+Esta es una modificación de código en la rama QA solamente. Aún no se ha descargado ni ejecutado en el navegador local, y no se ha realizado una compra de prueba, carga de comprobante ni aprobación. Se debe validar el flujo de extremo a extremo en el stack local antes de considerarlo completado. Los cursos gratuitos siguen sin flujo de autoservicio y requieren una decisión de producto/operación.
+
 ## Orden recomendado para terminar con el menor retrabajo
 
 1. Crear una rama de candidato de lanzamiento separada de QA y definir configuración de producción/staging sin reutilizar la clave local.
