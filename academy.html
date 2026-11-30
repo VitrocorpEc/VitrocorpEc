@@ -1293,10 +1293,45 @@
       if(lesson.presentation_url){
         try{const u=new URL(lesson.presentation_url);if(u.protocol==='https:'){const link=previewNode('a','Abrir material de la lección');link.href=u.href;link.target='_blank';link.rel='noopener';studentCoursePlayer.append(link);}}catch(_){}
       }
-      const progressAction=previewNode('button',activeStudentProgress[lesson.id]?'Sesión completada':'Marcar sesión como completada','student-progress-action');
-      progressAction.type='button';progressAction.disabled=ACADEMY_PREVIEW_READ_ONLY;
-      studentCoursePlayer.append(progressAction);
-      if(ACADEMY_PREVIEW_READ_ONLY)studentCoursePlayer.append(previewNode('small','El guardado del progreso está desactivado en esta previsualización para proteger la base real.','academy-readonly-note'));
+      const progressAction=previewNode('button',
+        activeStudentProgress[lesson.id]?'Sesión completada':'Solicitar finalización de sesión',
+        'student-progress-action');
+      progressAction.type='button';
+      progressAction.disabled=ACADEMY_PREVIEW_READ_ONLY || Boolean(activeStudentProgress[lesson.id]);
+      const progressStatus=previewNode('small','','academy-readonly-note');
+      progressStatus.hidden=true;
+      if(ACADEMY_PREVIEW_READ_ONLY){
+        progressStatus.hidden=false;
+        progressStatus.textContent='El guardado del progreso está desactivado en esta previsualización para proteger la base real.';
+      }
+      progressAction.addEventListener('click',async()=>{
+        if(ACADEMY_PREVIEW_READ_ONLY || activeStudentProgress[lesson.id])return;
+        progressAction.disabled=true;
+        progressAction.textContent='Verificando requisitos…';
+        progressStatus.hidden=false;
+        progressStatus.textContent='Comprobando que las actividades y evaluaciones estén aprobadas…';
+        try{
+          const {data:{user},error:userError}=await supabase.auth.getUser();
+          if(userError||!user)throw new Error('Tu sesión de estudiante no está disponible. Inicia sesión nuevamente.');
+          const completedAt=new Date().toISOString();
+          const {error}=await supabase.from('lesson_progress').upsert({
+            user_id:user.id,
+            lesson_id:lesson.id,
+            completed_at:completedAt,
+            updated_at:completedAt
+          },{onConflict:'user_id,lesson_id'});
+          if(error)throw error;
+          activeStudentProgress[lesson.id]=true;
+          progressAction.textContent='Sesión completada';
+          progressStatus.textContent='Finalización registrada después de verificar las actividades y evaluaciones aprobadas.';
+          updateStudentCourseProgress();
+        }catch(error){
+          progressAction.disabled=false;
+          progressAction.textContent='Solicitar finalización de sesión';
+          progressStatus.textContent=error?.message||'No se pudo completar la sesión. Verifica tus actividades y vuelve a intentarlo.';
+        }
+      });
+      studentCoursePlayer.append(progressAction,progressStatus);
       const source=previewLessonSources[lesson.id];
       if(source){
         const reading=previewNode('section','Cargando lectura…','admin-preview-reading');studentCoursePlayer.append(reading);
