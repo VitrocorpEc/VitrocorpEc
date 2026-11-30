@@ -173,6 +173,22 @@
     .admin-preview-rubric-points{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:#e6f3e9;color:#2d6a4f;font-size:.78rem;font-weight:700;white-space:nowrap}
     .admin-preview-rubric-total{margin:12px 0 0;padding-top:9px;border-top:1px solid #dce9df;color:#214b37;font-weight:700}
     .admin-preview-rubric-plain{white-space:pre-wrap;overflow-wrap:anywhere}
+
+    .academy-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:14px 0}
+    .academy-metrics>div{border:1px solid #dce8df;border-radius:12px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:4px}
+    .academy-metrics strong{font-size:1.45rem;color:#195c3d}
+    .academy-metrics span{font-size:.82rem;color:#53645a}
+    .student-player-progress{margin:14px 0;padding:12px;border:1px solid #dce8df;border-radius:10px;background:#f7fbf8}
+    .student-progress-action{display:inline-flex;align-items:center;gap:8px;margin:10px 0;padding:9px 12px;border:1px solid #a9c9b3;border-radius:8px;background:#f3faf5;color:#245d3a;font-weight:600}
+    .student-progress-action:disabled{opacity:.7;cursor:not-allowed}
+    .academy-readonly-note{display:block;margin-top:8px;padding:9px 11px;border-radius:8px;background:#f3f5f3;color:#53645a;font-size:.82rem}
+    .academy-record-meta{display:block;color:#607067;font-size:.82rem;margin-top:4px}
+    .academy-activity-card{margin:14px 0;padding:14px;border:1px solid #dce8df;border-radius:12px;background:#fff}
+    .academy-activity-card h4{margin:0 0 8px}
+    .academy-activity-question{padding:10px 0;border-top:1px solid #edf1ed}
+    .academy-status{display:inline-block;border-radius:20px;background:#eef3ef;padding:3px 9px;font-size:.78rem;color:#47584d}
+    @media(max-width:640px){.academy-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -226,13 +242,30 @@
         <article class="dash-card"><h3>Correo de acceso</h3><p id="dash-email">Cargando…</p></article>
         <article class="dash-card"><h3>Estado de cuenta</h3><p>Cuenta activa</p></article>
       </div>
-      <section class="dash-section">
+      
+      <section class="dash-section" id="student-progress-section">
+        <h2>Mi progreso de aprendizaje</h2>
+        <p class="dash-muted">Avance calculado desde las sesiones completadas de tus matrículas vigentes.</p>
+        <div class="academy-metrics" id="student-progress-metrics">
+          <div><strong id="student-progress-completed">—</strong><span>Sesiones completadas</span></div>
+          <div><strong id="student-progress-total">—</strong><span>Sesiones disponibles</span></div>
+          <div><strong id="student-progress-percent">—</strong><span>Avance general</span></div>
+        </div>
+        <div class="dash-list" id="student-course-progress-list"><div class="dash-empty">Calculando progreso…</div></div>
+      </section>
+      <section class="dash-section" id="student-notifications-section">
+        <h2>Avisos y novedades</h2>
+        <p class="dash-muted">Actualizaciones de pagos, entregas y evaluaciones revisadas.</p>
+        <div class="dash-list" id="student-notifications-list"><div class="dash-empty">Consultando novedades…</div></div>
+      </section>
+<section class="dash-section">
         <h2>Mis cursos</h2>
         <div class="dash-list" id="my-courses"><div class="dash-empty">Consultando tus matrículas…</div></div>
       </section>
       <section class="dash-section" id="student-course-area" hidden>
         <div class="dash-head"><div><div class="eyebrow">Aula virtual</div><h2 id="student-course-title">Curso</h2></div><button type="button" class="logout" id="student-course-close">Volver a mis cursos</button></div>
         <div id="student-course-modules" class="admin-preview-modules"></div>
+        <div class="student-player-progress" id="student-course-progress" hidden></div>
         <div id="student-course-player" class="admin-preview-player"><p>Selecciona una lección para comenzar.</p></div>
         <div id="student-course-materials" class="admin-preview-course-materials" hidden></div>
       </section>
@@ -240,10 +273,55 @@
         <h2>Cursos disponibles</h2>
         <div class="dash-list" id="available-courses"><div class="dash-empty">Consultando el catálogo…</div></div>
       </section>
+
+      <section class="dash-section" id="student-payments-section">
+        <h2>Mis pagos e inscripciones</h2>
+        <p class="dash-muted">Consulta el estado de tus solicitudes. Las acciones de pago permanecen desactivadas en esta rama de pruebas.</p>
+        <div class="dash-list" id="student-payment-list"><div class="dash-empty">Cargando solicitudes…</div></div>
+      </section>
+      <section class="dash-section" id="student-certificates-section">
+        <h2>Mis certificados</h2>
+        <p class="dash-muted">Certificados emitidos y su estado de validación.</p>
+        <div class="dash-list" id="student-certificate-list"><div class="dash-empty">Consultando certificados…</div></div>
+      </section>
       <p class="small">El acceso a las clases y materiales se habilitará cuando publiquemos los cursos y activemos las matrículas correspondientes.</p>
 
     <section class="admin-panel" id="admin-dashboard" hidden aria-label="Panel administrativo">
       <div><div class="eyebrow">Administración privada</div><h2>Gestión de VitroCorp Academy</h2><p class="dash-muted">Crea cursos, edita su información y controla su publicación.</p></div>
+
+      <section class="dash-section" id="admin-academic-overview">
+        <h2>Centro de seguimiento académico</h2>
+        <p class="dash-muted">Resumen de entregas, evaluaciones, matrículas y pagos.</p>
+        <div class="academy-metrics">
+          <div><strong id="admin-overview-assignments">—</strong><span>Entregas pendientes</span></div>
+          <div><strong id="admin-overview-assessments">—</strong><span>Evaluaciones pendientes</span></div>
+          <div><strong id="admin-overview-enrollments">—</strong><span>Matrículas</span></div>
+          <div><strong id="admin-overview-payments">—</strong><span>Pagos por revisar</span></div>
+        </div>
+      </section>
+      <section class="dash-section" id="admin-enrollments-section">
+        <h2>Gestión de matrículas</h2>
+        <p class="dash-muted">Consulta de estudiantes, cursos, vigencia e historial administrativo. Sin acciones de modificación.</p>
+        <div class="dash-list" id="admin-enrollment-list"><div class="dash-empty">Cargando matrículas…</div></div>
+        <h3>Historial administrativo</h3>
+        <div class="dash-list" id="admin-enrollment-history-list"><div class="dash-empty">Cargando historial…</div></div>
+      </section>
+      <section class="dash-section" id="admin-payments-section">
+        <h2>Revisión de pagos</h2>
+        <p class="dash-muted">Consulta de solicitudes y comprobantes. Aprobar o rechazar pagos está desactivado en esta rama.</p>
+        <div class="dash-list" id="admin-payment-list"><div class="dash-empty">Cargando pagos…</div></div>
+      </section>
+      <section class="dash-section" id="admin-certificates-section">
+        <h2>Emisión de certificados</h2>
+        <p class="dash-muted">La emisión requiere matrícula vigente, sesiones completadas y actividades aprobadas. Se muestra el formulario, pero la emisión está bloqueada.</p>
+        <form id="admin-certificate-form" class="admin-form">
+          <div><label for="certificate-user-id">ID del estudiante</label><input id="certificate-user-id" required placeholder="UUID del estudiante"></div>
+          <div><label for="certificate-course-id">ID del curso</label><input id="certificate-course-id" required placeholder="UUID del curso"></div>
+          <div class="full"><label for="certificate-student-name">Nombre del estudiante</label><input id="certificate-student-name" required maxlength="180"></div>
+          <div class="full"><button class="admin-button" type="submit" id="certificate-issue-button">Verificar requisitos y emitir</button></div>
+        </form>
+        <p class="dash-muted" id="admin-certificate-message" aria-live="polite"></p>
+      </section>
       <section class="content-manager" aria-label="Gestión de módulos y lecciones">
         <div><h2>Contenido académico</h2><p class="dash-muted">Organiza los cursos en módulos y añade lecciones con videos de YouTube no listados y presentaciones.</p></div>
         <form id="module-form" class="admin-form">
@@ -319,7 +397,67 @@
 
     const SUPABASE_URL = 'https://saxwbaiebvqfltumuqqo.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_zO0b2kb3oWMTlgrWJvhlPw_eTdK7AYK';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const ACADEMY_PREVIEW_READ_ONLY = true;
+    function previewWriteBlocked(action) {
+      throw new Error('Acción bloqueada en la previsualización: '+action+'. Esta rama usa la base real y solo permite lectura.');
+    }
+    function wrapReadOnlyQuery(query) {
+      if(!query || (typeof query!=='object' && typeof query!=='function')) return query;
+      return new Proxy(query,{
+        get(target,property){
+          if(['insert','update','upsert','delete'].includes(String(property))) return ()=>previewWriteBlocked('guardar datos académicos');
+          const value=Reflect.get(target,property,target);
+          if(property==='then') return typeof value==='function'?value.bind(target):value;
+          if(typeof value==='function') return (...args)=>{
+            const result=value.apply(target,args);
+            return result && typeof result==='object' ? wrapReadOnlyQuery(result) : result;
+          };
+          return value;
+        }
+      });
+    }
+    function createReadOnlySupabaseClient(client) {
+      const readOnlyRpcs=new Set(['is_current_user_admin','get_bank_transfer_details','admin_list_enrollments','admin_list_enrollment_actions','verify_academy_certificate']);
+      return new Proxy(client,{
+        get(target,property){
+          if(property==='from') return table=>wrapReadOnlyQuery(target.from(table));
+          if(property==='rpc') return (name,args,options)=>{
+            if(!readOnlyRpcs.has(name)) return Promise.reject(new Error('RPC bloqueado en la previsualización de solo lectura.'));
+            return target.rpc(name,args,options);
+          };
+          if(property==='storage') return new Proxy(target.storage,{
+            get(storageTarget,storageProperty){
+              if(storageProperty==='from') return bucket=>new Proxy(storageTarget.from(bucket),{
+                get(bucketTarget,method){
+                  if(['upload','update','move','copy','remove'].includes(String(method))) return ()=>previewWriteBlocked('modificar archivos privados');
+                  const value=Reflect.get(bucketTarget,method,bucketTarget);
+                  return typeof value==='function'?value.bind(bucketTarget):value;
+                }
+              });
+              const value=Reflect.get(storageTarget,storageProperty,storageTarget);
+              return typeof value==='function'?value.bind(storageTarget):value;
+            }
+          });
+          if(property==='auth') return new Proxy(target.auth,{
+            get(authTarget,authProperty){
+              if(['signUp','updateUser','admin'].includes(String(authProperty))) return ()=>previewWriteBlocked('modificar cuentas de usuario');
+              const value=Reflect.get(authTarget,authProperty,authTarget);
+              return typeof value==='function'?value.bind(authTarget):value;
+            }
+          });
+          if(property==='functions') return new Proxy(target.functions,{
+            get(functionTarget,functionProperty){
+              if(functionProperty==='invoke') return ()=>previewWriteBlocked('invocar funciones externas');
+              const value=Reflect.get(functionTarget,functionProperty,functionTarget);
+              return typeof value==='function'?value.bind(functionTarget):value;
+            }
+          });
+          const value=Reflect.get(target,property,target);
+          return typeof value==='function'?value.bind(target):value;
+        }
+      });
+    }
+    const supabase = createReadOnlySupabaseClient(createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY));
 
     const form = document.getElementById('auth-form');
     const loginTab = document.getElementById('login-tab');
@@ -450,6 +588,128 @@
       return item;
     }
 
+    const studentPaymentList=document.getElementById('student-payment-list');
+    const studentCertificateList=document.getElementById('student-certificate-list');
+    const adminPaymentList=document.getElementById('admin-payment-list');
+    const adminEnrollmentList=document.getElementById('admin-enrollment-list');
+    const adminEnrollmentHistoryList=document.getElementById('admin-enrollment-history-list');
+    const paymentStatusLabels={pending:'Pendiente de comprobante',under_review:'En revisión',approved:'Aprobado',rejected:'Rechazado',failed:'Fallido',refunded:'Reembolsado'};
+    const formatAcademyMoney=(amount,currency='USD')=>new Intl.NumberFormat('es-EC',{style:'currency',currency}).format(Number(amount||0));
+
+    async function loadDashboardCourseProgress(enrollments){
+      const now=Date.now();
+      const eligible=(enrollments||[]).filter(e=>e.status==='active'&&(!e.starts_at||new Date(e.starts_at).getTime()<=now)&&(!e.expires_at||new Date(e.expires_at).getTime()>now));
+      const courseIds=[...new Set(eligible.map(e=>e.course_id).filter(Boolean))];
+      if(!courseIds.length)return {completed:0,total:0,byCourse:[]};
+      const modulesResult=await supabase.from('course_modules').select('id,course_id').in('course_id',courseIds).eq('is_published',true);
+      if(modulesResult.error)throw modulesResult.error;
+      const modules=modulesResult.data||[],moduleIds=modules.map(m=>m.id);
+      if(!moduleIds.length)return {completed:0,total:0,byCourse:[]};
+      const lessonsResult=await supabase.from('course_lessons').select('id,module_id').in('module_id',moduleIds).eq('is_published',true);
+      if(lessonsResult.error)throw lessonsResult.error;
+      const lessons=lessonsResult.data||[],lessonIds=lessons.map(l=>l.id);
+      let progress=[];
+      if(lessonIds.length){
+        const r=await supabase.from('lesson_progress').select('lesson_id,completed_at').in('lesson_id',lessonIds);
+        if(r.error)throw r.error;progress=r.data||[];
+      }
+      const done=new Set(progress.filter(p=>p.completed_at).map(p=>p.lesson_id));
+      const moduleCourse=new Map(modules.map(m=>[m.id,m.course_id]));
+      const byCourse=courseIds.map(courseId=>{
+        const rows=lessons.filter(l=>moduleCourse.get(l.module_id)===courseId);
+        return {courseId,total:rows.length,completed:rows.filter(l=>done.has(l.id)).length};
+      });
+      return {completed:byCourse.reduce((sum,r)=>sum+r.completed,0),total:byCourse.reduce((sum,r)=>sum+r.total,0),byCourse};
+    }
+    function renderDashboardCourseProgress(result){
+      const completed=document.getElementById('student-progress-completed'),total=document.getElementById('student-progress-total'),percent=document.getElementById('student-progress-percent'),list=document.getElementById('student-course-progress-list');
+      if(!completed||!total||!percent||!list)return;
+      const done=result?.completed||0,all=result?.total||0,pct=all?Math.round(done/all*100):0;
+      completed.textContent=String(done);total.textContent=String(all);percent.textContent=pct+'%';list.replaceChildren();
+      if(!result?.byCourse?.length){list.append(previewNode('p','El progreso aparecerá cuando exista una matrícula activa y sesiones publicadas.','dash-empty'));return;}
+      result.byCourse.forEach(row=>{
+        const item=previewNode('article','','dash-item');
+        item.append(previewNode('strong','Curso'));
+        item.append(previewNode('small',row.completed+' de '+row.total+' sesiones completadas · '+(row.total?Math.round(row.completed/row.total*100):0)+'%'));
+        list.append(item);
+      });
+    }
+    async function loadStudentNotifications(){
+      const list=document.getElementById('student-notifications-list');if(!list)return;list.replaceChildren();
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if(userError||!user){list.append(previewNode('p','Inicia sesión para consultar tus avisos.','dash-empty'));return;}
+      const queries=await Promise.all([
+        supabase.from('assignment_submissions').select('id,status,score,feedback,reviewed_at,submitted_at,lesson_assignments(title,course_lessons(title,course_modules(courses(title))))').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(8),
+        supabase.from('assessment_attempts').select('id,status,score,feedback,reviewed_at,submitted_at,lesson_assessments(title,course_lessons(title,course_modules(courses(title))))').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(8),
+        supabase.from('payment_submissions').select('id,status,rejection_reason,amount,currency,updated_at,courses(title)').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(8)
+      ]);
+      const events=[];
+      queries.forEach((result,index)=>{
+        if(result.error)return;
+        (result.data||[]).forEach(row=>{
+          const date=row.reviewed_at||row.updated_at||row.submitted_at;
+          if(index===0){const a=row.lesson_assignments,l=a?.course_lessons,course=l?.course_modules?.courses;events.push({date,title:'Tarea: '+(a?.title||'Actividad'),detail:(course?.title||'Curso')+' · '+row.status+(row.score!==null?' · '+row.score+'/10':'')});}
+          else if(index===1){const a=row.lesson_assessments,l=a?.course_lessons,course=l?.course_modules?.courses;events.push({date,title:'Evaluación: '+(a?.title||'Evaluación'),detail:(course?.title||'Curso')+' · '+row.status+(row.score!==null?' · '+row.score+'/'+(a?.max_score||'—'):'')});}
+          else events.push({date,title:'Pago: '+(row.courses?.title||'Curso'),detail:(paymentStatusLabels[row.status]||row.status)+(row.rejection_reason?' · '+row.rejection_reason:'')});
+        });
+      });
+      events.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+      if(!events.length){list.append(previewNode('p','No hay novedades académicas registradas.','dash-empty'));return;}
+      events.slice(0,12).forEach(event=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',event.title));item.append(previewNode('small',event.detail+' · '+(event.date?new Date(event.date).toLocaleDateString('es-EC'):'Fecha no disponible')));list.append(item);});
+    }
+    async function loadStudentPayments(){
+      if(!studentPaymentList)return;studentPaymentList.replaceChildren();
+      const {data,error}=await supabase.from('payment_submissions').select('id,status,amount,currency,rejection_reason,created_at,courses(title)').order('created_at',{ascending:false});
+      if(error){studentPaymentList.append(previewNode('p','No se pudieron consultar tus pagos. '+error.message,'dash-empty'));return;}
+      if(!data?.length){studentPaymentList.append(previewNode('p','Todavía no tienes solicitudes de pago.','dash-empty'));return;}
+      data.forEach(payment=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',payment.courses?.title||'Curso'));item.append(previewNode('small',formatAcademyMoney(payment.amount,payment.currency)+' · '+(paymentStatusLabels[payment.status]||payment.status)+' · '+new Date(payment.created_at).toLocaleDateString('es-EC')));if(payment.rejection_reason)item.append(previewNode('small','Motivo: '+payment.rejection_reason));studentPaymentList.append(item);});
+    }
+    async function loadStudentCertificates(){
+      if(!studentCertificateList)return;studentCertificateList.replaceChildren();
+      const {data,error}=await supabase.from('academy_certificates').select('id,certificate_code,course_title,issued_at,status').order('issued_at',{ascending:false});
+      if(error){studentCertificateList.append(previewNode('p','No se pudieron consultar los certificados. '+error.message,'dash-empty'));return;}
+      if(!data?.length){studentCertificateList.append(previewNode('p','Todavía no tienes certificados emitidos.','dash-empty'));return;}
+      data.forEach(cert=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',cert.course_title||'Curso'));item.append(previewNode('small',(cert.status==='issued'?'Emitido':'Estado: '+cert.status)+' · '+new Date(cert.issued_at).toLocaleDateString('es-EC')));item.append(previewNode('small','Código: '+cert.certificate_code));studentCertificateList.append(item);});
+    }
+    async function loadAdminPayments(){
+      if(!adminPaymentList)return;adminPaymentList.replaceChildren();
+      const {data,error}=await supabase.from('payment_submissions').select('id,user_id,status,amount,currency,payment_reference,proof_path,created_at,courses(title)').in('status',['pending','under_review']).order('created_at',{ascending:true});
+      if(error){adminPaymentList.append(previewNode('p','No se pudieron consultar los pagos. '+error.message,'dash-empty'));return;}
+      if(!data?.length){adminPaymentList.append(previewNode('p','No hay pagos pendientes de revisión.','dash-empty'));return;}
+      for(const payment of data){
+        const item=previewNode('article','','dash-item');item.append(previewNode('strong',payment.courses?.title||'Curso'));
+        item.append(previewNode('small','Usuario: '+payment.user_id+' · '+formatAcademyMoney(payment.amount,payment.currency)+' · '+(paymentStatusLabels[payment.status]||payment.status)));
+        if(payment.payment_reference)item.append(previewNode('small','Referencia: '+payment.payment_reference));
+        if(payment.proof_path){const signed=await supabase.storage.from('academy-payment-proofs').createSignedUrl(payment.proof_path,900);if(!signed.error&&signed.data?.signedUrl){const link=previewNode('a','Ver comprobante');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';item.append(link);}}
+        item.append(previewNode('small','Aprobar o rechazar pagos está desactivado en esta previsualización.','academy-readonly-note'));adminPaymentList.append(item);
+      }
+    }
+    async function loadAdminEnrollments(){
+      if(!adminEnrollmentList)return;adminEnrollmentList.replaceChildren();
+      const [enrollments,history]=await Promise.all([supabase.rpc('admin_list_enrollments'),supabase.rpc('admin_list_enrollment_actions')]);
+      if(enrollments.error)adminEnrollmentList.append(previewNode('p','No se pudieron consultar las matrículas. '+enrollments.error.message,'dash-empty'));
+      else if(!enrollments.data?.length)adminEnrollmentList.append(previewNode('p','No hay matrículas registradas.','dash-empty'));
+      else enrollments.data.forEach(row=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',(row.student_name||row.student_email||'Estudiante')+' · '+(row.course_title||'Curso')));item.append(previewNode('small',(row.student_email||'')+' · '+row.enrollment_status+' · '+row.purchase_type));item.append(previewNode('small',row.expires_at?'Acceso hasta '+new Date(row.expires_at).toLocaleDateString('es-EC'):'Sin fecha de vencimiento'));adminEnrollmentList.append(item);});
+      if(!adminEnrollmentHistoryList)return;adminEnrollmentHistoryList.replaceChildren();
+      if(history.error)adminEnrollmentHistoryList.append(previewNode('p','No se pudo consultar el historial. '+history.error.message,'dash-empty'));
+      else if(!history.data?.length)adminEnrollmentHistoryList.append(previewNode('p','No hay acciones administrativas registradas.','dash-empty'));
+      else history.data.slice(0,30).forEach(row=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',(row.action||'Acción')+' · '+(row.course_title||'Curso')));item.append(previewNode('small',(row.student_email||'')+' · '+(row.reason||'Sin motivo')+' · '+new Date(row.created_at).toLocaleDateString('es-EC')));adminEnrollmentHistoryList.append(item);});
+    }
+    async function loadAdminOverview(){
+      const ids=['admin-overview-assignments','admin-overview-assessments','admin-overview-enrollments','admin-overview-payments'];
+      ids.forEach(id=>{const node=document.getElementById(id);if(node)node.textContent='…';});
+      const results=await Promise.all([
+        supabase.from('assignment_submissions').select('id',{count:'exact',head:true}).eq('status','submitted'),
+        supabase.from('assessment_attempts').select('id',{count:'exact',head:true}).eq('status','submitted'),
+        supabase.rpc('admin_list_enrollments'),
+        supabase.from('payment_submissions').select('id',{count:'exact',head:true}).in('status',['pending','under_review'])
+      ]);
+      const values=[results[0].count,results[1].count,results[2].data?.length,results[3].count];
+      ids.forEach((id,index)=>{const node=document.getElementById(id);if(node)node.textContent=results[index]?.error?'—':String(values[index]??0);});
+    }
+    const adminCertificateForm=document.getElementById('admin-certificate-form');
+    if(adminCertificateForm)adminCertificateForm.addEventListener('submit',event=>{event.preventDefault();const message=document.getElementById('admin-certificate-message');if(message)message.textContent='Emisión bloqueada: esta rama no puede crear ni modificar certificados en la base real.';});
+
     async function renderDashboard(user) {
       main.classList.add('dashboard-mode');
       document.querySelector('.intro').hidden = true;
@@ -514,15 +774,23 @@
         availableCourses.append(empty);
       } else {
         courseResult.data.forEach(course => {
-          addCourseItem(availableCourses, course.title, (course.short_description || 'Curso de VitroCorp Academy') + ' · Acceso: ' + course.access_duration_days + ' días', 'Publicado');
+          const card=addCourseItem(availableCourses,course.title,(course.short_description||'Curso de VitroCorp Academy')+' · Acceso: '+course.access_duration_days+' días','Publicado');
+          const request=previewNode('button','Solicitar inscripción','academy-record-button');
+          request.type='button';request.disabled=true;request.title='Pago desactivado en esta previsualización.';
+          request.addEventListener('click',()=>showMessage('Las solicitudes de pago se probarán cuando exista un backend aislado.','error'));
+          card.append(request);
         });
       }
+      try{const progress=await loadDashboardCourseProgress(enrollmentResult.data||[]);renderDashboardCourseProgress(progress);}
+      catch(error){const list=document.getElementById('student-course-progress-list');if(list)list.replaceChildren(previewNode('p','No se pudo calcular el progreso: '+error.message,'dash-empty'));}
+      await Promise.all([loadStudentNotifications(),loadStudentPayments(),loadStudentCertificates()]);
       const { data: adminStatus, error: adminStatusError } = await supabase.rpc('is_current_user_admin');
       const adminDashboard = document.getElementById('admin-dashboard');
       if (!adminStatusError && adminStatus === true) {
         adminDashboard.hidden = false;
         await loadAdminCourses();
         await loadContentManager();
+        await Promise.all([loadAdminOverview(),loadAdminPayments(),loadAdminEnrollments()]);
       } else {
         adminDashboard.hidden = true;
       }
@@ -573,34 +841,56 @@
       document.getElementById('my-courses').parentElement.hidden=false;
     });
 
+    let activeStudentCourseId=null;
+    let activeStudentCourseLessons=[];
+    let activeStudentProgress={};
+
     async function openStudentCourse(courseId,courseTitle){
       if(!courseId)return;
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if(userError||!user){showMessage('Inicia sesión para consultar tu curso.','error');return;}
+      const {data:enrollments,error:enrollmentError}=await supabase.from('enrollments')
+        .select('id,status,starts_at,expires_at').eq('user_id',user.id).eq('course_id',courseId).eq('status','active');
+      const now=Date.now();
+      const hasAccess=!enrollmentError&&(enrollments||[]).some(e=>(!e.starts_at||new Date(e.starts_at).getTime()<=now)&&(!e.expires_at||new Date(e.expires_at).getTime()>now));
+      if(!hasAccess){showMessage('No encontramos una matrícula activa y vigente para este curso.','error');return;}
+      activeStudentCourseId=courseId;activeStudentCourseLessons=[];activeStudentProgress={};
       studentCourseArea.hidden=false;
       document.getElementById('my-courses').parentElement.hidden=true;
       studentCourseTitle.textContent=courseTitle;
       studentCourseModules.textContent='Cargando módulos…';
       studentCoursePlayer.replaceChildren(previewNode('p','Selecciona una lección para comenzar.'));
-      studentCourseMaterials.replaceChildren();
-      studentCourseMaterials.hidden=true;
+      studentCourseMaterials.replaceChildren();studentCourseMaterials.hidden=true;
+      const progressBox=document.getElementById('student-course-progress');
+      if(progressBox){progressBox.hidden=false;progressBox.textContent='Cargando progreso…';}
       studentCourseArea.scrollIntoView({behavior:'smooth',block:'start'});
       const {data:modules,error:moduleError}=await supabase.from('course_modules')
-        .select('id,title,description,sort_order').eq('course_id',courseId).order('sort_order',{ascending:true});
+        .select('id,title,description,sort_order,is_published').eq('course_id',courseId).eq('is_published',true).order('sort_order',{ascending:true});
       if(moduleError){studentCourseModules.textContent='No se pudieron cargar los módulos. '+moduleError.message;return;}
-      if(!modules?.length){studentCourseModules.textContent='Este curso no tiene módulos publicados disponibles.';return;}
+      if(!modules?.length){studentCourseModules.textContent='Este curso todavía no tiene módulos publicados.';if(progressBox)progressBox.textContent='No hay sesiones publicadas.';return;}
       const moduleIds=modules.map(module=>module.id);
       const {data:lessons,error:lessonError}=await supabase.from('course_lessons')
-        .select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes')
+        .select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes,is_published')
         .in('module_id',moduleIds).eq('is_published',true).order('sort_order',{ascending:true});
       if(lessonError){studentCourseModules.textContent='No se pudieron cargar las lecciones. '+lessonError.message;return;}
+      activeStudentCourseLessons=lessons||[];
+      if(activeStudentCourseLessons.length){
+        const result=await supabase.from('lesson_progress').select('lesson_id,completed_at')
+          .eq('user_id',user.id).in('lesson_id',activeStudentCourseLessons.map(l=>l.id));
+        if(result.error){studentCourseModules.textContent='No se pudo consultar el progreso guardado. '+result.error.message;return;}
+        activeStudentProgress=Object.fromEntries((result.data||[]).filter(p=>p.completed_at).map(p=>[p.lesson_id,true]));
+      }
+      updateStudentCourseProgress();
       studentCourseModules.replaceChildren();
       modules.forEach(module=>{
         const section=document.createElement('section');section.className='admin-preview-module';
         section.append(previewNode('h4',module.title));
         if(module.description)section.append(previewNode('p',module.description));
-        const moduleLessons=(lessons||[]).filter(lesson=>lesson.module_id===module.id);
+        const moduleLessons=activeStudentCourseLessons.filter(lesson=>lesson.module_id===module.id);
         if(!moduleLessons.length)section.append(previewNode('p','Todavía no hay lecciones publicadas en este módulo.'));
         moduleLessons.forEach(lesson=>{
-          const button=previewNode('button',lesson.title,'admin-preview-lesson');button.type='button';
+          const completed=Boolean(activeStudentProgress[lesson.id]);
+          const button=previewNode('button',(completed?'✓ ':'')+lesson.title,'admin-preview-lesson');button.type='button';
           button.addEventListener('click',()=>showStudentLesson(lesson,button));
           section.append(button);
         });
@@ -633,6 +923,16 @@
       }
     }
 
+    function updateStudentCourseProgress(){
+      const box=document.getElementById('student-course-progress');if(!box)return;
+      const completed=activeStudentCourseLessons.filter(l=>activeStudentProgress[l.id]).length;
+      const total=activeStudentCourseLessons.length,pct=total?Math.round(completed/total*100):0;
+      box.hidden=false;box.replaceChildren(previewNode('strong','Progreso: '+pct+'%'),previewNode('p',completed+' de '+total+' sesiones completadas'));
+      const track=document.createElement('div');track.style.cssText='height:9px;background:#e5eee7;border-radius:9px;overflow:hidden;margin-top:8px;';
+      const fill=document.createElement('div');fill.style.cssText='height:100%;width:'+pct+'%;background:#3b8a61;border-radius:9px;';
+      track.append(fill);box.append(track);
+    }
+
     async function showStudentLesson(lesson,activeButton){
       studentCourseModules.querySelectorAll('.admin-preview-lesson').forEach(button=>button.setAttribute('aria-current',String(button===activeButton)));
       studentCoursePlayer.replaceChildren(previewNode('h3',lesson.title));
@@ -642,18 +942,89 @@
         frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(lesson.youtube_video_id);
         frame.title='Video: '+lesson.title;frame.loading='lazy';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;
         studentCoursePlayer.append(frame);
-      }
+      }else studentCoursePlayer.append(previewNode('p','El video de esta sesión todavía no está configurado.','academy-readonly-note'));
       if(lesson.presentation_url){
         try{const u=new URL(lesson.presentation_url);if(u.protocol==='https:'){const link=previewNode('a','Abrir material de la lección');link.href=u.href;link.target='_blank';link.rel='noopener';studentCoursePlayer.append(link);}}catch(_){}
       }
+      const progressAction=previewNode('button',activeStudentProgress[lesson.id]?'Sesión completada':'Marcar sesión como completada','student-progress-action');
+      progressAction.type='button';progressAction.disabled=ACADEMY_PREVIEW_READ_ONLY;
+      studentCoursePlayer.append(progressAction);
+      if(ACADEMY_PREVIEW_READ_ONLY)studentCoursePlayer.append(previewNode('small','El guardado del progreso está desactivado en esta previsualización para proteger la base real.','academy-readonly-note'));
       const source=previewLessonSources[lesson.id];
       if(source){
         const reading=previewNode('section','Cargando lectura…','admin-preview-reading');studentCoursePlayer.append(reading);
-        try{
-          const blob=await downloadPreviewStorageObject(source);
-          reading.innerHTML=renderPreviewMarkdown(await blob.text());
-        }catch(error){reading.textContent='No se pudo cargar la lectura: '+error.message;}
+        try{const blob=await downloadPreviewStorageObject(source);reading.innerHTML=renderPreviewMarkdown(await blob.text());}
+        catch(error){reading.textContent='No se pudo cargar la lectura: '+error.message;}
       }
+      await loadStudentLessonActivities(lesson);
+    }
+
+    async function loadStudentLessonActivities(lesson){
+      const area=previewNode('section','','academy-activity-card');
+      area.append(previewNode('h4','Actividades y evaluación'));
+      studentCoursePlayer.append(area);
+      try{
+        const [assignmentResult,assessmentResult]=await Promise.all([
+          supabase.from('lesson_assignments').select('id,title,instructions,accepted_file_types,max_file_size_mb,max_score,rubric,is_published')
+            .eq('lesson_id',lesson.id).eq('is_published',true).maybeSingle(),
+          supabase.from('lesson_assessments').select('id,title,instructions,max_score,is_published')
+            .eq('lesson_id',lesson.id).eq('is_published',true).maybeSingle()
+        ]);
+        if(assignmentResult.error)throw assignmentResult.error;
+        if(assessmentResult.error)throw assessmentResult.error;
+        const assignment=assignmentResult.data,assessment=assessmentResult.data;
+        if(!assignment&&!assessment){area.append(previewNode('p','No hay actividades publicadas para esta sesión.'));return;}
+        const {data:{user},error:userError}=await supabase.auth.getUser();
+        if(userError||!user)throw new Error('La sesión del estudiante no está disponible.');
+        if(assignment){
+          const card=previewNode('article','','academy-activity-card');
+          card.append(previewNode('h4',assignment.title||'Actividad'));
+          if(assignment.instructions)card.append(previewNode('p',assignment.instructions));
+          if(Array.isArray(assignment.rubric)&&assignment.rubric.length){
+            const list=document.createElement('ul');
+            assignment.rubric.forEach(item=>list.append(previewNode('li',String(item.criterion||item.description||'Criterio')+' — '+String(item.points??'')+' puntos')));
+            card.append(list);
+          }
+          const existing=await supabase.from('assignment_submissions').select('id,status,score,feedback,submitted_at,reviewed_at,file_path,comment')
+            .eq('assignment_id',assignment.id).eq('user_id',user.id).maybeSingle();
+          if(existing.error)throw existing.error;
+          if(existing.data){
+            card.append(previewNode('strong',existing.data.status==='reviewed'?'Resultado de tu tarea':'Entrega registrada'));
+            card.append(previewNode('p','Estado: '+existing.data.status+(existing.data.score!==null?' · Calificación: '+existing.data.score+'/'+assignment.max_score:'')));
+            if(existing.data.feedback)card.append(previewNode('p','Comentario docente: '+existing.data.feedback));
+            if(existing.data.file_path){
+              const signed=await supabase.storage.from('academy-assignment-submissions').createSignedUrl(existing.data.file_path,900);
+              if(!signed.error&&signed.data?.signedUrl){const link=previewNode('a','Abrir entrega guardada');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}
+            }
+          }else card.append(previewNode('p','La actividad está publicada. La entrega se habilitará cuando se conecte un backend de pruebas aislado.','academy-readonly-note'));
+          area.append(card);
+        }
+        if(assessment){
+          const card=previewNode('article','','academy-activity-card');
+          card.append(previewNode('h4',assessment.title||'Evaluación'));
+          if(assessment.instructions)card.append(previewNode('p',assessment.instructions));
+          const questionsResult=await supabase.from('assessment_questions').select('id,prompt,question_type,options,points,sort_order')
+            .eq('assessment_id',assessment.id).order('sort_order',{ascending:true});
+          if(questionsResult.error)throw questionsResult.error;
+          const attempt=await supabase.from('assessment_attempts').select('id,status,score,feedback,submitted_at,reviewed_at')
+            .eq('assessment_id',assessment.id).eq('user_id',user.id).maybeSingle();
+          if(attempt.error)throw attempt.error;
+          (questionsResult.data||[]).forEach((question,index)=>{
+            const row=previewNode('div','','academy-activity-question');
+            row.append(previewNode('strong',(index+1)+'. '+question.prompt));
+            if(question.question_type==='multiple_choice'&&Array.isArray(question.options)){
+              question.options.forEach(option=>row.append(previewNode('p','• '+String(option.label??option.text??option))));
+            }
+            card.append(row);
+          });
+          if(attempt.data){
+            card.append(previewNode('strong',attempt.data.status==='reviewed'?'Evaluación calificada':'Evaluación enviada'));
+            card.append(previewNode('p','Estado: '+attempt.data.status+(attempt.data.score!==null?' · Calificación: '+attempt.data.score+'/'+assessment.max_score:'')));
+            if(attempt.data.feedback)card.append(previewNode('p','Retroalimentación: '+attempt.data.feedback));
+          }else card.append(previewNode('p','La evaluación está publicada. El envío se habilitará cuando se conecte un backend de pruebas aislado.','academy-readonly-note'));
+          area.append(card);
+        }
+      }catch(error){area.append(previewNode('p','No se pudieron cargar las actividades: '+(error.message||'error desconocido'),'academy-readonly-note'));}
     }
 
     function escapePreviewHtml(value) {
@@ -920,6 +1291,7 @@
 
     moduleForm.addEventListener('submit',async event=>{
       event.preventDefault();
+      if(ACADEMY_PREVIEW_READ_ONLY){showAdminMessage('Solo lectura: crear módulos está desactivado en esta rama.','error');return;}
       const button=document.getElementById('module-save');button.disabled=true;
       const payload={course_id:moduleCourseSelect.value,title:document.getElementById('module-title').value.trim(),description:document.getElementById('module-description').value.trim()||null,sort_order:Number(document.getElementById('module-order').value||0),is_published:document.getElementById('module-published').checked};
       try {
@@ -946,6 +1318,7 @@
 
     lessonForm.addEventListener('submit',async event=>{
       event.preventDefault();
+      if(ACADEMY_PREVIEW_READ_ONLY){showAdminMessage('Solo lectura: crear lecciones está desactivado en esta rama.','error');return;}
       const button=document.getElementById('lesson-save');button.disabled=true;
       const videoInput=document.getElementById('lesson-video').value;
       const videoId=getYouTubeId(videoInput);
@@ -962,7 +1335,8 @@
     });
 
     adminCourseForm.addEventListener('submit',async event=>{
-      event.preventDefault();const saveButton=document.getElementById('course-save');saveButton.disabled=true;
+      event.preventDefault();
+      if(ACADEMY_PREVIEW_READ_ONLY){showAdminMessage('Solo lectura: editar cursos está desactivado en esta rama.','error');return;}const saveButton=document.getElementById('course-save');saveButton.disabled=true;
       const courseId=document.getElementById('course-id').value;
       const payload={title:document.getElementById('course-title').value.trim(),slug:document.getElementById('course-slug').value.trim().toLowerCase(),price:Number(document.getElementById('course-price').value),access_duration_days:Number(document.getElementById('course-duration').value),short_description:document.getElementById('course-short').value.trim()||null,description:document.getElementById('course-description').value.trim()||null,cover_image_url:document.getElementById('course-cover').value.trim()||null,status:document.getElementById('course-status').value,allow_renewal:document.getElementById('course-renewal').checked,allow_repurchase:document.getElementById('course-repurchase').checked};
       try{const result=courseId?await supabase.from('courses').update(payload).eq('id',courseId):await supabase.from('courses').insert(payload);if(result.error)throw result.error;resetCourseForm();showAdminMessage(courseId?'Curso actualizado correctamente.':'Curso creado correctamente.');await loadAdminCourses();}
@@ -997,6 +1371,7 @@
       const password = document.getElementById('password').value;
       try {
         if (mode === 'signup') {
+          if(ACADEMY_PREVIEW_READ_ONLY)throw new Error('El registro de nuevas cuentas está desactivado en esta previsualización. Usa una cuenta de prueba existente.');
           const fullName = nameInput.value.trim();
           if (!fullName) throw new Error('Escribe tu nombre completo.');
           const { data, error } = await supabase.auth.signUp({
@@ -1027,7 +1402,7 @@
             .maybeSingle();
           if (profileReadError) throw profileReadError;
 
-          if (!existingProfile) {
+          if (!existingProfile && !ACADEMY_PREVIEW_READ_ONLY) {
             const { error: profileInsertError } = await supabase
               .from('student_profiles')
               .insert({
