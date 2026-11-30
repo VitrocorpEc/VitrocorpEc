@@ -615,10 +615,33 @@
         const duration = document.createElement('span');
         duration.textContent = 'Acceso: ' + course.access_duration_days + ' días';
         meta.append(price, duration);
-        const note = document.createElement('p');
-        note.className = 'catalog-note';
-        note.textContent = 'La inscripción y el pago se habilitarán próximamente.';
-        body.append(name, description, meta, note);
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.className = 'academy-record-button';
+        action.textContent = Number(course.price || 0) > 0 ? 'Inscribirme y pagar' : 'Solicitar inscripción gratuita';
+        action.disabled = ACADEMY_PREVIEW_READ_ONLY || Number(course.price || 0) <= 0;
+        action.title = ACADEMY_PREVIEW_READ_ONLY
+          ? 'Las compras solo se pueden probar en el entorno local aislado.'
+          : (Number(course.price || 0) <= 0 ? 'Las inscripciones gratuitas requieren un proceso administrativo.' : '');
+        if (Number(course.price || 0) > 0) {
+          action.addEventListener('click', async () => {
+            action.disabled = true;
+            action.textContent = 'Creando solicitud…';
+            try {
+              const { data, error } = await supabase.rpc('create_bank_transfer_payment', { p_course_id: course.id });
+              if (error) throw error;
+              showMessage('Solicitud creada. Consulta tus datos bancarios y adjunta el comprobante en «Mis pagos e inscripciones».', 'success');
+              await loadStudentPayments();
+              const payment = document.getElementById('student-payment-list');
+              payment?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch (error) {
+              showMessage(error.message || 'No se pudo crear la solicitud de pago.', 'error');
+              action.disabled = false;
+              action.textContent = 'Inscribirme y pagar';
+            }
+          });
+        }
+        body.append(name, description, meta, action);
         card.append(body);
         publicCourseList.append(card);
       });
@@ -720,10 +743,67 @@
       if(!studentPaymentList)return;studentPaymentList.replaceChildren();
       const {data:{user},error:userError}=await supabase.auth.getUser();
       if(userError||!user){studentPaymentList.append(previewNode('p','Inicia sesión para consultar tus pagos.','dash-empty'));return;}
-      const {data,error}=await supabase.from('payment_submissions').select('id,status,amount,currency,rejection_reason,created_at,courses(title)').eq('user_id',user.id).order('created_at',{ascending:false});
+      const {data,error}=await supabase.from('payment_submissions')
+        .select('id,status,amount,currency,rejection_reason,payment_reference,proof_path,created_at,courses(title)')
+        .eq('user_id',user.id).order('created_at',{ascending:false});
       if(error){studentPaymentList.append(previewNode('p','No se pudieron consultar tus pagos. '+error.message,'dash-empty'));return;}
       if(!data?.length){studentPaymentList.append(previewNode('p','Todavía no tienes solicitudes de pago.','dash-empty'));return;}
-      data.forEach(payment=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',payment.courses?.title||'Curso'));item.append(previewNode('small',formatAcademyMoney(payment.amount,payment.currency)+' · '+(paymentStatusLabels[payment.status]||payment.status)+' · '+new Date(payment.created_at).toLocaleDateString('es-EC')));if(payment.rejection_reason)item.append(previewNode('small','Motivo: '+payment.rejection_reason));studentPaymentList.append(item);});
+      for(const payment of data){
+        const item=previewNode('article','','dash-item');
+        item.append(previewNode('strong',payment.courses?.title||'Curso'));
+        item.append(previewNode('small',formatAcademyMoney(payment.amount,payment.currency)+' · '+(paymentStatusLabels[payment.status]||payment.status)+' · '+new Date(payment.created_at).toLocaleDateString('es-EC')));
+        if(payment.rejection_reason)item.append(previewNode('small','Motivo: '+payment.rejection_reason));
+        if(payment.payment_reference)item.append(previewNode('small','Referencia: '+payment.payment_reference));
+        if(payment.status==='pending' && !ACADEMY_PREVIEW_READ_ONLY){
+          const bank=await supabase.rpc('get_bank_transfer_details',{p_payment_id:payment.id});
+          if(bank.error){item.append(previewNode('p','No se pudieron cargar los datos bancarios: '+bank.error.message,'academy-form-status'));}
+          else{
+            const details=bank.data||{};
+            const bankBox=previewNode('div','','academy-activity-card');
+            bankBox.append(previewNode('strong','Datos para realizar la transferencia'));
+            ['bank_name','account_type','account_holder','account_number'].forEach(key=>{
+              if(details[key])bankBox.append(previewNode('p',({bank_name:'Banco: ',account_type:'Tipo de cuenta: ',account_holder:'Titular: ',account_number:'Número de cuenta: '}[key])+details[key]));
+            });
+            bankBox.append(previewNode('p','Importe: '+formatAcademyMoney(details.amount??payment.amount,details.currency||payment.currency)));
+            const uploadForm=document.createElement('form');uploadForm.className='academy-activity-form';
+            const fileLabel=previewNode('label','Comprobante (PDF, JPG, PNG o WEBP; máximo 5 MB)');
+            const fileInput=document.createElement('input');fileInput.type='file';fileInput.accept='.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';fileInput.required=true;fileLabel.append(fileInput);
+            const refLabel=previewNode('label','Número de referencia (opcional)');
+            const refInput=document.createElement('input');refInput.type='text';refInput.maxLength=120;refInput.placeholder='Referencia bancaria';refLabel.append(refInput);
+            const send=previewNode('button','Enviar comprobante','academy-record-button');send.type='submit';
+            const status=previewNode('p','','academy-form-status');
+            uploadForm.append(fileLabel,refLabel,send,status);
+            uploadForm.addEventListener('submit',async event=>{
+              event.preventDefault();
+              const file=fileInput.files?.[0];
+              if(!file)return;
+              const allowed=['application/pdf','image/jpeg','image/png','image/webp'];
+              if(!allowed.includes(file.type)||file.size>5*1024*1024){status.textContent='Selecciona un PDF o imagen JPG, PNG o WEBP de máximo 5 MB.';return;}
+              send.disabled=true;status.textContent='Subiendo comprobante…';
+              const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-100)||'comprobante';
+              const path=user.id+'/'+payment.id+'/'+Date.now()+'-'+safeName;
+              try{
+                const uploaded=await supabase.storage.from('academy-payment-proofs').upload(path,file,{upsert:false,contentType:file.type});
+                if(uploaded.error)throw uploaded.error;
+                const attached=await supabase.rpc('attach_bank_transfer_proof',{
+                  p_payment_id:payment.id,p_proof_path:path,p_payment_reference:refInput.value.trim()||null
+                });
+                if(attached.error){
+                  await supabase.storage.from('academy-payment-proofs').remove([path]);
+                  throw attached.error;
+                }
+                status.textContent='Comprobante enviado. Tu pago quedó pendiente de revisión.';
+                await loadStudentPayments();
+                await loadStudentNotifications();
+              }catch(error){status.textContent='No se pudo enviar el comprobante: '+(error.message||'error desconocido');send.disabled=false;}
+            });
+            bankBox.append(uploadForm);item.append(bankBox);
+          }
+        }else if(payment.status==='under_review'){
+          item.append(previewNode('small','Tu comprobante fue recibido. Estamos verificando el pago.'));
+        }
+        studentPaymentList.append(item);
+      }
     }
     function escapeCertificateText(value){
       return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -814,8 +894,35 @@
         const item=previewNode('article','','dash-item');item.append(previewNode('strong',payment.courses?.title||'Curso'));
         item.append(previewNode('small','Usuario: '+payment.user_id+' · '+formatAcademyMoney(payment.amount,payment.currency)+' · '+(paymentStatusLabels[payment.status]||payment.status)));
         if(payment.payment_reference)item.append(previewNode('small','Referencia: '+payment.payment_reference));
-        if(payment.proof_path){const signed=await supabase.storage.from('academy-payment-proofs').createSignedUrl(payment.proof_path,900);if(!signed.error&&signed.data?.signedUrl){const link=previewNode('a','Ver comprobante');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';item.append(link);}}
-        item.append(previewNode('small','Aprobar o rechazar pagos está desactivado en esta previsualización.','academy-readonly-note'));adminPaymentList.append(item);
+        if(payment.proof_path){
+          const signed=await supabase.storage.from('academy-payment-proofs').createSignedUrl(payment.proof_path,900);
+          if(!signed.error&&signed.data?.signedUrl){const link=previewNode('a','Ver comprobante');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';item.append(link);}
+        }else item.append(previewNode('small','Aún no se ha adjuntado comprobante.'));
+        if(!ACADEMY_PREVIEW_READ_ONLY && payment.status==='under_review'){
+          const reviewForm=document.createElement('form');reviewForm.className='academy-activity-form';
+          const reasonLabel=previewNode('label','Motivo de rechazo (si corresponde)');
+          const reason=document.createElement('textarea');reason.rows=2;reason.maxLength=500;reason.placeholder='Indica el motivo si rechazas el pago.';reasonLabel.append(reason);
+          const approve=previewNode('button','Aprobar y matricular','academy-record-button');approve.type='button';
+          const reject=previewNode('button','Rechazar pago','danger');reject.type='button';
+          const status=previewNode('p','','academy-form-status');
+          const review=async accepted=>{
+            approve.disabled=true;reject.disabled=true;status.textContent=accepted?'Validando comprobante y creando matrícula…':'Registrando rechazo…';
+            try{
+              const result=await supabase.rpc('admin_review_payment_submission',{
+                p_payment_id:payment.id,p_approve:accepted,p_rejection_reason:reason.value.trim()||null
+              });
+              if(result.error)throw result.error;
+              status.textContent=accepted?'Pago aprobado y matrícula creada.':'Pago rechazado.';
+              await Promise.all([loadAdminPayments(),loadAdminEnrollments(),loadAdminOverview()]);
+            }catch(error){status.textContent='No se pudo procesar el pago: '+(error.message||'error desconocido');approve.disabled=false;reject.disabled=false;}
+          };
+          approve.addEventListener('click',()=>review(true));
+          reject.addEventListener('click',()=>review(false));
+          reviewForm.append(reasonLabel,approve,reject,status);item.append(reviewForm);
+        }else if(ACADEMY_PREVIEW_READ_ONLY){
+          item.append(previewNode('small','Las acciones de pago solo se habilitan en el entorno local aislado.','academy-readonly-note'));
+        }
+        adminPaymentList.append(item);
       }
     }
     function getEffectiveEnrollmentStatus(row){
@@ -1074,7 +1181,7 @@
       const [profileResult, enrollmentResult, courseResult] = await Promise.all([
         supabase.from('student_profiles').select('full_name,country').eq('user_id', user.id).maybeSingle(),
         supabase.from('enrollments').select('id,course_id,status,starts_at,expires_at,courses(title,short_description)').eq('user_id', user.id).order('created_at', { ascending: false }),
-        supabase.from('courses').select('id,title,short_description,access_duration_days').eq('status', 'published').order('created_at', { ascending: false })
+        supabase.from('courses').select('id,title,short_description,price,currency,access_duration_days').eq('status', 'published').order('created_at', { ascending: false })
       ]);
 
       if (profileResult.error) {
@@ -1122,9 +1229,19 @@
       } else {
         courseResult.data.forEach(course => {
           const card=addCourseItem(availableCourses,course.title,(course.short_description||'Curso de VitroCorp Academy')+' · Acceso: '+course.access_duration_days+' días','Publicado');
-          const request=previewNode('button','Solicitar inscripción','academy-record-button');
-          request.type='button';request.disabled=true;request.title='Pago desactivado en esta previsualización.';
-          request.addEventListener('click',()=>showMessage('Las solicitudes de pago se probarán cuando exista un backend aislado.','error'));
+          const request=previewNode('button',Number(course.price||0)>0?'Inscribirme y pagar':'Inscripción gratuita no habilitada','academy-record-button');
+          request.type='button';request.disabled=ACADEMY_PREVIEW_READ_ONLY||Number(course.price||0)<=0;
+          request.title=ACADEMY_PREVIEW_READ_ONLY?'Las compras solo se prueban en el entorno local aislado.':(Number(course.price||0)<=0?'Las inscripciones gratuitas requieren un flujo administrativo.':'');
+          if(Number(course.price||0)>0)request.addEventListener('click',async()=>{
+            request.disabled=true;request.textContent='Creando solicitud…';
+            try{
+              const {data,error}=await supabase.rpc('create_bank_transfer_payment',{p_course_id:course.id});
+              if(error)throw error;
+              showMessage('Solicitud creada. Consulta tus datos bancarios en «Mis pagos e inscripciones».','success');
+              await loadStudentPayments();
+              document.getElementById('student-payment-list')?.scrollIntoView({behavior:'smooth',block:'center'});
+            }catch(error){showMessage(error.message||'No se pudo crear la solicitud.','error');request.disabled=false;request.textContent='Inscribirme y pagar';}
+          });
           card.append(request);
         });
       }
