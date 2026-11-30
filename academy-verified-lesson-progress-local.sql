@@ -172,6 +172,7 @@ BEGIN
 
   -- Trigger functions are invoked by PostgreSQL; clients must not call this function directly.
   EXECUTE 'REVOKE ALL ON FUNCTION private.enforce_verified_lesson_progress() FROM PUBLIC, anon, authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION private.enforce_verified_lesson_progress() TO authenticated';
   EXECUTE 'DROP TRIGGER IF EXISTS enforce_verified_lesson_progress ON public.lesson_progress';
   EXECUTE 'CREATE TRIGGER enforce_verified_lesson_progress BEFORE INSERT OR UPDATE OF user_id, lesson_id, completed_at ON public.lesson_progress FOR EACH ROW EXECUTE FUNCTION private.enforce_verified_lesson_progress()';
 
