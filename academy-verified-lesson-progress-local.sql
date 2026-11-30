@@ -165,6 +165,10 @@ BEGIN
         RAISE EXCEPTION 'No puedes completar la sesión: todas sus evaluaciones publicadas deben estar revisadas y aprobadas con al menos el 65%%.';
       END IF;
 
+      -- Stamp completion time on the database; ignore client-supplied timestamps.
+      NEW.completed_at := now();
+      NEW.updated_at := now();
+
       RETURN NEW;
     END;
     $function$;
