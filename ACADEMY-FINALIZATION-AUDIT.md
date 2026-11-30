@@ -59,6 +59,25 @@ En `loadDashboardCourseProgress` (aprox. líneas 660–700), se consulta `lesson
 ### P2 — Contenido ligado a IDs y rutas estáticas
 Los materiales y lecturas de vista previa se asignan mediante IDs de cursos/lecciones codificados en el HTML (aprox. líneas 1160–1180 y 1240 en adelante). Para escalar cursos, se necesita que el contenido y las rutas privadas se gestionen desde datos del curso, sin editar el HTML por cada nuevo curso. El módulo de contenido actual permite crear módulos y lecciones, pero la carga de material privado no está resuelta desde ese flujo.
 
+## Verificación adicional del backend de pagos y automatizaciones (solo lectura)
+
+En la revisión de metadatos y definiciones de funciones del proyecto Supabase remoto (sin escrituras ni cambios) se confirmó que ya existen estas operaciones:
+
+- `create_bank_transfer_payment(p_course_id)`: crea una solicitud pendiente con el precio y moneda actuales del curso; evita solicitudes duplicadas y matrícula activa concurrente.
+- `get_bank_transfer_details(p_payment_id)`: entrega los datos bancarios solo al titular de la solicitud.
+- `attach_bank_transfer_proof(p_payment_id, p_proof_path, p_payment_reference)`: valida que el archivo pertenece al usuario y a la solicitud y pasa el pago a revisión.
+- `admin_review_payment_submission(p_payment_id, p_approve, p_rejection_reason)`: valida el comprobante y el importe; al aprobar, crea automáticamente la matrícula activa con la duración del curso. Al rechazar, registra el motivo.
+- `admin_manage_enrollment(p_enrollment_id, p_action, p_days, p_reason)`: existe como RPC público autenticado; administra activación, ampliación y revocación, y guarda historial.
+- `admin_issue_academy_certificate(p_user_id, p_course_id, p_student_name)`: valida matrícula, publicación, progreso y actividades/evaluaciones aprobadas antes de emitir.
+- `verify_academy_certificate(p_code)`: permite verificar un código.
+
+También se verificó sin leer ni revelar números de cuenta que el bucket privado de comprobantes existe y que la configuración de transferencia bancaria está completa. Por tanto, el bloqueo inmediato es la integración de interfaz, no la ausencia del backend de pagos.
+
+### Prioridad recomendada
+Implementar primero el ciclo de pago bancario en la rama aislada de QA: botón de inscripción → crear solicitud → mostrar datos bancarios al titular → subir comprobante a ruta del usuario/solicitud → adjuntar comprobante → revisión administrativa con aprobar/rechazar → matrícula creada automáticamente al aprobar. La verificación de depósito sigue siendo manual mientras se use transferencia bancaria; la matrícula posterior sí es automática. Una pasarela de pago con confirmación por webhook sería una fase posterior, no debe improvisarse antes de cerrar este ciclo.
+
+Después conectar en la interfaz las RPC de gestión de matrículas y emisión de certificados que ya existen. No se ha ejecutado ninguna de estas funciones de escritura en el proyecto remoto durante esta revisión.
+
 ## Orden recomendado para terminar con el menor retrabajo
 
 1. Crear una rama de candidato de lanzamiento separada de QA y definir configuración de producción/staging sin reutilizar la clave local.
