@@ -615,9 +615,10 @@
       }
       const done=new Set(progress.filter(p=>p.completed_at).map(p=>p.lesson_id));
       const moduleCourse=new Map(modules.map(m=>[m.id,m.course_id]));
+      const titleByCourse=new Map(eligible.map(e=>[e.course_id,Array.isArray(e.courses)?e.courses[0]?.title:e.courses?.title]));
       const byCourse=courseIds.map(courseId=>{
         const rows=lessons.filter(l=>moduleCourse.get(l.module_id)===courseId);
-        return {courseId,total:rows.length,completed:rows.filter(l=>done.has(l.id)).length};
+        return {courseId,title:titleByCourse.get(courseId)||'Curso',total:rows.length,completed:rows.filter(l=>done.has(l.id)).length};
       });
       return {completed:byCourse.reduce((sum,r)=>sum+r.completed,0),total:byCourse.reduce((sum,r)=>sum+r.total,0),byCourse};
     }
@@ -629,7 +630,7 @@
       if(!result?.byCourse?.length){list.append(previewNode('p','El progreso aparecerá cuando exista una matrícula activa y sesiones publicadas.','dash-empty'));return;}
       result.byCourse.forEach(row=>{
         const item=previewNode('article','','dash-item');
-        item.append(previewNode('strong','Curso'));
+        item.append(previewNode('strong',row.title||'Curso'));
         item.append(previewNode('small',row.completed+' de '+row.total+' sesiones completadas · '+(row.total?Math.round(row.completed/row.total*100):0)+'%'));
         list.append(item);
       });
@@ -659,14 +660,18 @@
     }
     async function loadStudentPayments(){
       if(!studentPaymentList)return;studentPaymentList.replaceChildren();
-      const {data,error}=await supabase.from('payment_submissions').select('id,status,amount,currency,rejection_reason,created_at,courses(title)').order('created_at',{ascending:false});
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if(userError||!user){studentPaymentList.append(previewNode('p','Inicia sesión para consultar tus pagos.','dash-empty'));return;}
+      const {data,error}=await supabase.from('payment_submissions').select('id,status,amount,currency,rejection_reason,created_at,courses(title)').eq('user_id',user.id).order('created_at',{ascending:false});
       if(error){studentPaymentList.append(previewNode('p','No se pudieron consultar tus pagos. '+error.message,'dash-empty'));return;}
       if(!data?.length){studentPaymentList.append(previewNode('p','Todavía no tienes solicitudes de pago.','dash-empty'));return;}
       data.forEach(payment=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',payment.courses?.title||'Curso'));item.append(previewNode('small',formatAcademyMoney(payment.amount,payment.currency)+' · '+(paymentStatusLabels[payment.status]||payment.status)+' · '+new Date(payment.created_at).toLocaleDateString('es-EC')));if(payment.rejection_reason)item.append(previewNode('small','Motivo: '+payment.rejection_reason));studentPaymentList.append(item);});
     }
     async function loadStudentCertificates(){
       if(!studentCertificateList)return;studentCertificateList.replaceChildren();
-      const {data,error}=await supabase.from('academy_certificates').select('id,certificate_code,course_title,issued_at,status').order('issued_at',{ascending:false});
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if(userError||!user){studentCertificateList.append(previewNode('p','Inicia sesión para consultar tus certificados.','dash-empty'));return;}
+      const {data,error}=await supabase.from('academy_certificates').select('id,certificate_code,course_title,issued_at,status').eq('user_id',user.id).order('issued_at',{ascending:false});
       if(error){studentCertificateList.append(previewNode('p','No se pudieron consultar los certificados. '+error.message,'dash-empty'));return;}
       if(!data?.length){studentCertificateList.append(previewNode('p','Todavía no tienes certificados emitidos.','dash-empty'));return;}
       data.forEach(cert=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',cert.course_title||'Curso'));item.append(previewNode('small',(cert.status==='issued'?'Emitido':'Estado: '+cert.status)+' · '+new Date(cert.issued_at).toLocaleDateString('es-EC')));item.append(previewNode('small','Código: '+cert.certificate_code));studentCertificateList.append(item);});
