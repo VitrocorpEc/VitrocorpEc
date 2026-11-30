@@ -722,7 +722,7 @@
       if(userError||!user){list.append(previewNode('p','Inicia sesión para consultar tus avisos.','dash-empty'));return;}
       const queries=await Promise.all([
         supabase.from('assignment_submissions').select('id,status,score,feedback,reviewed_at,submitted_at,lesson_assignments(title,course_lessons(title,course_modules(courses(title))))').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(8),
-        supabase.from('assessment_attempts').select('id,status,score,feedback,reviewed_at,submitted_at,lesson_assessments(title,course_lessons(title,course_modules(courses(title))))').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(8),
+        supabase.from('assessment_attempts').select('id,status,score,feedback,reviewed_at,submitted_at,lesson_assessments(title,max_score,course_lessons(title,course_modules(courses(title))))').eq('user_id',user.id).order('submitted_at',{ascending:false}).limit(8),
         supabase.from('payment_submissions').select('id,status,rejection_reason,amount,currency,updated_at,courses(title)').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(8)
       ]);
       const events=[];
