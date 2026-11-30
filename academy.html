@@ -332,7 +332,10 @@
       </section>
       <section class="dash-section" id="admin-certificates-section">
         <h2>Gestión de certificados</h2>
-        <p class="dash-muted">La emisión requiere matrícula vigente, sesiones completadas y actividades aprobadas. El formulario se conserva para revisión, pero emitir certificados permanece bloqueado en esta rama de pruebas.</p>
+        <p class="dash-muted">Consulta el registro de certificados, revisa su estado e imprime los emitidos. La emisión y revocación permanecen bloqueadas en esta rama de pruebas.</p>
+        <h3>Certificados registrados</h3>
+        <div class="dash-list" id="admin-certificate-list"><div class="dash-empty">Cargando certificados…</div></div>
+        <h3>Emitir certificado</h3>
         <form id="admin-certificate-form" class="admin-form">
           <div><label for="certificate-user-id">ID del estudiante</label><input id="certificate-user-id" required placeholder="UUID del estudiante"></div>
           <div><label for="certificate-course-id">ID del curso</label><input id="certificate-course-id" required placeholder="UUID del curso"></div>
@@ -610,6 +613,7 @@
     const studentPaymentList=document.getElementById('student-payment-list');
     const studentCertificateList=document.getElementById('student-certificate-list');
     const adminPaymentList=document.getElementById('admin-payment-list');
+    const adminCertificateList=document.getElementById('admin-certificate-list');
     const adminEnrollmentList=document.getElementById('admin-enrollment-list');
     const adminEnrollmentHistoryList=document.getElementById('admin-enrollment-history-list');
     let adminEnrollmentRows=[];
@@ -740,6 +744,33 @@
         output.replaceChildren(previewNode('p','No fue posible verificar el certificado en este momento. '+(error.message||''),'dash-empty'));
       }finally{button.disabled=false;}
     });
+    async function loadAdminCertificates(){
+      if(!adminCertificateList)return;
+      adminCertificateList.replaceChildren();
+      const {data,error}=await supabase.from('academy_certificates')
+        .select('id,user_id,course_id,certificate_code,student_name,course_title,issued_at,status')
+        .order('issued_at',{ascending:false}).limit(200);
+      if(error){adminCertificateList.append(previewNode('p','No se pudo consultar el registro de certificados. '+error.message,'dash-empty'));return;}
+      if(!data?.length){adminCertificateList.append(previewNode('p','Todavía no se han emitido certificados.','dash-empty'));return;}
+      data.forEach(cert=>{
+        const item=previewNode('article','','dash-item');
+        const info=previewNode('div','');
+        info.append(previewNode('strong',cert.course_title||'Curso'));
+        info.append(previewNode('small','Titular: '+(cert.student_name||'No disponible')));
+        info.append(previewNode('small','Código: '+(cert.certificate_code||'No disponible')+' · '+(cert.status==='issued'?'Emitido y válido':'Estado: '+(cert.status||'desconocido'))));
+        info.append(previewNode('small','Fecha: '+(cert.issued_at?new Date(cert.issued_at).toLocaleDateString('es-EC'):'No disponible')+' · Usuario: '+(cert.user_id||'No disponible')));
+        item.append(info);
+        const side=previewNode('div','');
+        if(cert.status==='issued'){
+          const print=previewNode('button','Ver / imprimir','academy-record-button');print.type='button';
+          print.addEventListener('click',()=>printAcademyCertificate(cert));side.append(print);
+          const revoke=previewNode('button','Revocar','danger');revoke.type='button';revoke.disabled=true;
+          revoke.title='Desactivado: la previsualización no modifica certificados.';
+          side.append(revoke);
+        }
+        item.append(side);adminCertificateList.append(item);
+      });
+    }
     async function loadAdminPayments(){
       if(!adminPaymentList)return;adminPaymentList.replaceChildren();
       const {data,error}=await supabase.from('payment_submissions').select('id,user_id,status,amount,currency,payment_reference,proof_path,created_at,courses(title)').in('status',['pending','under_review']).order('created_at',{ascending:true});
@@ -936,7 +967,7 @@
         adminDashboard.hidden = false;
         await loadAdminCourses();
         await loadContentManager();
-        await Promise.all([loadAdminOverview(),loadAdminPayments(),loadAdminEnrollments()]);
+        await Promise.all([loadAdminOverview(),loadAdminPayments(),loadAdminEnrollments(),loadAdminCertificates()]);
       } else {
         adminDashboard.hidden = true;
       }
