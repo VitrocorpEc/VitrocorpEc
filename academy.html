@@ -281,8 +281,17 @@
       </section>
       <section class="dash-section" id="student-certificates-section">
         <h2>Mis certificados</h2>
-        <p class="dash-muted">Certificados emitidos y su estado de validación.</p>
+        <p class="dash-muted">Consulta, imprime y valida tus certificados emitidos.</p>
         <div class="dash-list" id="student-certificate-list"><div class="dash-empty">Consultando certificados…</div></div>
+        <div class="certificate-verify-panel">
+          <h3>Validar un certificado</h3>
+          <p class="dash-muted">Introduce el código único que aparece en el certificado para comprobar su autenticidad y estado.</p>
+          <form id="certificate-verification-form" class="admin-form">
+            <div><label for="certificate-verification-code">Código del certificado</label><input id="certificate-verification-code" required maxlength="100" autocomplete="off" placeholder="Ej. VC-2026-XXXXXX"></div>
+            <div class="full"><button class="admin-button secondary" type="submit" id="certificate-verification-button">Verificar código</button></div>
+          </form>
+          <div class="dash-list" id="certificate-verification-result" aria-live="polite"></div>
+        </div>
       </section>
       <p class="small">El acceso a las clases y materiales se habilitará cuando publiquemos los cursos y activemos las matrículas correspondientes.</p>
 
@@ -301,9 +310,19 @@
       </section>
       <section class="dash-section" id="admin-enrollments-section">
         <h2>Gestión de matrículas</h2>
-        <p class="dash-muted">Consulta de estudiantes, cursos, vigencia e historial administrativo. Sin acciones de modificación.</p>
+        <p class="dash-muted">Consulta, busca y filtra estudiantes, cursos, estado y vigencia. Las acciones están visibles como referencia, pero desactivadas en esta previsualización.</p>
+        <p class="academy-readonly-note">Activar, ampliar o revocar una matrícula requiere una operación de escritura. No está habilitada en esta rama porque la previsualización utiliza la base de datos real.</p>
+        <div class="admin-form" id="admin-enrollment-filters">
+          <div class="full"><label for="admin-enrollment-search">Buscar estudiante, correo o curso</label><input id="admin-enrollment-search" type="search" placeholder="Escribe un nombre, correo, curso o UUID"></div>
+          <div><label for="admin-enrollment-course">Filtrar por curso</label><select id="admin-enrollment-course"><option value="">Todos los cursos</option></select></div>
+          <div><label for="admin-enrollment-status">Filtrar por estado</label><select id="admin-enrollment-status">
+            <option value="">Todos los estados</option><option value="active">Activas</option><option value="scheduled">Programadas</option><option value="expired">Vencidas</option><option value="pending">Pendientes</option><option value="revoked">Revocadas</option>
+          </select></div>
+        </div>
+        <p class="dash-muted" id="admin-enrollment-summary" aria-live="polite">Cargando matrículas…</p>
         <div class="dash-list" id="admin-enrollment-list"><div class="dash-empty">Cargando matrículas…</div></div>
         <h3>Historial administrativo</h3>
+        <p class="dash-muted">Registro de activaciones, revocaciones y ampliaciones. Se muestran hasta 200 acciones recientes.</p>
         <div class="dash-list" id="admin-enrollment-history-list"><div class="dash-empty">Cargando historial…</div></div>
       </section>
       <section class="dash-section" id="admin-payments-section">
@@ -312,8 +331,8 @@
         <div class="dash-list" id="admin-payment-list"><div class="dash-empty">Cargando pagos…</div></div>
       </section>
       <section class="dash-section" id="admin-certificates-section">
-        <h2>Emisión de certificados</h2>
-        <p class="dash-muted">La emisión requiere matrícula vigente, sesiones completadas y actividades aprobadas. Se muestra el formulario, pero la emisión está bloqueada.</p>
+        <h2>Gestión de certificados</h2>
+        <p class="dash-muted">La emisión requiere matrícula vigente, sesiones completadas y actividades aprobadas. El formulario se conserva para revisión, pero emitir certificados permanece bloqueado en esta rama de pruebas.</p>
         <form id="admin-certificate-form" class="admin-form">
           <div><label for="certificate-user-id">ID del estudiante</label><input id="certificate-user-id" required placeholder="UUID del estudiante"></div>
           <div><label for="certificate-course-id">ID del curso</label><input id="certificate-course-id" required placeholder="UUID del curso"></div>
@@ -593,6 +612,7 @@
     const adminPaymentList=document.getElementById('admin-payment-list');
     const adminEnrollmentList=document.getElementById('admin-enrollment-list');
     const adminEnrollmentHistoryList=document.getElementById('admin-enrollment-history-list');
+    let adminEnrollmentRows=[];
     const paymentStatusLabels={pending:'Pendiente de comprobante',under_review:'En revisión',approved:'Aprobado',rejected:'Rechazado',failed:'Fallido',refunded:'Reembolsado'};
     const formatAcademyMoney=(amount,currency='USD')=>new Intl.NumberFormat('es-EC',{style:'currency',currency}).format(Number(amount||0));
 
@@ -667,15 +687,59 @@
       if(!data?.length){studentPaymentList.append(previewNode('p','Todavía no tienes solicitudes de pago.','dash-empty'));return;}
       data.forEach(payment=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',payment.courses?.title||'Curso'));item.append(previewNode('small',formatAcademyMoney(payment.amount,payment.currency)+' · '+(paymentStatusLabels[payment.status]||payment.status)+' · '+new Date(payment.created_at).toLocaleDateString('es-EC')));if(payment.rejection_reason)item.append(previewNode('small','Motivo: '+payment.rejection_reason));studentPaymentList.append(item);});
     }
+    function escapeCertificateText(value){
+      return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function printAcademyCertificate(certificate){
+      const verifyUrl=window.location.origin+window.location.pathname+'?verify='+encodeURIComponent(certificate.certificate_code||'');
+      const win=window.open('','_blank');
+      if(!win){showMessage('Permite las ventanas emergentes para imprimir tu certificado.','error');return;}
+      win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Certificado VitroCorp Academy</title><style>
+      @page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#173326;font-family:Georgia,serif}.certificate{min-height:180mm;border:9px double #2d6a4f;padding:22mm 25mm;text-align:center;background:#fff}.brand{font:800 18px Arial,sans-serif;letter-spacing:3px;color:#2d6a4f}.eyebrow{font:700 12px Arial,sans-serif;letter-spacing:4px;text-transform:uppercase;margin:16px 0;color:#668071}.title{font-size:42px;margin:12px 0;color:#173326}.intro{font:16px Arial,sans-serif;color:#52675b}.name{font-size:36px;color:#2d6a4f;border-bottom:1px solid #b7cdbb;display:inline-block;padding:8px 30px 12px;margin:12px}.course{font-size:24px;margin:12px auto;max-width:800px}.meta{font:12px Arial,sans-serif;color:#627168;margin-top:26px}.code{font:700 13px Arial,sans-serif;letter-spacing:1px;margin-top:10px}.verify{font:11px Arial,sans-serif;color:#627168;margin-top:8px;overflow-wrap:anywhere}</style></head><body><main class="certificate"><div class="brand">VITROCORP EC</div><div class="eyebrow">VitroCorp Academy</div><h1 class="title">Certificado de finalización</h1><p class="intro">Se otorga el presente certificado a</p><div class="name">${escapeCertificateText(certificate.student_name||'')}</div><p class="intro">por haber completado satisfactoriamente el curso</p><div class="course">${escapeCertificateText(certificate.course_title||'')}</div><div class="meta">Fecha de emisión: ${certificate.issued_at?new Date(certificate.issued_at).toLocaleDateString('es-EC',{year:'numeric',month:'long',day:'numeric'}):'—'}</div><div class="code">Código: ${escapeCertificateText(certificate.certificate_code||'')}</div><div class="verify">Verificación: ${escapeCertificateText(verifyUrl)}</div></main><script>window.onload=()=>window.print()<\\/script></body></html>`);
+      win.document.close();
+    }
     async function loadStudentCertificates(){
       if(!studentCertificateList)return;studentCertificateList.replaceChildren();
       const {data:{user},error:userError}=await supabase.auth.getUser();
       if(userError||!user){studentCertificateList.append(previewNode('p','Inicia sesión para consultar tus certificados.','dash-empty'));return;}
-      const {data,error}=await supabase.from('academy_certificates').select('id,certificate_code,course_title,issued_at,status').eq('user_id',user.id).order('issued_at',{ascending:false});
+      const {data,error}=await supabase.from('academy_certificates').select('id,certificate_code,student_name,course_title,issued_at,status').eq('user_id',user.id).order('issued_at',{ascending:false});
       if(error){studentCertificateList.append(previewNode('p','No se pudieron consultar los certificados. '+error.message,'dash-empty'));return;}
       if(!data?.length){studentCertificateList.append(previewNode('p','Todavía no tienes certificados emitidos.','dash-empty'));return;}
-      data.forEach(cert=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',cert.course_title||'Curso'));item.append(previewNode('small',(cert.status==='issued'?'Emitido':'Estado: '+cert.status)+' · '+new Date(cert.issued_at).toLocaleDateString('es-EC')));item.append(previewNode('small','Código: '+cert.certificate_code));studentCertificateList.append(item);});
+      data.forEach(cert=>{
+        const item=previewNode('article','','dash-item');
+        item.append(previewNode('strong',cert.course_title||'Curso'));
+        item.append(previewNode('small',(cert.status==='issued'?'Emitido':'Estado: '+cert.status)+' · '+new Date(cert.issued_at).toLocaleDateString('es-EC')));
+        item.append(previewNode('small','Código: '+cert.certificate_code));
+        if(cert.status==='issued'){
+          const print=previewNode('button','Ver / imprimir certificado','academy-record-button');print.type='button';
+          print.addEventListener('click',()=>printAcademyCertificate(cert));item.append(print);
+        }
+        studentCertificateList.append(item);
+      });
     }
+    const certificateVerificationForm=document.getElementById('certificate-verification-form');
+    if(certificateVerificationForm)certificateVerificationForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const code=document.getElementById('certificate-verification-code').value.trim();
+      const button=document.getElementById('certificate-verification-button');
+      const output=document.getElementById('certificate-verification-result');
+      if(!code||!output)return;
+      button.disabled=true;output.replaceChildren(previewNode('p','Consultando el código…','dash-empty'));
+      try{
+        const {data,error}=await supabase.rpc('verify_academy_certificate',{p_code:code});
+        if(error)throw error;
+        const cert=Array.isArray(data)?data[0]:data;
+        output.replaceChildren();
+        if(!cert){output.append(previewNode('p','No encontramos un certificado con ese código. Revisa que esté escrito correctamente.','dash-empty'));return;}
+        output.append(previewNode('strong',cert.status==='issued'?'CERTIFICADO VÁLIDO':'CERTIFICADO REVOCADO'));
+        output.append(previewNode('p','Titular: '+(cert.student_name||'No disponible')));
+        output.append(previewNode('p','Curso: '+(cert.course_title||'No disponible')));
+        output.append(previewNode('p','Fecha de emisión: '+(cert.issued_at?new Date(cert.issued_at).toLocaleDateString('es-EC'):'No disponible')));
+        output.append(previewNode('p','Código: '+(cert.certificate_code||code)));
+      }catch(error){
+        output.replaceChildren(previewNode('p','No fue posible verificar el certificado en este momento. '+(error.message||''),'dash-empty'));
+      }finally{button.disabled=false;}
+    });
     async function loadAdminPayments(){
       if(!adminPaymentList)return;adminPaymentList.replaceChildren();
       const {data,error}=await supabase.from('payment_submissions').select('id,user_id,status,amount,currency,payment_reference,proof_path,created_at,courses(title)').in('status',['pending','under_review']).order('created_at',{ascending:true});
@@ -689,17 +753,94 @@
         item.append(previewNode('small','Aprobar o rechazar pagos está desactivado en esta previsualización.','academy-readonly-note'));adminPaymentList.append(item);
       }
     }
-    async function loadAdminEnrollments(){
-      if(!adminEnrollmentList)return;adminEnrollmentList.replaceChildren();
-      const [enrollments,history]=await Promise.all([supabase.rpc('admin_list_enrollments'),supabase.rpc('admin_list_enrollment_actions')]);
-      if(enrollments.error)adminEnrollmentList.append(previewNode('p','No se pudieron consultar las matrículas. '+enrollments.error.message,'dash-empty'));
-      else if(!enrollments.data?.length)adminEnrollmentList.append(previewNode('p','No hay matrículas registradas.','dash-empty'));
-      else enrollments.data.forEach(row=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',(row.student_name||row.student_email||'Estudiante')+' · '+(row.course_title||'Curso')));item.append(previewNode('small',(row.student_email||'')+' · '+row.enrollment_status+' · '+row.purchase_type));item.append(previewNode('small',row.expires_at?'Acceso hasta '+new Date(row.expires_at).toLocaleDateString('es-EC'):'Sin fecha de vencimiento'));adminEnrollmentList.append(item);});
-      if(!adminEnrollmentHistoryList)return;adminEnrollmentHistoryList.replaceChildren();
-      if(history.error)adminEnrollmentHistoryList.append(previewNode('p','No se pudo consultar el historial. '+history.error.message,'dash-empty'));
-      else if(!history.data?.length)adminEnrollmentHistoryList.append(previewNode('p','No hay acciones administrativas registradas.','dash-empty'));
-      else history.data.slice(0,30).forEach(row=>{const item=previewNode('article','','dash-item');item.append(previewNode('strong',(row.action||'Acción')+' · '+(row.course_title||'Curso')));item.append(previewNode('small',(row.student_email||'')+' · '+(row.reason||'Sin motivo')+' · '+new Date(row.created_at).toLocaleDateString('es-EC')));adminEnrollmentHistoryList.append(item);});
+    function getEffectiveEnrollmentStatus(row){
+      return row.enrollment_status||row.status||'unknown';
     }
+    function renderAdminEnrollments(){
+      if(!adminEnrollmentList)return;
+      const search=(document.getElementById('admin-enrollment-search')?.value||'').trim().toLocaleLowerCase('es');
+      const courseFilter=document.getElementById('admin-enrollment-course')?.value||'';
+      const statusFilter=document.getElementById('admin-enrollment-status')?.value||'';
+      const filtered=adminEnrollmentRows.filter(row=>{
+        const effectiveStatus=getEffectiveEnrollmentStatus(row);
+        const haystack=[row.student_email,row.student_name,row.course_title,row.user_id].filter(Boolean).join(' ').toLocaleLowerCase('es');
+        return (!search||haystack.includes(search))&&(!courseFilter||row.course_id===courseFilter)&&(!statusFilter||effectiveStatus===statusFilter);
+      });
+      adminEnrollmentList.replaceChildren();
+      const summary=document.getElementById('admin-enrollment-summary');
+      if(summary)summary.textContent=filtered.length+' de '+adminEnrollmentRows.length+' matrículas';
+      if(!filtered.length){adminEnrollmentList.append(previewNode('p',adminEnrollmentRows.length?'No hay matrículas que coincidan con esos filtros.':'Todavía no hay matrículas registradas.','dash-empty'));return;}
+      const statusLabels={active:'Activa',scheduled:'Programada',expired:'Vencida',pending:'Pendiente',revoked:'Revocada'};
+      const paymentLabels={approved:'Pago aprobado',pending:'Pago pendiente',under_review:'Pago en revisión',rejected:'Pago rechazado',failed:'Pago fallido',refunded:'Pago reembolsado'};
+      filtered.forEach(row=>{
+        const status=getEffectiveEnrollmentStatus(row);
+        const item=previewNode('article','','dash-item');
+        const info=previewNode('div','');
+        info.append(previewNode('strong',row.course_title||'Curso sin nombre'));
+        info.append(previewNode('small',(row.student_name?row.student_name+' · ':'')+(row.student_email||'Correo no disponible')));
+        const start=row.starts_at?new Date(row.starts_at).toLocaleDateString('es-EC'):'No definida';
+        const end=row.expires_at?new Date(row.expires_at).toLocaleDateString('es-EC'):'Sin vencimiento';
+        info.append(previewNode('small','Inicio: '+start+' · Vence: '+end));
+        info.append(previewNode('small','Estado: '+(statusLabels[status]||status)));
+        info.append(previewNode('small',row.payment_status
+          ?(paymentLabels[row.payment_status]||row.payment_status)+(row.payment_amount!=null?' · '+formatAcademyMoney(row.payment_amount,'USD'):'')+(row.payment_method?' · '+String(row.payment_method).replaceAll('_',' '):'')
+          :'Sin pago vinculado · Tipo: '+(row.purchase_type||'no especificado')));
+        info.append(previewNode('small','ID de matrícula: '+(row.enrollment_id||row.id||'No disponible')));
+        item.append(info);
+        const side=previewNode('div','');
+        side.append(previewNode('span',statusLabels[status]||status,'dash-status'));
+        const actions=previewNode('div','');actions.className='enrollment-admin-actions';
+        const addDisabledAction=(label,danger=false)=>{
+          const button=previewNode('button',label,danger?'danger':'admin-button secondary');
+          button.type='button';button.disabled=true;
+          button.title='Desactivado: esta previsualización no permite modificar matrículas.';
+          actions.append(button);
+        };
+        if(status!=='active'&&status!=='scheduled')addDisabledAction('Activar');
+        if(status==='active'||status==='expired')addDisabledAction('Ampliar');
+        if(status!=='revoked')addDisabledAction('Revocar',true);
+        if(actions.childElementCount)side.append(actions);
+        item.append(side);adminEnrollmentList.append(item);
+      });
+    }
+    async function loadAdminEnrollments(){
+      if(!adminEnrollmentList)return;
+      adminEnrollmentList.replaceChildren();
+      const [enrollments,history]=await Promise.all([supabase.rpc('admin_list_enrollments'),supabase.rpc('admin_list_enrollment_actions')]);
+      if(enrollments.error){
+        adminEnrollmentRows=[];
+        adminEnrollmentList.append(previewNode('p','No se pudieron consultar las matrículas. '+enrollments.error.message,'dash-empty'));
+        const summary=document.getElementById('admin-enrollment-summary');if(summary)summary.textContent='';
+      }else{
+        adminEnrollmentRows=enrollments.data||[];
+        const courseSelect=document.getElementById('admin-enrollment-course');
+        if(courseSelect){
+          const selected=courseSelect.value;
+          courseSelect.replaceChildren();
+          const all=previewNode('option','Todos los cursos');all.value='';courseSelect.append(all);
+          const courses=[...new Map(adminEnrollmentRows.map(row=>[row.course_id,row.course_title]).filter(entry=>entry[0]&&entry[1])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'es'));
+          courses.forEach(([id,title])=>{const option=previewNode('option',title);option.value=id;courseSelect.append(option);});
+          courseSelect.value=courses.some(([id])=>id===selected)?selected:'';
+        }
+        renderAdminEnrollments();
+      }
+      if(adminEnrollmentHistoryList){
+        adminEnrollmentHistoryList.replaceChildren();
+        if(history.error)adminEnrollmentHistoryList.append(previewNode('p','No se pudo consultar el historial. '+history.error.message,'dash-empty'));
+        else if(!history.data?.length)adminEnrollmentHistoryList.append(previewNode('p','No hay acciones administrativas registradas.','dash-empty'));
+        else history.data.slice(0,200).forEach(row=>{
+          const item=previewNode('article','','dash-item');
+          const actionLabels={activate:'Activación',revoke:'Revocación',extend:'Ampliación'};
+          item.append(previewNode('strong',(actionLabels[row.action]||row.action||'Acción')+' · '+(row.course_title||'Curso')));
+          item.append(previewNode('small',(row.student_email||'Estudiante no disponible')+' · '+(row.reason||'Sin motivo')));
+          item.append(previewNode('small',row.created_at?new Date(row.created_at).toLocaleString('es-EC'):'Fecha no disponible'));
+          adminEnrollmentHistoryList.append(item);
+        });
+      }
+    }
+    document.getElementById('admin-enrollment-search')?.addEventListener('input',renderAdminEnrollments);
+    document.getElementById('admin-enrollment-course')?.addEventListener('change',renderAdminEnrollments);
+    document.getElementById('admin-enrollment-status')?.addEventListener('change',renderAdminEnrollments);
     async function loadAdminOverview(){
       const ids=['admin-overview-assignments','admin-overview-assessments','admin-overview-enrollments','admin-overview-payments'];
       ids.forEach(id=>{const node=document.getElementById(id);if(node)node.textContent='…';});
