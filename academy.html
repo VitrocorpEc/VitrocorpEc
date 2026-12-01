@@ -346,7 +346,7 @@
       </section>
       <section class="dash-section" id="admin-payments-section">
         <h2>Revisión de pagos</h2>
-        <p class="dash-muted">Consulta de solicitudes y comprobantes. Aprobar o rechazar pagos está desactivado en esta rama.</p>
+        <p class="dash-muted" id="admin-payments-note">Consulta las solicitudes de pago y los comprobantes recibidos.</p>
         <div class="dash-list" id="admin-payment-list"><div class="dash-empty">Cargando pagos…</div></div>
       </section>
       <section class="dash-section" id="admin-certificates-section">
@@ -456,6 +456,12 @@
       studentPaymentsNote.textContent = ACADEMY_PREVIEW_READ_ONLY
         ? 'Consulta el estado de tus solicitudes. Las operaciones de pago se habilitan únicamente en el entorno local aislado.'
         : 'Entorno local de QA: puedes crear solicitudes de transferencia y adjuntar comprobantes. La aprobación y matrícula se gestionan desde el panel administrativo.';
+    }
+    const adminPaymentsNote = document.getElementById('admin-payments-note');
+    if(adminPaymentsNote){
+      adminPaymentsNote.textContent = ACADEMY_PREVIEW_READ_ONLY
+        ? 'En esta previsualización de solo lectura puedes consultar solicitudes y comprobantes. La revisión de pagos se realiza en el entorno local aislado.'
+        : 'Modo local de QA: puedes revisar comprobantes y aprobar o rechazar solicitudes. Aprobar un pago crea la matrícula correspondiente.';
     }
     function previewWriteBlocked(action) {
       throw new Error('Acción bloqueada en la previsualización: '+action+'. Esta rama usa la base real y solo permite lectura.');
