@@ -287,7 +287,7 @@
 
       <section class="dash-section" id="student-payments-section">
         <h2>Mis pagos e inscripciones</h2>
-        <p class="dash-muted">Consulta el estado de tus solicitudes. Las acciones de pago permanecen desactivadas en esta rama de pruebas.</p>
+        <p class="dash-muted" id="student-payments-note">Consulta tus solicitudes de pago y su estado de revisión.</p>
         <div class="dash-list" id="student-payment-list"><div class="dash-empty">Cargando solicitudes…</div></div>
       </section>
       <section class="dash-section" id="student-certificates-section">
@@ -304,7 +304,7 @@
           <div class="dash-list" id="certificate-verification-result" aria-live="polite"></div>
         </div>
       </section>
-      <p class="small">El acceso a las clases y materiales se habilitará cuando publiquemos los cursos y activemos las matrículas correspondientes.</p>
+      <p class="small">El acceso a las clases y materiales depende del estado y la vigencia de tu matrícula.</p>
 
     <section class="admin-panel" id="admin-dashboard" hidden aria-label="Panel administrativo">
       <div><div class="eyebrow">Administración privada</div><h2>Gestión de VitroCorp Academy</h2><p class="dash-muted">Crea cursos, edita su información y controla su publicación.</p></div>
@@ -451,6 +451,12 @@
       ? localPublishableKey
       : (LOCAL_HOST ? 'local-config-required' : 'sb_publishable_zO0b2kb3oWMTlgrWJvhlPw_eTdK7AYK');
     const ACADEMY_PREVIEW_READ_ONLY = !USE_ISOLATED_LOCAL_SUPABASE;
+    const studentPaymentsNote = document.getElementById('student-payments-note');
+    if(studentPaymentsNote){
+      studentPaymentsNote.textContent = ACADEMY_PREVIEW_READ_ONLY
+        ? 'Consulta el estado de tus solicitudes. Las operaciones de pago se habilitan únicamente en el entorno local aislado.'
+        : 'Entorno local de QA: puedes crear solicitudes de transferencia y adjuntar comprobantes. La aprobación y matrícula se gestionan desde el panel administrativo.';
+    }
     function previewWriteBlocked(action) {
       throw new Error('Acción bloqueada en la previsualización: '+action+'. Esta rama usa la base real y solo permite lectura.');
     }
