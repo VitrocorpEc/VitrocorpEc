@@ -183,3 +183,76 @@ Write-Host ''
 Write-Host 'CURSO QA PREPARADO EN SUPABASE LOCAL.' -ForegroundColor Green
 Write-Host 'No se creó ninguna solicitud de pago ni matrícula y no se efectuó ninguna transferencia.'
 Write-Host 'No se utilizó Supabase remoto.'
+
+
+# Comprobante ficticio explícitamente marcado para una prueba LOCAL.
+# No representa una transferencia ni debe usarse fuera del stack local.
+$desktop = [Environment]::GetFolderPath('Desktop')
+$proofName = 'COMPROBANTE-QA-NO-VALIDO-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.pdf'
+$proofPath = Join-Path $desktop $proofName
+$nl = [char]10
+
+function ConvertTo-PdfLiteral([string]$value) {
+    return $value.Replace('\','\\').Replace('(','\(').Replace(')','\)')
+}
+
+$proofLines = @(
+    'VITROCORP ACADEMY - QA LOCAL',
+    'COMPROBANTE FICTICIO - NO VALIDO',
+    'NO SE REALIZO NINGUNA TRANSFERENCIA',
+    'Archivo creado solo para probar la carga local.',
+    'No usar ni presentar como comprobante bancario.',
+    'La aprobacion posterior solo simula la matricula local.'
+)
+
+$streamLines = @(
+    'BT',
+    '/F1 20 Tf',
+    '50 730 Td',
+    '(' + (ConvertTo-PdfLiteral $proofLines[0]) + ') Tj',
+    '/F1 16 Tf',
+    '0 -55 Td',
+    '(' + (ConvertTo-PdfLiteral $proofLines[1]) + ') Tj',
+    '/F1 12 Tf',
+    '0 -45 Td',
+    '(' + (ConvertTo-PdfLiteral $proofLines[2]) + ') Tj',
+    '0 -30 Td',
+    '(' + (ConvertTo-PdfLiteral $proofLines[3]) + ') Tj',
+    '0 -25 Td',
+    '(' + (ConvertTo-PdfLiteral $proofLines[4]) + ') Tj',
+    '0 -25 Td',
+    '(' + (ConvertTo-PdfLiteral $proofLines[5]) + ') Tj',
+    'ET'
+)
+$stream = $streamLines -join $nl
+$streamBytes = [System.Text.Encoding]::ASCII.GetBytes($stream)
+$contentObject = '<< /Length ' + $streamBytes.Length + ' >>' + $nl + 'stream' + $nl + $stream + $nl + 'endstream'
+
+$objects = @(
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    $contentObject
+)
+
+$pdf = '%PDF-1.4' + $nl
+$offsets = New-Object 'System.Collections.Generic.List[int]'
+for ($i = 0; $i -lt $objects.Count; $i++) {
+    $offsets.Add([System.Text.Encoding]::ASCII.GetByteCount($pdf))
+    $pdf += "$($i + 1) 0 obj$nl$($objects[$i])$nl" + 'endobj' + $nl
+}
+$xrefOffset = [System.Text.Encoding]::ASCII.GetByteCount($pdf)
+$pdf += 'xref' + $nl + '0 6' + $nl + '0000000000 65535 f ' + $nl
+foreach ($offset in $offsets) {
+    $pdf += $offset.ToString('D10') + ' 00000 n ' + $nl
+}
+$pdf += 'trailer' + $nl + '<< /Size 6 /Root 1 0 R >>' + $nl + 'startxref' + $nl + $xrefOffset + $nl + '%%EOF' + $nl
+[System.IO.File]::WriteAllBytes($proofPath, [System.Text.Encoding]::ASCII.GetBytes($pdf))
+
+Write-Host "Comprobante ficticio creado: $proofPath" -ForegroundColor Yellow
+Write-Host 'IMPORTANTE: no transfieras dinero. Usa solo este PDF de prueba y aprueba únicamente dentro del Supabase LOCAL.'
+if ((Test-NetConnection -ComputerName '127.0.0.1' -Port 5500 -WarningAction SilentlyContinue).TcpTestSucceeded) {
+    Start-Process 'http://127.0.0.1:5500/academy.html'
+    Write-Host 'Se abrió la Academia local en el navegador.'
+}
