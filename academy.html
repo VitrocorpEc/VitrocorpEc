@@ -1227,8 +1227,21 @@
         empty.textContent = 'Estamos preparando los primeros cursos de VitroCorp Academy. Próximamente encontrarás aquí la oferta formativa.';
         availableCourses.append(empty);
       } else {
+        const now=Date.now();
+        const activeCourseIds=new Set((enrollmentResult.data||[])
+          .filter(enrollment=>enrollment.status==='active'
+            &&(!enrollment.starts_at||new Date(enrollment.starts_at).getTime()<=now)
+            &&(!enrollment.expires_at||new Date(enrollment.expires_at).getTime()>now))
+          .map(enrollment=>enrollment.course_id));
         courseResult.data.forEach(course => {
           const card=addCourseItem(availableCourses,course.title,(course.short_description||'Curso de VitroCorp Academy')+' · Acceso: '+course.access_duration_days+' días','Publicado');
+          if(activeCourseIds.has(course.id)){
+            const enter=previewNode('button','Entrar al curso','preview-button');
+            enter.type='button';
+            enter.addEventListener('click',()=>openStudentCourse(course.id,course.title||'Curso'));
+            card.append(enter);
+            return;
+          }
           const request=previewNode('button',Number(course.price||0)>0?'Inscribirme y pagar':'Inscripción gratuita no habilitada','academy-record-button');
           request.type='button';request.disabled=ACADEMY_PREVIEW_READ_ONLY||Number(course.price||0)<=0;
           request.title=ACADEMY_PREVIEW_READ_ONLY?'Las compras solo se prueban en el entorno local aislado.':(Number(course.price||0)<=0?'Las inscripciones gratuitas requieren un flujo administrativo.':'');
