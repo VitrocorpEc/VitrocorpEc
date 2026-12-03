@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Laboratorio de bioemprendimiento de VitroCorp Academy: formula ideas, valida oportunidades y analiza la viabilidad económica de proyectos biotecnológicos.">
+  <meta name="theme-color" content="#173326">
+  <title>Bioemprendimiento Lab | VitroCorp Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--forest:#173326;--green:#2d6a4f;--leaf:#40916c;--mint:#d8f3dc;--cream:#f4f7f2;--ink:#1b2b22;--muted:#68786e;--line:#dce7dd;--white:#fff;--gold:#b7791f;--red:#a33327;--shadow:0 14px 36px rgba(23,51,38,.07)}
+    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.6 'DM Sans',sans-serif}
+    button,input,textarea,select{font:inherit}button{cursor:pointer}
+    .topbar{background:var(--forest);color:#fff;padding:14px max(22px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{font:800 1.05rem Syne,sans-serif;letter-spacing:-.02em}.brand span{color:#8bd5a8}.topbar a{color:#e2f3e8;text-decoration:none;font-weight:600;font-size:.9rem}
+    .wrap{width:min(1180px,calc(100% - 36px));margin:0 auto;padding:34px 0 64px}
+    .hero{background:linear-gradient(125deg,#173326,#245a40);color:#fff;border-radius:22px;padding:clamp(24px,5vw,48px);box-shadow:var(--shadow)}
+    .eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;font-weight:700;color:#a8e2bd}
+    h1,h2,h3{font-family:Syne,sans-serif;line-height:1.15}h1{font-size:clamp(2rem,5vw,3.25rem);margin:12px 0}h2{font-size:1.35rem;margin:0 0 8px}h3{font-size:1.02rem;margin:0 0 8px}
+    .hero p{max-width:720px;color:#e0eee4;margin:0}.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+    .btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+    .btn-primary{background:#8bd5a8;color:#173326}.btn-light{background:#fff;color:var(--forest)}.btn-outline{background:transparent;color:var(--forest);border:1px solid #b8cbbb}.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #8bd5a8;outline-offset:2px}
+    .notice{margin:18px 0;padding:12px 15px;border:1px solid #e8d6a9;background:#fff9e9;color:#72531d;border-radius:12px;font-size:.88rem}
+    .status{font-size:.88rem;color:var(--muted);min-height:24px;margin:12px 0}
+    .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:20px}
+    .card{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:var(--shadow);min-width:0}
+    .span-8{grid-column:span 8}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-12{grid-column:span 12}
+    .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .step{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:var(--mint);color:var(--forest);font-weight:800;flex:0 0 auto}
+    .muted{color:var(--muted);font-size:.9rem;margin:0}.field{display:grid;gap:6px;margin:12px 0}.field label{font-weight:700;font-size:.86rem}.field small{color:var(--muted)}
+    input,textarea,select{width:100%;border:1px solid #cbd9ce;border-radius:9px;padding:11px 12px;background:#fff;color:var(--ink);min-width:0}
+    textarea{min-height:88px;resize:vertical}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+    .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .metric{background:#f4f8f4;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+    .metric span{display:block;color:var(--muted);font-size:.78rem}.metric strong{display:block;font:800 clamp(1.15rem,3vw,1.65rem) Syne,sans-serif;color:var(--forest);overflow-wrap:anywhere;margin-top:4px}
+    .metric small{color:var(--muted);font-size:.75rem}
+    .result-note{padding:12px;border-radius:10px;background:#f4f8f4;color:#45634f;font-size:.86rem;margin-top:12px}
+    .result-note.warning{background:#fff8e9;color:#795a21}.result-note.danger{background:#fff0ee;color:var(--red)}
+    .pitch{white-space:pre-wrap;background:#f5f8f5;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:.91rem;min-height:130px}
+    .footer-note{text-align:center;color:var(--muted);font-size:.8rem;margin-top:26px}
+    @media(max-width:800px){.span-8,.span-4,.span-6{grid-column:span 12}.topbar{padding:13px 18px}}
+    @media(max-width:520px){.wrap{width:min(100% - 24px,1180px);padding-top:18px}.field-grid,.metrics{grid-template-columns:1fr}.hero{border-radius:16px}.card{padding:17px}.topbar{align-items:flex-start;flex-direction:column;gap:7px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">VITRO<span>CORP</span> ACADEMY · BIOEMPRENDIMIENTO LAB</div>
+    <a href="./academy.html">← Volver a mi espacio de aprendizaje</a>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">De la ciencia al mercado</div>
+      <h1>Construye tu proyecto biotecnológico.</h1>
+      <p>Un espacio de trabajo para identificar un problema, definir a quién ayudas, validar una oportunidad y estimar la viabilidad económica de tu solución.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" id="export-project" type="button">Exportar proyecto JSON</button>
+        <button class="btn btn-light" id="download-pitch" type="button">Descargar resumen del pitch</button>
+      </div>
+    </section>
+    <div class="notice"><strong>Previsualización académica:</strong> esta herramienta calcula en tu navegador y no escribe en Supabase. Los cambios se mantienen mientras la página permanezca abierta. Exporta tu proyecto para conservar una copia.</div>
+    <p class="status" id="auth-status" role="status" aria-live="polite">Verificando tu sesión de Academy…</p>
+    <div id="workspace" hidden>
+      <div class="grid">
+        <section class="card span-8">
+          <div class="card-head"><div><h2>1. Idea y oportunidad</h2><p class="muted">Define el problema antes de diseñar el producto.</p></div><span class="step">01</span></div>
+          <div class="field"><label for="project-name">Nombre provisional del proyecto</label><input id="project-name" maxlength="120" placeholder="Ej. BioSoluciones Andinas"></div>
+          <div class="field-grid">
+            <div class="field"><label for="sector">Sector biotecnológico</label><select id="sector"><option value="">Selecciona un sector</option><option>Biotecnología vegetal</option><option>Agrobiotecnología</option><option>Bioprocesos</option><option>Bioproductos</option><option>Biotecnología ambiental</option><option>Diagnóstico y laboratorio</option><option>Otro</option></select></div>
+            <div class="field"><label for="stage">Etapa actual</label><select id="stage"><option>Idea</option><option>Investigación inicial</option><option>Prototipo</option><option>Validación con clientes</option><option>Operación inicial</option></select></div>
+          </div>
+          <div class="field"><label for="problem">¿Qué problema concreto quieres resolver?</label><textarea id="problem" maxlength="1200" placeholder="Describe quién tiene el problema, cuándo ocurre y qué consecuencias genera."></textarea></div>
+          <div class="field"><label for="customer">¿Quién sería tu cliente o usuario?</label><textarea id="customer" maxlength="800" placeholder="Ej. viveros, productores, laboratorios, agroexportadoras, instituciones…"></textarea></div>
+          <div class="field"><label for="solution">¿Qué solución biotecnológica propones?</label><textarea id="solution" maxlength="1200" placeholder="Describe el producto, servicio o proceso que ofrecerías."></textarea></div>
+          <div class="field"><label for="value">¿Qué te diferenciaría de las alternativas actuales?</label><textarea id="value" maxlength="800" placeholder="Ventaja técnica, calidad, costo, trazabilidad, acompañamiento o acceso."></textarea></div>
+        </section>
+        <section class="card span-4">
+          <div class="card-head"><div><h2>2. Validación de mercado</h2><p class="muted">Convierte tus supuestos en hipótesis verificables.</p></div><span class="step">02</span></div>
+          <div class="field"><label for="hypothesis">Hipótesis principal</label><textarea id="hypothesis" maxlength="800" placeholder="Creemos que este tipo de cliente necesita…"></textarea></div>
+          <div class="field"><label for="validation">¿Cómo comprobarás la necesidad?</label><select id="validation"><option value="">Selecciona un método</option><option>Entrevistas a clientes</option><option>Encuesta de mercado</option><option>Prueba piloto</option><option>Carta de intención</option><option>Pedido o preventa</option><option>Análisis documental</option></select></div>
+          <div class="field"><label for="evidence">Evidencia disponible o pendiente</label><textarea id="evidence" maxlength="800" placeholder="Entrevistas realizadas, datos, referencias, resultados o evidencia que falta."></textarea></div>
+          <div class="field"><label for="competitors">Alternativas o competidores</label><textarea id="competitors" maxlength="800" placeholder="¿Cómo resuelven hoy el problema tus potenciales clientes?"></textarea></div>
+        </section>
+        <section class="card span-6">
+          <div class="card-head"><div><h2>3. Bioeconomics Simulator</h2><p class="muted">Modelo simplificado para explorar escenarios económicos en USD.</p></div><span class="step">03</span></div>
+          <div class="field-grid">
+            <div class="field"><label for="price">Precio de venta por unidad ($)</label><input id="price" type="number" min="0" step="0.01" value="6"></div>
+            <div class="field"><label for="variable-cost">Costo variable por unidad ($)</label><input id="variable-cost" type="number" min="0" step="0.01" value="2.5"></div>
+            <div class="field"><label for="fixed-cost">Costos fijos mensuales ($)</label><input id="fixed-cost" type="number" min="0" step="0.01" value="600"></div>
+            <div class="field"><label for="units">Unidades vendidas al mes</label><input id="units" type="number" min="0" step="1" value="500"></div>
+            <div class="field"><label for="investment">Inversión inicial ($)</label><input id="investment" type="number" min="0" step="0.01" value="3000"></div>
+            <div class="field"><label for="capacity">Capacidad máxima mensual (unidades)</label><input id="capacity" type="number" min="0" step="1" value="800"></div>
+          </div>
+          <div class="metrics" aria-live="polite">
+            <div class="metric"><span>Ingresos mensuales</span><strong id="revenue-result">$0.00</strong></div>
+            <div class="metric"><span>Resultado operativo estimado</span><strong id="operating-result">$0.00</strong></div>
+            <div class="metric"><span>Margen de contribución</span><strong id="margin-result">0%</strong></div>
+            <div class="metric"><span>Punto de equilibrio</span><strong id="break-even-result">—</strong><small id="break-even-note">Unidades/mes</small></div>
+            <div class="metric"><span>Ventas para equilibrio</span><strong id="break-even-sales">$0.00</strong></div>
+            <div class="metric"><span>Recuperación simple</span><strong id="payback-result">—</strong><small>Meses, si el resultado es positivo</small></div>
+          </div>
+          <div id="economic-warning" class="result-note" role="status">Completa los supuestos para interpretar el escenario.</div>
+          <p class="muted" style="margin-top:12px">Modelo educativo: no incluye impuestos, depreciación, financiamiento, costos extraordinarios ni capital de trabajo. El resultado operativo no equivale a utilidad neta.</p>
+        </section>
+        <section class="card span-6">
+          <div class="card-head"><div><h2>4. Modelo comercial inicial</h2><p class="muted">Define cómo llegarás al cliente y cómo capturarás valor.</p></div><span class="step">04</span></div>
+          <div class="field"><label for="channel">Canal principal de adquisición</label><select id="channel"><option value="">Selecciona un canal</option><option>Venta directa B2B</option><option>Alianzas con distribuidores</option><option>Comercio electrónico</option><option>Capacitación y consultoría</option><option>Convenios institucionales</option><option>Otro</option></select></div>
+          <div class="field"><label for="revenue-model">Modelo de ingresos</label><select id="revenue-model"><option value="">Selecciona un modelo</option><option>Venta por unidad</option><option>Contrato o proyecto</option><option>Suscripción</option><option>Licenciamiento</option><option>Servicio técnico</option><option>Formación especializada</option><option>Modelo mixto</option></select></div>
+          <div class="field"><label for="first-customer">Primer cliente objetivo</label><textarea id="first-customer" maxlength="600" placeholder="Describe una organización o perfil concreto al que podrías contactar."></textarea></div>
+          <div class="field"><label for="next-step">Próximo experimento o acción comercial</label><textarea id="next-step" maxlength="600" placeholder="Ej. entrevistar a cinco viveros, cotizar un piloto o probar un prototipo."></textarea></div>
+        </section>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>5. Startup Pitch Builder</h2><p class="muted">Genera un primer resumen para presentar y discutir tu proyecto. Revisa y corrige cada afirmación antes de compartirlo.</p></div><span class="step">05</span></div>
+          <div class="pitch" id="pitch-output">Completa las secciones anteriores para generar el resumen de tu proyecto.</div>
+          <div class="hero-actions"><button class="btn btn-primary" id="refresh-pitch" type="button">Actualizar pitch</button><button class="btn btn-outline" id="copy-pitch" type="button">Copiar texto</button></div>
+        </section>
+      </div>
+    </div>
+    <p class="footer-note">VitroCorp Academy · Bioemprendimiento Lab · Prototipo funcional de previsualización</p>
+  </main>
+  <script type="module">
+    const authStatus=document.getElementById('auth-status');
+    const workspace=document.getElementById('workspace');
+    try{
+      const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.119.2');
+      const supabase=createClient('https://saxwbaiebvqfltumuqqo.supabase.co','sb_publishable_zO0b2kb3oWMTlgrWJvhlPw_eTdK7AYK');
+      const {data,error}=await supabase.auth.getSession();
+      if(error||!data.session){
+        authStatus.textContent='Tu sesión no está activa. Inicia sesión en VitroCorp Academy para acceder a este laboratorio.';
+        const link=document.createElement('a');link.href='./academy.html';link.textContent='Ir a iniciar sesión';link.className='btn btn-primary';authStatus.append(' ',link);
+      }else{
+        authStatus.textContent='Sesión verificada · '+(data.session.user.email||'Estudiante')+' · Los cálculos se realizan localmente.';
+        workspace.hidden=false;
+      }
+    }catch(error){authStatus.textContent='No se pudo verificar la sesión: '+(error.message||'error desconocido')+'. Vuelve a Academy e inténtalo nuevamente.';}
+
+    const ids=['project-name','sector','stage','problem','customer','solution','value','hypothesis','validation','evidence','competitors','price','variable-cost','fixed-cost','units','investment','capacity','channel','revenue-model','first-customer','next-step'];
+    const value=id=>document.getElementById(id).value.trim();
+    const number=id=>Math.max(0,Number(document.getElementById(id).value)||0);
+    const money=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(value);
+    let economics={};
+    function calculate(){
+      const price=number('price'),variable=number('variable-cost'),fixed=number('fixed-cost'),units=number('units'),investment=number('investment'),capacity=number('capacity');
+      const contribution=price-variable,margin=price>0?contribution/price*100:0;
+      const revenue=price*units,operating=(contribution*units)-fixed;
+      const breakEven=contribution>0?Math.ceil(fixed/contribution):null;
+      const breakEvenSales=breakEven===null?null:breakEven*price;
+      const payback=operating>0?investment/operating:null;
+      economics={price,variable,fixed,units,investment,capacity,contribution,margin,revenue,operating,breakEven,breakEvenSales,payback};
+      document.getElementById('revenue-result').textContent=money(revenue);
+      document.getElementById('operating-result').textContent=money(operating);
+      document.getElementById('margin-result').textContent=price>0?margin.toFixed(1)+'%':'—';
+      document.getElementById('break-even-result').textContent=breakEven===null?'No calculable':breakEven.toLocaleString('es-EC');
+      document.getElementById('break-even-sales').textContent=breakEvenSales===null?'—':money(breakEvenSales);
+      document.getElementById('payback-result').textContent=payback===null?'—':payback.toFixed(1);
+      const warning=document.getElementById('economic-warning');
+      warning.className='result-note';
+      if(price<=variable){warning.classList.add('danger');warning.textContent='El precio no supera el costo variable. Revisa precio, costos o propuesta de valor: no existe contribución positiva por unidad.';}
+      else if(breakEven>capacity){warning.classList.add('warning');warning.textContent='El punto de equilibrio supera la capacidad máxima mensual declarada. El escenario requiere revisar capacidad, costos fijos o precio.';}
+      else if(units<breakEven){warning.classList.add('warning');warning.textContent='Con el volumen actual no se alcanza el punto de equilibrio mensual. Faltan '+(breakEven-units).toLocaleString('es-EC')+' unidades para cubrir los costos considerados.';}
+      else if(operating>0){warning.textContent='El escenario cubre los costos incluidos y genera una contribución operativa positiva. Valida los supuestos con datos reales antes de tomar decisiones.';}
+      else{warning.classList.add('warning');warning.textContent='El escenario todavía no cubre los costos fijos considerados. Revisa volumen, precio y estructura de costos.';}
+      updatePitch();
+    }
+    function projectData(){
+      const fields={};ids.forEach(id=>fields[id]=value(id));
+      return {schemaVersion:1,projectType:'bioentrepreneurship',exportedAt:new Date().toISOString(),fields,economics};
+    }
+    function updatePitch(){
+      const name=value('project-name')||'Proyecto biotecnológico por definir';
+      const text=[
+        name+(value('sector')?' · '+value('sector'):''),
+        '',
+        'PROBLEMA: '+(value('problem')||'Pendiente de definir.'),
+        'CLIENTE OBJETIVO: '+(value('customer')||'Pendiente de definir.'),
+        'SOLUCIÓN: '+(value('solution')||'Pendiente de definir.'),
+        'DIFERENCIACIÓN: '+(value('value')||'Pendiente de validar.'),
+        'VALIDACIÓN: '+(value('hypothesis')||'Hipótesis pendiente.')+' Método: '+(value('validation')||'Por seleccionar.'),
+        'MODELO COMERCIAL: '+(value('revenue-model')||'Por definir.')+' · Canal: '+(value('channel')||'Por definir.'),
+        'ESCENARIO ECONÓMICO: ingresos mensuales '+money(economics.revenue||0)+', resultado operativo estimado '+money(economics.operating||0)+', margen de contribución '+(economics.price>0?economics.margin.toFixed(1)+'%':'no calculado')+'.',
+        'PRÓXIMO PASO: '+(value('next-step')||'Definir experimento de validación.')
+      ];
+      document.getElementById('pitch-output').textContent=text.join('\n');
+    }
+    ids.forEach(id=>document.getElementById(id).addEventListener('input',()=>{calculate();}));
+    document.getElementById('refresh-pitch').addEventListener('click',updatePitch);
+    document.getElementById('copy-pitch').addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(document.getElementById('pitch-output').textContent);authStatus.textContent='Resumen copiado al portapapeles.';}
+      catch(error){authStatus.textContent='No se pudo copiar automáticamente. Selecciona el texto del resumen.';}
+    });
+    function download(name,content,type){
+      const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+    }
+    document.getElementById('export-project').addEventListener('click',()=>{
+      const name=(value('project-name')||'proyecto-biotec').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      download(name+'-vitrocorp.json',JSON.stringify(projectData(),null,2),'application/json');
+      authStatus.textContent='Proyecto exportado. Guarda el archivo en un lugar seguro.';
+    });
+    document.getElementById('download-pitch').addEventListener('click',()=>{
+      const name=(value('project-name')||'proyecto-biotec').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      download(name+'-pitch.txt',document.getElementById('pitch-output').textContent,'text/plain;charset=utf-8');
+      authStatus.textContent='Resumen del pitch descargado.';
+    });
+    calculate();
+  </script>
+</body>
+</html>
