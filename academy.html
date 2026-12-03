@@ -200,6 +200,14 @@
     .academy-review-card .academy-activity-form{margin-top:10px}
     .academy-review-answer{padding:10px;background:#f7faf7;border-radius:8px;margin:8px 0;white-space:pre-wrap}
 
+
+    .bio-lab-entry{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:#f1f8f2;border:1px solid #cfe3d3;border-radius:14px;padding:20px}
+    .bio-lab-entry h2{margin:0 0 7px;color:#214b37}
+    .bio-lab-entry p{margin:0;color:#65766b;line-height:1.6;max-width:650px}
+    .bio-lab-entry a{display:inline-flex;align-items:center;justify-content:center;background:#2d6a4f;color:#fff;text-decoration:none;font-weight:700;padding:12px 17px;border-radius:10px;white-space:nowrap}
+    .bio-lab-entry a:hover{background:#214f39}
+    @media(max-width:640px){.bio-lab-entry{align-items:flex-start;flex-direction:column}.bio-lab-entry a{width:100%}}
+
 </style>
 </head>
 <body>
@@ -254,6 +262,14 @@
         <article class="dash-card"><h3>Estado de cuenta</h3><p>Cuenta activa</p></article>
       </div>
       
+      <section class="bio-lab-entry" aria-labelledby="bio-lab-title">
+        <div>
+          <div class="eyebrow">Innovación y emprendimiento</div>
+          <h2 id="bio-lab-title">Bioemprendimiento Lab</h2>
+          <p>Transforma una idea biotecnológica en un proyecto: define el problema, identifica clientes, valida el mercado, simula su economía y prepara un pitch.</p>
+        </div>
+        <a href="./bioemprendimiento-lab.html">Abrir laboratorio →</a>
+      </section>
       <section class="dash-section" id="student-progress-section">
         <h2>Mi progreso de aprendizaje</h2>
         <p class="dash-muted">Avance calculado desde las sesiones completadas de tus matrículas vigentes.</p>
