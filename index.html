@@ -465,6 +465,14 @@ h1 em{background:linear-gradient(90deg,var(--mint),#B7EFC5);-webkit-background-c
 .course-footer{flex-wrap:wrap;gap:14px;}
 .course-price-block{flex:1 1 140px;min-width:0;}
 .btn-waitlist{flex:1 1 170px;min-width:0;max-width:100%;white-space:normal;text-align:center;}
+/* animacion sutil de portada: burbujas de medio de cultivo y frasco flotante */
+.hero-bubbles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;}
+.hero-bubbles i{position:absolute;bottom:-40px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.55),rgba(116,198,157,.22) 45%,rgba(116,198,157,.05) 70%);border:1px solid rgba(116,198,157,.28);opacity:0;animation:burbuja var(--d) linear var(--t) infinite;will-change:transform,opacity;}
+@keyframes burbuja{0%{transform:translate3d(0,0,0) scale(.8);opacity:0;}10%{opacity:.9;}50%{transform:translate3d(var(--dx),-600px,0) scale(1);}100%{transform:translate3d(calc(var(--dx) * -1),-1300px,0) scale(1.1);opacity:0;}}
+.hero-brand img{animation:frasco-flota 7s ease-in-out infinite;}
+@keyframes frasco-flota{0%,100%{transform:translateY(0) rotate(-1.2deg);}50%{transform:translateY(-10px) rotate(1.2deg);}}
+@media(max-width:900px){.hero-bubbles i:nth-child(n+7){display:none;}}
+@media(prefers-reduced-motion:reduce){.hero-bubbles{display:none;}.hero-brand img{animation:none;}}
 </style>
 </head>
 <body>
@@ -489,6 +497,7 @@ h1 em{background:linear-gradient(90deg,var(--mint),#B7EFC5);-webkit-background-c
 
 <!-- HERO -->
 <header class="hero">
+    <div class="hero-bubbles" aria-hidden="true"><i style="--x:6%;--s:14px;--d:17s;--t:0s;--dx:18px"></i><i style="--x:14%;--s:10px;--d:22s;--t:3s;--dx:-14px"></i><i style="--x:23%;--s:18px;--d:19s;--t:7s;--dx:22px"></i><i style="--x:33%;--s:9px;--d:24s;--t:1s;--dx:-20px"></i><i style="--x:42%;--s:13px;--d:20s;--t:9s;--dx:16px"></i><i style="--x:51%;--s:20px;--d:18s;--t:4s;--dx:-18px"></i><i style="--x:60%;--s:11px;--d:23s;--t:12s;--dx:24px"></i><i style="--x:68%;--s:16px;--d:19s;--t:2s;--dx:-16px"></i><i style="--x:76%;--s:9px;--d:25s;--t:8s;--dx:18px"></i><i style="--x:84%;--s:14px;--d:21s;--t:5s;--dx:-22px"></i><i style="--x:91%;--s:19px;--d:18s;--t:10s;--dx:14px"></i><i style="--x:96%;--s:10px;--d:24s;--t:6s;--dx:-12px"></i></div>
   <div class="container">
     <div class="hero-grid">
       <div class="hero-left">
