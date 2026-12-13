@@ -414,6 +414,12 @@
 .about-card li strong{display:block;color:var(--forest);font-family:'Syne',sans-serif;}
 @media(max-width:760px){.about-grid{grid-template-columns:1fr;gap:28px;}.about-section{padding:56px 0;}}
 .merch-price.merch-soon{font-size:.95rem;color:var(--gray-7);font-weight:600;}
+.ico{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.125em;}
+.benefit-icon .ico{width:22px;height:22px;color:var(--moss);}
+.trust-icon .ico{width:16px;height:16px;color:var(--moss);}
+.course-icon .ico{width:34px;height:34px;color:var(--mint);}
+.price-trust .ico{width:14px;height:14px;color:var(--moss);}
+.badge-soon::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;}
 </style>
 </head>
 <body>
@@ -441,7 +447,7 @@
   <div class="container">
     <div class="hero-grid">
       <div class="hero-left">
-        <div class="hero-eyebrow"><span class="tag">🌿 Biotecnología DIY · Ecuador</span></div>
+        <div class="hero-eyebrow"><span class="tag">Biotecnología DIY · Ecuador</span></div>
         <h1>Tu laboratorio<br>in vitro en casa,<br><em>desde $100</em></h1>
         <p class="hero-sub">Aprende a cultivar hongos medicinales y tejidos vegetales sin ser científico ni tener equipo costoso. Guías paso a paso y soporte real.</p>
         <div class="hero-proof">
@@ -454,11 +460,11 @@
           <p class="price-was">Valor total: $267 USD</p>
           <p class="price-now">$19.99</p>
           <p class="price-note">Precio especial de lanzamiento · Un solo pago</p>
-          <a href="https://hotmart.com/es/marketplace/productos/combo-starter-biotech-vitrocorp/E101190469F" class="btn btn-cta btn-lg" target="_blank" rel="noopener noreferrer">🛒 Obtener combo ahora</a>
+          <a href="https://hotmart.com/es/marketplace/productos/combo-starter-biotech-vitrocorp/E101190469F" class="btn btn-cta btn-lg" target="_blank" rel="noopener noreferrer">Obtener combo ahora</a>
           <div class="price-trust">
-            <span>🔒 Pago seguro</span>
-            <span>📦 Acceso inmediato</span>
-            <span>🎓 Garantía incluida</span>
+            <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Pago seguro</span>
+            <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg> Acceso inmediato</span>
+            <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.5 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> Garantía incluida</span>
           </div>
         </div>
       </div>
@@ -477,11 +483,11 @@
 <div class="trust-bar">
   <div class="container">
     <div class="trust-items">
-      <div class="trust-item"><div class="trust-icon">📘</div>Recursos digitales especializados</div>
-      <div class="trust-item"><div class="trust-icon">📋</div>Bitácora + checklist</div>
-      <div class="trust-item"><div class="trust-icon">🎓</div>Certificado digital</div>
-      <div class="trust-item"><div class="trust-icon">🔄</div>Actualizaciones de por vida</div>
-      <div class="trust-item"><div class="trust-icon">💬</div>Soporte por WhatsApp</div>
+      <div class="trust-item"><div class="trust-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>Recursos digitales especializados</div>
+      <div class="trust-item"><div class="trust-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></div>Bitácora + checklist</div>
+      <div class="trust-item"><div class="trust-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>Certificado digital</div>
+      <div class="trust-item"><div class="trust-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div>Actualizaciones de por vida</div>
+      <div class="trust-item"><div class="trust-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>Soporte por WhatsApp</div>
     </div>
   </div>
 </div>
@@ -495,12 +501,12 @@
       <p>Sin tecnicismos. Sin equipo costoso. Sin excusas.</p>
     </div>
     <div class="benefits-grid">
-      <div class="benefit-card"><div class="benefit-icon">📘</div><h3>Aprende sin ser científico</h3><p>Guías escritas en lenguaje claro para personas sin formación técnica.</p></div>
-      <div class="benefit-card"><div class="benefit-icon">🍄</div><h3>Hongos comestibles y medicinales</h3><p>Reishi, cordyceps, ostra y más. Técnicas aplicables desde tu hogar.</p></div>
-      <div class="benefit-card"><div class="benefit-icon">🧪</div><h3>Lab casero por menos de $100</h3><p>Lista exacta de materiales, dónde conseguirlos y cómo instalarlos.</p></div>
-      <div class="benefit-card"><div class="benefit-icon">🌿</div><h3>Multiplica plantas in vitro</h3><p>Técnicas de propagación vegetal para producción eficiente y económica.</p></div>
-      <div class="benefit-card"><div class="benefit-icon">🧠</div><h3>Conviértete en productor independiente</h3><p>De estudiante a emprendedor. Convierte tu conocimiento en ingresos reales.</p></div>
-      <div class="benefit-card"><div class="benefit-icon">🔄</div><h3>Actualizaciones de por vida</h3><p>Nuevas guías, protocolos y bonos sin costo adicional, siempre.</p></div>
+      <div class="benefit-card"><div class="benefit-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><h3>Aprende sin ser científico</h3><p>Guías escritas en lenguaje claro para personas sin formación técnica.</p></div>
+      <div class="benefit-card"><div class="benefit-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c0-4.5 4-8 9-8s9 3.5 9 8z"/><path d="M9.5 12v6a2.5 2.5 0 0 0 5 0v-6"/></svg></div><h3>Hongos comestibles y medicinales</h3><p>Reishi, cordyceps, ostra y más. Técnicas aplicables desde tu hogar.</p></div>
+      <div class="benefit-card"><div class="benefit-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.5a1 1 0 0 0 .9 1.5h12.8a1 1 0 0 0 .9-1.5l-5.1-10.1a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg></div><h3>Lab casero por menos de $100</h3><p>Lista exacta de materiales, dónde conseguirlos y cómo instalarlos.</p></div>
+      <div class="benefit-card"><div class="benefit-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/></svg></div><h3>Multiplica plantas in vitro</h3><p>Técnicas de propagación vegetal para producción eficiente y económica.</p></div>
+      <div class="benefit-card"><div class="benefit-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div><h3>Conviértete en productor independiente</h3><p>De estudiante a emprendedor. Convierte tu conocimiento en ingresos reales.</p></div>
+      <div class="benefit-card"><div class="benefit-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div><h3>Actualizaciones de por vida</h3><p>Nuevas guías, protocolos y bonos sin costo adicional, siempre.</p></div>
     </div>
   </div>
 </section>
@@ -509,7 +515,7 @@
 <section class="combo-section">
   <div class="container">
     <div class="section-header">
-      <span class="tag">🎁 Qué incluye</span>
+      <span class="tag">Qué incluye</span>
       <h2>Todo lo que recibes hoy</h2>
       <p>Acceso inmediato tras la compra</p>
     </div>
@@ -526,7 +532,7 @@
         <p class="combo-total-was">$267 USD</p>
         <p class="combo-total-price">$19.99</p>
         <p class="combo-total-note">Precio especial de lanzamiento · Un solo pago</p>
-        <a href="https://hotmart.com/es/marketplace/productos/combo-starter-biotech-vitrocorp/E101190469F" class="btn btn-cta btn-lg" target="_blank" rel="noopener noreferrer">✅ Sí, quiero acceder ahora</a>
+        <a href="https://hotmart.com/es/marketplace/productos/combo-starter-biotech-vitrocorp/E101190469F" class="btn btn-cta btn-lg" target="_blank" rel="noopener noreferrer">Sí, quiero acceder ahora</a>
         <div class="combo-guarantees">
           <div class="combo-guarantee">Pago 100% seguro vía Hotmart</div>
           <div class="combo-guarantee">Acceso inmediato tras la compra</div>
@@ -541,7 +547,7 @@
 <section id="ebooks" class="ebooks-section">
   <div class="container">
     <div class="section-header">
-      <span class="tag">📚 Ebooks</span>
+      <span class="tag">Ebooks</span>
       <h2>También disponibles por separado</h2>
       <p>Adquiere cada publicación directamente en Amazon o consigue el combo a precio especial.</p>
     </div>
@@ -570,7 +576,7 @@
 <section id="cursos" class="courses-section">
   <div class="container">
     <div class="section-header">
-      <span class="tag">🎓 Cursos en video</span>
+      <span class="tag">Cursos en video</span>
       <h2>Aprende a tu ritmo, desde casa</h2>
       <p>Formación práctica en biotecnología, cultivo in vitro y micología. Consulta disponibilidad y próximos lanzamientos.</p>
     </div>
@@ -582,8 +588,8 @@
       <div class="course-card">
         <div class="course-header">
           <div class="course-header-top">
-            <div class="course-icon">🧪</div>
-            <span class="course-badge badge-soon">⏳ Próximamente</span>
+            <div class="course-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.5a1 1 0 0 0 .9 1.5h12.8a1 1 0 0 0 .9-1.5l-5.1-10.1a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg></div>
+            <span class="course-badge badge-soon">Próximamente</span>
           </div>
           <h3>Cultivo In Vitro desde Cero</h3>
           <p>De absoluto principiante a tu primer cultivo exitoso sin contaminación. Aprende esterilización, preparación de medios, siembra y control de resultados.</p>
@@ -612,8 +618,8 @@
       <div class="course-card">
         <div class="course-header">
           <div class="course-header-top">
-            <div class="course-icon">🚀</div>
-            <span class="course-badge badge-soon">⏳ Próximamente</span>
+            <div class="course-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-4A13 13 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0"/><path d="M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg></div>
+            <span class="course-badge badge-soon">Próximamente</span>
           </div>
           <h3>BioEmprendedor: Monta tu Negocio</h3>
           <p>Convierte tus cultivos en un ingreso real. Desde el modelo de negocio hasta tus primeros clientes locales, con estrategias probadas para Ecuador y Latinoamérica.</p>
@@ -642,8 +648,8 @@
       <div class="course-card">
         <div class="course-header">
           <div class="course-header-top">
-            <div class="course-icon">🍄</div>
-            <span class="course-badge badge-soon">⏳ Próximamente</span>
+            <div class="course-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c0-4.5 4-8 9-8s9 3.5 9 8z"/><path d="M9.5 12v6a2.5 2.5 0 0 0 5 0v-6"/></svg></div>
+            <span class="course-badge badge-soon">Próximamente</span>
           </div>
           <h3>Cultivo Avanzado de Hongos Medicinales</h3>
           <p>Producción a escala, inoculación en sustrato, fructificación controlada y post-cosecha. Para quienes ya tienen sus primeros cultivos y quieren escalar.</p>
@@ -677,7 +683,7 @@
 <section id="nosotros" class="about-section">
   <div class="container">
     <div class="section-header">
-      <span class="tag">🧬 Quiénes somos</span>
+      <span class="tag">Quiénes somos</span>
       <h2>Biotecnología accesible, desde un laboratorio real en Ecuador</h2>
       <p>Lo que hacemos en el laboratorio lo convertimos en guías para que tú también puedas hacerlo.</p>
     </div>
@@ -708,7 +714,7 @@
 <section id="testimonios" class="testimonials-section">
   <div class="container">
     <div class="section-header">
-      <span class="tag">💬 Testimonios</span>
+      <span class="tag">Testimonios</span>
       <h2>Lo que dicen nuestros estudiantes</h2>
       <p>Resultados reales de personas como tú</p>
     </div>
@@ -736,7 +742,7 @@
 <section id="merch" class="merch-section">
   <div class="container">
     <div class="section-header">
-      <span class="tag">👕 Merchandising</span>
+      <span class="tag">Merchandising</span>
       <h2>Muestra tu pasión por la biotecnología</h2>
       <p>Prendas de calidad para la comunidad VitroCorp</p>
     </div>
@@ -746,7 +752,7 @@
         <div class="merch-card-body"><h3>Camiseta "Cultiva. Educa. Eleva."</h3><p>Algodón 100% orgánico. Tallas S a XXL.</p><div class="merch-price-row"><span class="merch-price merch-soon">Próximamente</span><a href="https://wa.me/593983559460?text=Hola%2C%20quiero%20consultar%20la%20disponibilidad%20de%20la%20camiseta%20VitroCorp%20Cultiva.%20Educa.%20Eleva." class="ebook-btn" target="_blank" rel="noopener noreferrer">Consultar</a></div></div>
       </div>
       <div class="merch-card">
-        <div class="merch-img-placeholder"><span style="font-size:2rem;opacity:.4;">👕</span><span>Imagen próximamente</span></div>
+        <div class="merch-img-placeholder"><span style="opacity:.4;display:flex;"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:2.4rem;height:2.4rem;"><path d="M20.4 3.5 16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.2a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z"/></svg></span><span>Imagen próximamente</span></div>
         <div class="merch-card-body"><h3>Hoodie VitroCorp — Edición Limitada</h3><p>Diseño exclusivo. Tallas S a XXL.</p><div class="merch-price-row"><span class="merch-price merch-soon">Próximamente</span><a href="https://wa.me/593983559460?text=Hola%2C%20quiero%20consultar%20la%20disponibilidad%20del%20hoodie%20VitroCorp." class="ebook-btn" target="_blank" rel="noopener noreferrer">Consultar</a></div></div>
       </div>
     </div>
@@ -756,10 +762,10 @@
 <!-- CTA FINAL -->
 <section class="cta-final">
   <div class="container-sm">
-    <span class="tag">🚀 Oferta de lanzamiento</span>
+    <span class="tag">Oferta de lanzamiento</span>
     <h2>¿Listo para empezar<br>a <em>cultivar de verdad</em>?</h2>
     <p>Da tus primeros pasos en biotecnología práctica con recursos y formación de VitroCorp EC.</p>
-    <a href="https://hotmart.com/es/marketplace/productos/combo-starter-biotech-vitrocorp/E101190469F" class="btn btn-cta btn-lg" target="_blank" rel="noopener noreferrer">🛒 Obtener combo — $19.99 USD</a>
+    <a href="https://hotmart.com/es/marketplace/productos/combo-starter-biotech-vitrocorp/E101190469F" class="btn btn-cta btn-lg" target="_blank" rel="noopener noreferrer">Obtener combo — $19.99 USD</a>
     <p style="margin-top:16px;font-size:.8rem;opacity:.4;">Acceso inmediato · Pago seguro · Sin suscripción</p>
   </div>
 </section>
@@ -768,7 +774,7 @@
 <section id="newsletter" class="newsletter-section">
   <div class="container">
     <div class="newsletter-box">
-      <h2>📩 Contenido gratuito cada semana</h2>
+      <h2>Contenido gratuito cada semana</h2>
       <p>Guías, protocolos y tips de biotecnología DIY directamente en tu correo.</p>
       <form action="https://formsubmit.co/vitrocorpec@hotmail.com" method="POST" class="newsletter-form">
         <input type="hidden" name="_subject" value="Nueva suscripción al boletín de VitroCorp EC">
