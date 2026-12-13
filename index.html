@@ -400,6 +400,19 @@
       *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
     }
   .nav-logo{display:inline-flex;align-items:center;gap:10px;}.nav-logo .lt{font-weight:inherit;}.logo-mark{height:36px;width:auto;display:block;flex:none;}footer .logo-mark{height:44px;}
+.about-section{background:var(--cream);padding:80px 0;scroll-margin-top:70px;}
+.about-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;}
+.about-text p{color:var(--gray-7);font-size:1.02rem;line-height:1.75;margin-bottom:16px;}
+.about-text .about-quote{border-left:3px solid var(--leaf);padding-left:16px;color:var(--forest);font-weight:500;}
+.about-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px;}
+.about-btn-alt{background:transparent;color:var(--forest);border:2px solid var(--forest);}
+.about-card{background:#fff;border:1px solid var(--gray-5);border-radius:20px;padding:32px 28px;text-align:center;box-shadow:0 8px 30px rgba(13,26,18,.06);}
+.about-card img{height:84px;width:auto;margin:0 auto 12px;display:block;}
+.about-card h3{font-family:'Syne',sans-serif;color:var(--forest);font-size:1.15rem;margin-bottom:18px;}
+.about-card ul{list-style:none;padding:0;margin:0;text-align:left;display:grid;gap:14px;}
+.about-card li{font-size:.93rem;color:var(--gray-7);line-height:1.55;padding-left:14px;border-left:3px solid var(--mint);}
+.about-card li strong{display:block;color:var(--forest);font-family:'Syne',sans-serif;}
+@media(max-width:760px){.about-grid{grid-template-columns:1fr;gap:28px;}.about-section{padding:56px 0;}}
 </style>
 </head>
 <body>
@@ -659,6 +672,37 @@
   </div>
 </section>
 
+<!-- QUIENES SOMOS -->
+<section id="nosotros" class="about-section">
+  <div class="container">
+    <div class="section-header">
+      <span class="tag">🧬 Quiénes somos</span>
+      <h2>Biotecnología accesible, desde un laboratorio real en Ecuador</h2>
+      <p>Lo que hacemos en el laboratorio lo convertimos en guías para que tú también puedas hacerlo.</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-text">
+        <p>VitroCorp EC es un laboratorio biotecnológico ecuatoriano dedicado al cultivo in vitro de hongos medicinales y tejidos vegetales.</p>
+        <p>Compartimos lo que aprendemos cada día en el laboratorio a través de ebooks, cursos y videos, con un objetivo claro: que cualquier persona, sin ser científico ni tener equipo costoso, pueda aprender, cultivar y emprender desde casa.</p>
+        <p class="about-quote">Creemos que la biotecnología no debe ser un privilegio de universidades y grandes empresas, sino una herramienta al alcance de cualquier hogar de Latinoamérica.</p>
+        <div class="about-actions">
+          <a href="https://wa.me/593983559460?text=%C2%A1Hola!%20Quiero%20conocer%20m%C3%A1s%20sobre%20VitroCorp%20EC" class="btn btn-dark" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
+          <a href="https://www.youtube.com/@vitrocorpec" class="btn about-btn-alt" target="_blank" rel="noopener noreferrer">Ver nuestro canal</a>
+        </div>
+      </div>
+      <div class="about-card">
+        <img src="img/logo-mark.webp" alt="" width="76" height="84" loading="lazy" decoding="async">
+        <h3>Aprende · Cultiva · Emprende</h3>
+        <ul>
+          <li><strong>Aprende</strong>Guías paso a paso en lenguaje claro, pensadas para quien empieza sin experiencia previa.</li>
+          <li><strong>Cultiva</strong>Protocolos de nuestro laboratorio, adaptados a un montaje casero de bajo costo.</li>
+          <li><strong>Emprende</strong>Te acompañamos para convertir tu práctica en un proyecto propio, con soporte por WhatsApp.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- TESTIMONIOS -->
 <section id="testimonios" class="testimonials-section">
   <div class="container">
@@ -759,7 +803,7 @@
     <div class="footer-bottom">
       <span>© 2025 VitroCorp EC. Todos los derechos reservados.</span>
       <div class="footer-links">
-        <a href="terminos.html">Términos y condiciones</a>
+        <a href="#nosotros">Quiénes somos</a> <a href="terminos.html">Términos y condiciones</a>
         <a href="privacidad.html">Política de privacidad</a>
         <a href="mailto:vitrocorpec@hotmail.com">Contacto</a>
       </div>
