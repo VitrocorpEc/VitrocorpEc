@@ -2768,7 +2768,9 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
         'sesion-6-divulgacion-cientifica-motor-negocio.md'
       ]);
       const filename=typeof path==='string'&&path.startsWith(coursePrefix)?path.slice(coursePrefix.length):'';
-      if(localFiles.has(filename)){
+      // La Preview alojada debe leer los Markdown del Storage privado de producción.
+      // La carpeta local solo se utiliza en Recovery QA; no existe dentro de este repositorio.
+      if(!HOSTED_PREVIEW&&localFiles.has(filename)){
         const response=await fetch('./academy-content/bioemprendimiento/'+encodeURIComponent(filename),{cache:'no-store'});
         if(!response.ok)throw new Error('No se pudo cargar el Markdown local: '+filename+' ('+response.status+').');
         return await response.blob();
