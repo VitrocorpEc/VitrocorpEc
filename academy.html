@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Accede a VitroCorp Academy, el espacio de formación en biotecnología vegetal de VitroCorp EC.">
   <title>VitroCorp Academy | Preview de lanzamiento</title>
-  <meta name="vitrocorp-build" content="launch-preview-read-only-2026-12-19">
+  <meta name="vitrocorp-build" content="launch-preview-disconnected-qa-pending-2026-12-19">
   <meta name="robots" content="noindex,nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -620,11 +620,9 @@
     const localUrlIsAllowed = /^http:\/\/127\.0\.0\.1:57615$/.test(localSupabaseUrl);
     const USE_ISOLATED_LOCAL_SUPABASE = LOCAL_HOST && localUrlIsAllowed &&
       localPublishableKey.length > 20 && !localPublishableKey.includes('REEMPLAZAR');
-    // Preview Vercel uses the real Academy project for read-only inspection only.
-    // Student/admin writes remain blocked by the read-only client wrapper below.
+    // Hosted Vercel previews stay disconnected until a dedicated QA Supabase project is available.
+    // The only permitted backend is the isolated local QA instance at 127.0.0.1:57615.
     const HOSTED_PREVIEW = !LOCAL_HOST && location.hostname.endsWith('.vercel.app');
-    const PREVIEW_SUPABASE_URL = 'https://saxwbaiebvqfltumuqqo.supabase.co';
-    const PREVIEW_PUBLISHABLE_KEY = 'sb_publishable_zO0b2kb3oWMTlgrWJvhlPw_eTdK7AYK';
     function isVisiblePublishedCourse(course) {
       if (course.id === 'abe03a4b-0b67-4102-8aef-d356b82130f6') return false;
       const title = String(course.title || '').toLocaleLowerCase();
@@ -635,7 +633,7 @@
       if (HOSTED_PREVIEW) {
         const notice = document.createElement('div');
         notice.className = 'dash-empty';
-        notice.textContent = 'PREVIEW DE LANZAMIENTO: conectado a datos de producción en modo de solo lectura. Las altas, entregas, pagos, calificaciones y cambios administrativos están bloqueados.';
+        notice.textContent = 'PREVIEW DESCONECTADA: esta versión no consulta producción ni otra base remota. El entorno QA independiente está pendiente de configuración.';
         return notice;
       }
       if (!USE_ISOLATED_LOCAL_SUPABASE) {
@@ -648,14 +646,15 @@
       }
       return null;
     }
-    // Fail closed outside the isolated local QA instance or the Vercel read-only Preview.
+    // Fail closed: only the explicitly verified local QA endpoint may be contacted.
+    // Any hosted Preview or unknown host receives a loopback URL, never a remote Supabase project.
     const SUPABASE_URL = USE_ISOLATED_LOCAL_SUPABASE
       ? localSupabaseUrl
-      : HOSTED_PREVIEW ? PREVIEW_SUPABASE_URL : 'http://127.0.0.1:1';
+      : 'http://127.0.0.1:1';
     const SUPABASE_PUBLISHABLE_KEY = USE_ISOLATED_LOCAL_SUPABASE
       ? localPublishableKey
-      : HOSTED_PREVIEW ? PREVIEW_PUBLISHABLE_KEY : 'local-config-required';
-    // Hosted Preview never performs writes against production.
+      : 'local-config-required';
+    // Every hosted Preview is disconnected and read-only until isolated QA is configured.
     const ACADEMY_PREVIEW_READ_ONLY = !USE_ISOLATED_LOCAL_SUPABASE;
     function previewWriteBlocked(action) {
       throw new Error('Acción bloqueada en esta copia sin configuración local aislada: '+action+'.');
@@ -724,7 +723,7 @@
       const banner = document.createElement('div');
       banner.className = 'dash-empty';
       banner.style.cssText = 'max-width:1100px;margin:12px auto;padding:12px 16px;border:1px solid #ead7a7;background:#fff8e8;color:#73551b;';
-      banner.textContent = 'PREVIEW PRIVADA · datos reales de VitroCorp Academy · SOLO LECTURA. No se crean usuarios, matrículas, pagos, entregas, calificaciones ni certificados desde esta versión.';
+      banner.textContent = 'PREVIEW PRIVADA · DESCONECTADA DE PRODUCCIÓN · sin lectura ni escritura de datos. Entorno QA independiente pendiente.';
       document.querySelector('header')?.after(banner);
     }
 
