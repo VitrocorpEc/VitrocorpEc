@@ -1260,7 +1260,7 @@
         if(courseResult.error)throw courseResult.error;
         const now=Date.now();
         const active=(enrollmentResult.data||[]).filter(enrollment=>
-          enrollment.status==='active'&&
+          (enrollment.enrollment_status||enrollment.status)==='active'&&
           (!enrollment.starts_at||new Date(enrollment.starts_at).getTime()<=now)&&
           Boolean(enrollment.expires_at)&&new Date(enrollment.expires_at).getTime()>now
         );
