@@ -620,8 +620,26 @@
     const localUrlIsAllowed = /^http:\/\/127\.0\.0\.1:57615$/.test(localSupabaseUrl);
     const USE_ISOLATED_LOCAL_SUPABASE = LOCAL_HOST && localUrlIsAllowed &&
       localPublishableKey.length > 20 && !localPublishableKey.includes('REEMPLAZAR');
-    // Hosted Vercel previews stay disconnected until a dedicated QA Supabase project is available.
-    // The only permitted backend is the isolated local QA instance at 127.0.0.1:57615.
+
+    // Hosted Pilot is opt-in and fail-closed. The runtime config is a public,
+    // deployment-specific file; never place service_role or secret keys here.
+    const runtimeConfig = window.VITROCORP_ACADEMY_RUNTIME_CONFIG || {};
+    const pilotSupabaseUrl = String(runtimeConfig.supabaseUrl || '').trim().replace(/\/$/, '');
+    const pilotPublishableKey = String(runtimeConfig.publishableKey || '').trim();
+    const expectedPilotUrl = 'https://pbhqkrwqujkpbawclhfs.supabase.co';
+    const pilotUrlIsAllowed = pilotSupabaseUrl === expectedPilotUrl;
+    const pilotKeyLooksConfigured = pilotPublishableKey.length > 20 &&
+      !/REEMPLAZAR|PLACEHOLDER|service_role/i.test(pilotPublishableKey);
+    const USE_PILOT_PREVIEW = !LOCAL_HOST &&
+      location.hostname.endsWith('.vercel.app') &&
+      runtimeConfig.target === 'pilot' &&
+      runtimeConfig.projectRef === 'pbhqkrwqujkpbawclhfs' &&
+      pilotUrlIsAllowed && pilotKeyLooksConfigured;
+    const PILOT_PREVIEW_WRITES_ENABLED = USE_PILOT_PREVIEW &&
+      runtimeConfig.allowWrites === true;
+
+    // Only the isolated local QA project or the explicitly identified Pilot can be selected.
+    // Production project ref saxwbaiebvqfltumuqqo is intentionally not an allowed target.
     const HOSTED_PREVIEW = !LOCAL_HOST && location.hostname.endsWith('.vercel.app');
     function isVisiblePublishedCourse(course) {
       if (course.id === 'abe03a4b-0b67-4102-8aef-d356b82130f6') return false;
@@ -646,16 +664,17 @@
       }
       return null;
     }
-    // Fail closed: only the explicitly verified local QA endpoint may be contacted.
-    // Any hosted Preview or unknown host receives a loopback URL, never a remote Supabase project.
+    // Fail closed: unknown hosts and unconfigured previews use a dead loopback endpoint.
+    // Pilot is accepted only through the exact project URL/ref allowlist above.
     const SUPABASE_URL = USE_ISOLATED_LOCAL_SUPABASE
       ? localSupabaseUrl
-      : 'http://127.0.0.1:1';
+      : (USE_PILOT_PREVIEW ? pilotSupabaseUrl : 'http://127.0.0.1:1');
     const SUPABASE_PUBLISHABLE_KEY = USE_ISOLATED_LOCAL_SUPABASE
       ? localPublishableKey
-      : 'local-config-required';
-    // Every hosted Preview is disconnected and read-only until isolated QA is configured.
-    const ACADEMY_PREVIEW_READ_ONLY = !USE_ISOLATED_LOCAL_SUPABASE;
+      : (USE_PILOT_PREVIEW ? pilotPublishableKey : 'local-config-required');
+    // Hosted Pilot remains read-only by default; writes require an explicit runtime opt-in.
+    const ACADEMY_PREVIEW_READ_ONLY = !USE_ISOLATED_LOCAL_SUPABASE &&
+      !(USE_PILOT_PREVIEW && PILOT_PREVIEW_WRITES_ENABLED);
     function previewWriteBlocked(action) {
       throw new Error('Acción bloqueada en esta copia sin configuración local aislada: '+action+'.');
     }
@@ -723,7 +742,11 @@
       const banner = document.createElement('div');
       banner.className = 'dash-empty';
       banner.style.cssText = 'max-width:1100px;margin:12px auto;padding:12px 16px;border:1px solid #ead7a7;background:#fff8e8;color:#73551b;';
-      banner.textContent = 'PREVIEW PRIVADA · DESCONECTADA DE PRODUCCIÓN · sin lectura ni escritura de datos. Entorno QA independiente pendiente.';
+      banner.textContent = USE_PILOT_PREVIEW
+        ? (PILOT_PREVIEW_WRITES_ENABLED
+          ? 'PREVIEW PRIVADA · PILOT AISLADO · escrituras habilitadas por configuración explícita.'
+          : 'PREVIEW PRIVADA · CONECTADA A PILOT · SOLO LECTURA · producción no utilizada.')
+        : 'PREVIEW PRIVADA · DESCONECTADA DE PRODUCCIÓN Y PILOT · sin lectura ni escritura de datos.';
       document.querySelector('header')?.after(banner);
     }
 
