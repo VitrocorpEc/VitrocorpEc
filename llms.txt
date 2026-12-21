@@ -1,0 +1,20 @@
+# VitroCorp EC
+
+> Laboratorio biotecnológico en Ecuador dedicado al cultivo in vitro de plantas y hongos. Ofrece ebooks, guías y cursos de biotecnología accesible para quien quiere aprender sin ser científico y sin equipo costoso.
+
+## Qué ofrecemos
+- [Combo completo VitroCorp](https://hotmart.com/es/marketplace/productos/combo-starter-biotech-vitrocorp/E101190469F): sistema de ebooks y guías, pago único de $19.99 USD, acceso inmediato.
+- Ebooks en Amazon (precios según nuestra web): Cultivo de hongos medicinales ($9.99), Cultivo in vitro avanzado ($17.99), Biomaker: laboratorio en casa ($14.99) y Cultivo in vitro para principiantes ($9.99).
+- Cursos en video: próximamente, con lista de espera.
+
+## Páginas
+- [Sitio web oficial](https://vitrocorp-academy.vercel.app/)
+- [Enlaces oficiales](https://vitrocorp-academy.vercel.app/enlaces.html)
+- [Política de privacidad](https://vitrocorp-academy.vercel.app/privacidad.html)
+- [Términos y condiciones](https://vitrocorp-academy.vercel.app/terminos.html)
+
+## Contacto y redes
+- WhatsApp: +593 98 355 9460
+- YouTube: https://www.youtube.com/@VitrocorpEc
+- Instagram, Facebook y TikTok: @vitrocorpec
+- X: https://x.com/labvitrocorp

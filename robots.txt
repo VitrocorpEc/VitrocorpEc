@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vitrocorp-academy.vercel.app/sitemap.xml
