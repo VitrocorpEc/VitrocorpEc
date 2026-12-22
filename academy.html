@@ -216,7 +216,7 @@
       <div><div class="eyebrow">Administración privada</div><h2>Gestión de VitroCorp Academy</h2><p class="dash-muted">Crea cursos, edita su información y controla su publicación.</p></div>
       <section class="admin-payment-manager" aria-label="Gestión de pagos y matrículas">
         <div class="admin-payment-head">
-          <div><h3>Pagos y comprobantes</h3><p class="admin-payment-note">Solicitudes de transferencia pendientes de revisión. Aprobar crea la matrícula con los días de acceso configurados en el curso.</p></div>
+          <div><h3>Pagos y comprobantes</h3><p class="admin-payment-note">Solicitudes de transferencia pendientes de revisión. Aprobar crea la matrícula con los días de acceso configurados en el curso. Los correos de solicitudes pendientes no están disponibles mediante las funciones actuales; esta pantalla tampoco envía notificaciones automáticas.</p></div>
           <button class="admin-payment-refresh" type="button" id="admin-payments-refresh">Actualizar</button>
         </div>
         <p class="admin-payment-note" id="admin-payments-status" role="status" aria-live="polite">Cargando solicitudes…</p>
@@ -567,7 +567,7 @@
           });
           const reject=document.createElement('button');reject.type='button';reject.className='reject';reject.textContent='Rechazar';
           reject.addEventListener('click',async()=>{
-            const reason=window.prompt('Indica el motivo del rechazo (se informará al estudiante por el canal de soporte):');
+            const reason=window.prompt('Indica el motivo del rechazo (deberá comunicarse al estudiante por separado):');
             if(reason===null)return;
             if(!reason.trim()){window.alert('Escribe un motivo para rechazar la solicitud.');return;}
             approve.disabled=true;reject.disabled=true;adminPaymentsStatus.textContent='Procesando rechazo…';
