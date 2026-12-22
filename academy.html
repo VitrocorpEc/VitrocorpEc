@@ -652,8 +652,13 @@
       if(!path||!path.startsWith(BIO_MARKDOWN_COURSE_ID+'/')){bioMarkdownCurrentLessonId='';bioMarkdownCurrentPath='';bioMarkdownOriginalText='';bioMarkdownTextarea.value='';bioMarkdownTextarea.disabled=true;bioMarkdownPreview.innerHTML='<p>No se encontró una ruta autorizada para esta sesión.</p>';bioMarkdownSetStatus('Sesión no elegible para el editor.');bioMarkdownButtons();return;}
       bioMarkdownCurrentLessonId='';bioMarkdownCurrentPath='';bioMarkdownTextarea.disabled=true;bioMarkdownSetStatus('Cargando material privado desde producción…');bioMarkdownReload.disabled=true;bioMarkdownDownload.disabled=true;bioMarkdownSave.disabled=true;
       try{
-        const {data,error}=await supabase.storage.from(BIO_MARKDOWN_BUCKET).download(path);if(error)throw error;if(!data)throw new Error('Storage no devolvió el archivo.');
-        const content=await data.text();if(sequence!==bioMarkdownLoadSequence)return;
+        // Obtener una URL firmada nueva y evitar caché del navegador/CDN al recargar el objeto vigente.
+        const {data:signed,error:signedError}=await supabase.storage.from(BIO_MARKDOWN_BUCKET).createSignedUrl(path,60);
+        if(signedError||!signed?.signedUrl)throw signedError||new Error('Storage no generó una URL temporal para el material.');
+        const freshUrl=new URL(signed.signedUrl);freshUrl.searchParams.set('_cb',String(Date.now()));
+        const response=await fetch(freshUrl.toString(),{cache:'no-store'});
+        if(!response.ok)throw new Error('No se pudo descargar el material vigente (HTTP '+response.status+').');
+        const content=await response.text();if(sequence!==bioMarkdownLoadSequence)return;
         bioMarkdownCurrentLessonId=lessonId;bioMarkdownCurrentPath=path;bioMarkdownOriginalText=content;bioMarkdownTextarea.value=content;bioMarkdownTextarea.disabled=false;bioMarkdownPreview.innerHTML=bioMarkdownRender(content);bioMarkdownSetStatus('Material cargado desde la ruta vigente de producción.');
       }catch(error){if(sequence!==bioMarkdownLoadSequence)return;bioMarkdownCurrentLessonId='';bioMarkdownCurrentPath='';bioMarkdownOriginalText='';bioMarkdownTextarea.value='';bioMarkdownPreview.innerHTML='<p>No se pudo cargar el material: '+bioMarkdownEscape(error.message||'error desconocido')+'</p>';bioMarkdownSetStatus('Error al leer el material.');}
       finally{if(sequence===bioMarkdownLoadSequence){bioMarkdownReload.disabled=!bioMarkdownCurrentLessonId;bioMarkdownTextarea.disabled=!bioMarkdownCurrentLessonId;bioMarkdownButtons();}}
@@ -686,7 +691,7 @@
         const admin=await supabase.rpc('is_current_user_admin');if(admin.error||admin.data!==true)throw new Error('La sesión no tiene permisos de administrador.');
         const stamp=new Date().toISOString().replace(/[:.]/g,'-');backupPath=BIO_MARKDOWN_COURSE_ID+'/_backups/editor-'+stamp+'/'+path.split('/').pop()+'.original';
         const copied=await supabase.storage.from(BIO_MARKDOWN_BUCKET).copy(path,backupPath);if(copied.error)throw new Error('No se pudo crear el respaldo; no se modificó el original. '+copied.error.message);
-        const file=new Blob([content],{type:'text/markdown;charset=utf-8'});const updated=await supabase.storage.from(BIO_MARKDOWN_BUCKET).update(path,file,{cacheControl:'3600',contentType:'text/markdown'});if(updated.error)throw new Error('El respaldo quedó creado, pero no se pudo actualizar el material. '+updated.error.message);
+        const file=new Blob([content],{type:'text/markdown;charset=utf-8'});const updated=await supabase.storage.from(BIO_MARKDOWN_BUCKET).update(path,file,{cacheControl:'0',contentType:'text/markdown'});if(updated.error)throw new Error('El respaldo quedó creado, pero no se pudo actualizar el material. '+updated.error.message);
         bioMarkdownOriginalText=content;bioMarkdownPreview.innerHTML=bioMarkdownRender(content);bioMarkdownSetStatus('Material actualizado. Respaldo privado: '+backupPath);
       }catch(error){bioMarkdownSetStatus(error.message||'No se pudo guardar el material.');}
       finally{bioMarkdownSelect.disabled=bioMarkdownSelect.options.length<=1;bioMarkdownTextarea.disabled=!bioMarkdownCurrentLessonId;bioMarkdownButtons();}
