@@ -631,8 +631,9 @@
     const pilotUrlIsAllowed = pilotSupabaseUrl === expectedPilotUrl;
     const pilotKeyLooksConfigured = pilotPublishableKey.length > 20 &&
       !/REEMPLAZAR|PLACEHOLDER|service_role/i.test(pilotPublishableKey);
+    const pilotHostIsAllowed = /^vitrocorp-academy-[a-z0-9-]+-scienceyapa-4889\.vercel\.app$/i.test(location.hostname);
     const USE_PILOT_PREVIEW = !LOCAL_HOST &&
-      location.hostname.endsWith('.vercel.app') &&
+      pilotHostIsAllowed &&
       runtimeConfig.target === 'pilot' &&
       runtimeConfig.projectRef === 'pbhqkrwqujkpbawclhfs' &&
       pilotUrlIsAllowed && pilotKeyLooksConfigured;
@@ -652,7 +653,9 @@
       if (HOSTED_PREVIEW) {
         const notice = document.createElement('div');
         notice.className = 'dash-empty';
-        notice.textContent = 'PREVIEW DESCONECTADA: esta versión no consulta producción ni otra base remota. El entorno QA independiente está pendiente de configuración.';
+        notice.textContent = USE_PILOT_PREVIEW
+          ? 'PREVIEW PRIVADA · PILOT AISLADO · producción no utilizada.'
+          : 'PREVIEW DESCONECTADA: esta versión no consulta producción ni otra base remota.';
         return notice;
       }
       if (!USE_ISOLATED_LOCAL_SUPABASE) {
@@ -674,8 +677,8 @@
       ? localPublishableKey
       : (USE_PILOT_PREVIEW ? pilotPublishableKey : 'local-config-required');
     // Hosted Pilot remains read-only by default; writes require an explicit runtime opt-in.
-    const ACADEMY_PREVIEW_READ_ONLY = !USE_ISOLATED_LOCAL_SUPABASE &&
-      !(USE_PILOT_PREVIEW && PILOT_PREVIEW_WRITES_ENABLED);
+    const ACADEMY_REMOTE_WRITES_ALLOWED = USE_ISOLATED_LOCAL_SUPABASE || PILOT_PREVIEW_WRITES_ENABLED;
+    const ACADEMY_PREVIEW_READ_ONLY = !ACADEMY_REMOTE_WRITES_ALLOWED;
     function previewWriteBlocked(action) {
       throw new Error('Acción bloqueada en esta copia sin configuración local aislada: '+action+'.');
     }
@@ -1029,7 +1032,7 @@
 
     async function loadPublicVirtualLabCatalog(){
       if(!publicLabCatalog||!publicLabResourceList)return;
-      if(HOSTED_PREVIEW){publicLabCatalog.hidden=true;return;}
+      if(HOSTED_PREVIEW&&!USE_PILOT_PREVIEW){publicLabCatalog.hidden=true;return;}
       publicLabCatalog.hidden=false;publicLabResourceList.replaceChildren();
       const {data,error}=await supabase.from('academy_virtual_lab_resources')
         .select('id,name,description,resource_type,url,provider,access_requirement,verification_status')
@@ -1172,7 +1175,7 @@
             const fileInput=document.createElement('input');
             fileInput.type='file';
             fileInput.accept='application/pdf,image/jpeg,image/png,image/webp';
-            fileInput.disabled=!USE_ISOLATED_LOCAL_SUPABASE;
+            fileInput.disabled=!ACADEMY_REMOTE_WRITES_ALLOWED;
             fileInput.setAttribute('aria-label','Seleccionar comprobante de transferencia');
             const referenceLabel=document.createElement('label');
             referenceLabel.textContent='Referencia o número de transferencia (opcional)';
@@ -1180,15 +1183,15 @@
             referenceInput.type='text';
             referenceInput.maxLength=120;
             referenceInput.autocomplete='off';
-            referenceInput.disabled=!USE_ISOLATED_LOCAL_SUPABASE;
+            referenceInput.disabled=!ACADEMY_REMOTE_WRITES_ALLOWED;
             referenceLabel.append(referenceInput);
             const uploadButton=previewNode('button','Enviar comprobante','academy-record-button');
             uploadButton.type='button';
             uploadButton.disabled=true;
-            if(!USE_ISOLATED_LOCAL_SUPABASE)uploadButton.title='La carga solo está habilitada en el Supabase local aislado.';
-            fileInput.addEventListener('change',()=>{uploadButton.disabled=!USE_ISOLATED_LOCAL_SUPABASE||!fileInput.files?.length;});
+            if(!ACADEMY_REMOTE_WRITES_ALLOWED)uploadButton.title='La carga requiere la conexión autorizada a Pilot o al entorno local aislado.';
+            fileInput.addEventListener('change',()=>{uploadButton.disabled=!ACADEMY_REMOTE_WRITES_ALLOWED||!fileInput.files?.length;});
             uploadButton.addEventListener('click',async()=>{
-              if(!USE_ISOLATED_LOCAL_SUPABASE){showMessage('Operación bloqueada: utiliza el entorno local aislado.','error');return;}
+              if(!ACADEMY_REMOTE_WRITES_ALLOWED){showMessage('Operación bloqueada: se requiere una conexión autorizada a Pilot o al entorno local aislado.','error');return;}
               const file=fileInput.files?.[0];
               if(!file){showMessage('Selecciona primero un comprobante.','error');return;}
               const extensions={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
@@ -1216,7 +1219,7 @@
               }
             });
             uploadBox.append(fileInput,referenceLabel,uploadButton);
-            if(!USE_ISOLATED_LOCAL_SUPABASE)uploadBox.append(previewNode('small','La carga de comprobantes está disponible únicamente en el entorno local aislado.','academy-readonly-note'));
+            if(!ACADEMY_REMOTE_WRITES_ALLOWED)uploadBox.append(previewNode('small','La carga de comprobantes requiere la conexión autorizada a Pilot o al entorno local aislado.','academy-readonly-note'));
             item.append(uploadBox);
           }else{
             item.append(previewNode('small','Comprobante recibido. El pago está en revisión; no necesitas volver a cargarlo.','academy-readonly-note'));
@@ -1297,7 +1300,7 @@
           option.dataset.studentName=studentName;
           select.add(option);
         });
-        const writable=USE_ISOLATED_LOCAL_SUPABASE&&!ACADEMY_PREVIEW_READ_ONLY;
+        const writable=ACADEMY_REMOTE_WRITES_ALLOWED&&!ACADEMY_PREVIEW_READ_ONLY;
         button.disabled=!writable||eligible.length===0;
         message.textContent=!writable
           ?'Emisión desactivada: abre esta rama con la configuración Supabase local aislada.'
@@ -1763,14 +1766,14 @@
       const message=document.getElementById('certificate-admin-message');
       const button=document.getElementById('certificate-issue-button');
       if(!select.value){message.textContent='Selecciona una matrícula vigente.';return;}
-      if(!USE_ISOLATED_LOCAL_SUPABASE||ACADEMY_PREVIEW_READ_ONLY){message.textContent='Emisión bloqueada: se requiere la instancia Supabase local aislada.';return;}
+      if(!ACADEMY_REMOTE_WRITES_ALLOWED||ACADEMY_PREVIEW_READ_ONLY){message.textContent='Emisión bloqueada: se requiere la conexión autorizada a Pilot o al entorno local aislado.';return;}
       const [userId,courseId]=select.value.split('|');
       const studentName=select.options[select.selectedIndex]?.dataset.studentName||'Estudiante';
       if(!userId||!courseId){message.textContent='La matrícula seleccionada no es válida.';return;}
       if(!window.confirm('¿Solicitas emitir el certificado de '+studentName+'? La función SQL verificará los requisitos académicos.'))return;
       button.disabled=true;message.textContent='Verificando requisitos académicos…';
       try{
-        await requireLocalAcademyAdmin('emitir certificados');
+        await requireAcademyAdmin('emitir certificados');
         const result=await supabase.rpc('admin_issue_academy_certificate',{p_user_id:userId,p_course_id:courseId,p_student_name:studentName});
         if(result.error)throw result.error;
         const certificate=Array.isArray(result.data)?result.data[0]:result.data;
@@ -1780,7 +1783,7 @@
       }catch(error){
         message.textContent=error.message||'No se pudo emitir el certificado.';
       }finally{
-        button.disabled=!select.value||!USE_ISOLATED_LOCAL_SUPABASE||ACADEMY_PREVIEW_READ_ONLY;
+        button.disabled=!select.value||!ACADEMY_REMOTE_WRITES_ALLOWED||ACADEMY_PREVIEW_READ_ONLY;
       }
     });
 
@@ -1863,10 +1866,10 @@
           card.insertBefore(academyCoverNode(course.cover_image_url,course.title||'Portada del curso'),card.firstChild);
           const request=previewNode('button',coursePrice>0?'Solicitar inscripción':'No disponible','academy-record-button');
           request.type='button';
-          request.disabled=!USE_ISOLATED_LOCAL_SUPABASE||!(coursePrice>0);
-          request.title=!USE_ISOLATED_LOCAL_SUPABASE?'Las solicitudes solo se habilitan en el Supabase local aislado.':(coursePrice>0?'Crear solicitud de pago por transferencia.':'Este curso no admite solicitudes de pago.');
+          request.disabled=!ACADEMY_REMOTE_WRITES_ALLOWED||!(coursePrice>0);
+          request.title=!ACADEMY_REMOTE_WRITES_ALLOWED?'Las solicitudes requieren la conexión autorizada a Pilot o al entorno local aislado.':(coursePrice>0?'Crear solicitud de pago por transferencia.':'Este curso no admite solicitudes de pago.');
           request.addEventListener('click',async()=>{
-            if(!USE_ISOLATED_LOCAL_SUPABASE){showMessage('Operación bloqueada: utiliza el entorno local aislado.','error');return;}
+            if(!ACADEMY_REMOTE_WRITES_ALLOWED){showMessage('Operación bloqueada: se requiere una conexión autorizada a Pilot o al entorno local aislado.','error');return;}
             if(!(Number(course.price)>0)){showMessage('Este curso no admite pagos.','error');return;}
             request.disabled=true;request.textContent='Creando solicitud…';
             try{
@@ -1967,7 +1970,7 @@
       bioMarkdownReload.disabled=!(loaded||Boolean(previewLessonSources[bioMarkdownSelect.value]))||ACADEMY_PREVIEW_READ_ONLY;
       bioMarkdownDownloadOriginal.disabled=!loaded;
       bioMarkdownDownloadEdited.disabled=!loaded;
-      // La descarga masiva solo lee los seis objetos; permanece desactivada fuera de Supabase local.
+      // La descarga masiva solo lee los seis objetos; se habilita cuando existe conexión a Pilot o al entorno local.
       bioMarkdownDownloadAll.disabled=ACADEMY_PREVIEW_READ_ONLY;
       bioMarkdownSave.disabled=!loaded||!bioMarkdownIsDirty()||!localContentWritesAllowed();
     }
@@ -2034,7 +2037,7 @@
       const selected=available.some(lesson=>lesson.id===previouslySelected)?previouslySelected:available[0].id;
       bioMarkdownSelect.value=selected;
       if(ACADEMY_PREVIEW_READ_ONLY){
-        setBioMarkdownStatus('Editor desactivado: esta página no está conectada a la instancia Supabase local aislada.');
+        setBioMarkdownStatus('Editor desactivado: esta conexión está configurada en modo de solo lectura.');
         await loadBioMarkdownEditorContent(selected);bioMarkdownTextarea.disabled=true;
       }else{
         await loadBioMarkdownEditorContent(selected);
@@ -2066,7 +2069,7 @@
       const lessonId=bioMarkdownLoadedLessonId;
       const previousPath=bioMarkdownLoadedPath;
       const content=bioMarkdownTextarea.value;
-      if(!localContentWritesAllowed()){setBioMarkdownStatus('Guardado bloqueado: abre la copia conectada a Supabase local aislado.');return;}
+      if(!localContentWritesAllowed()){setBioMarkdownStatus('Guardado bloqueado: se requiere una conexión autorizada a Pilot o al entorno local aislado.');return;}
       if(!lessonId||!previousPath||!bioMarkdownIsDirty())return;
       if(!previousPath.startsWith(bioMarkdownCourseId+'/')||previewLessonSources[lessonId]!==previousPath){
         setBioMarkdownStatus('Guardado detenido: la ruta de este material no coincide con las seis sesiones autorizadas.');return;
@@ -2079,7 +2082,7 @@
       setBioMarkdownStatus('Verificando permisos y guardando una nueva versión…');
       let uploadedPath='';
       try{
-        await requireLocalAcademyAdmin('guardar materiales Markdown de Bioemprendimiento');
+        await requireAcademyAdmin('guardar materiales Markdown de Bioemprendimiento');
         const revisionId=new Date().toISOString().replace(/[:.]/g,'-')+'-'+Math.random().toString(36).slice(2,9);
         const revisionPath=bioMarkdownCourseId+'/_revisions/'+lessonId+'/'+revisionId+'.md';
         const file=new Blob([content],{type:'text/markdown'});
@@ -2200,7 +2203,7 @@
     const studentLabResourceList=document.getElementById('student-lab-resource-list');
     async function loadStudentVirtualLabResources(){
       if(!studentLabResourceList)return;
-      if(HOSTED_PREVIEW){studentVirtualLabResources=[];studentVirtualLabResourcesLoaded=true;studentLabResourceList.replaceChildren(previewNode('p','El Laboratorio Virtual no forma parte de esta versión de producción.','dash-empty'));return;}
+      if(HOSTED_PREVIEW&&!USE_PILOT_PREVIEW){studentVirtualLabResources=[];studentVirtualLabResourcesLoaded=true;studentLabResourceList.replaceChildren(previewNode('p','El Laboratorio Virtual no forma parte de esta versión de producción.','dash-empty'));return;}
       studentLabResourceList.replaceChildren(previewNode('p','Cargando recursos accesibles…','dash-empty'));
       const {data,error}=await supabase.from('academy_virtual_lab_resources')
         .select('id,name,description,resource_type,url,provider,course_id,module_id,lesson_id,access_requirement,verification_status')
@@ -2238,7 +2241,7 @@
       rows.forEach(row=>studentLabResourceList.append(createVirtualLabResourceCard(row)));
     }
     async function appendVirtualLabResources(container,filters,titleText){
-      if(!container||HOSTED_PREVIEW)return;
+      if(!container||(HOSTED_PREVIEW&&!USE_PILOT_PREVIEW))return;
       // Usa el mismo conjunto filtrado por RLS que alimenta el catálogo central.
       // Así el catálogo y los espacios de curso/módulo/sesión muestran los mismos recursos.
       if(!studentVirtualLabResourcesLoaded)await loadStudentVirtualLabResources();
@@ -2985,7 +2988,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
     let editingLessonId = null;
 
     function localContentWritesAllowed(){
-      return USE_ISOLATED_LOCAL_SUPABASE && !ACADEMY_PREVIEW_READ_ONLY;
+      return ACADEMY_REMOTE_WRITES_ALLOWED && !ACADEMY_PREVIEW_READ_ONLY;
     }
     function resetModuleForm(){
       moduleForm.reset();
@@ -3009,7 +3012,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
     }
     function beginEditModule(module){
       if(!localContentWritesAllowed()){
-        showAdminMessage('La edición solo está disponible en la instancia Supabase local aislada.','error');
+        showAdminMessage('La edición requiere una conexión autorizada a Pilot o al entorno local aislado.','error');
         return;
       }
       editingModuleId=module.id;
@@ -3027,7 +3030,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
     }
     function beginEditLesson(lesson){
       if(!localContentWritesAllowed()){
-        showAdminMessage('La edición solo está disponible en la instancia Supabase local aislada.','error');
+        showAdminMessage('La edición requiere una conexión autorizada a Pilot o al entorno local aislado.','error');
         return;
       }
       editingLessonId=lesson.id;
@@ -3121,11 +3124,11 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
     document.getElementById('assignment-cancel').addEventListener('click',resetAssignmentForm);
     assignmentForm.addEventListener('submit',async event=>{
       event.preventDefault();
-      if(!localContentWritesAllowed()){showAdminMessage('Las asignaciones solo se pueden modificar en Supabase local aislado.','error');return;}
+      if(!localContentWritesAllowed()){showAdminMessage('Las asignaciones requieren Pilot aislado o el entorno local de QA.','error');return;}
       const button=assignmentSaveButton;button.disabled=true;
       const existingId=editingAssignmentId;
       try{
-        await requireLocalAcademyAdmin(existingId?'editar asignaciones':'crear asignaciones');
+        await requireAcademyAdmin(existingId?'editar asignaciones':'crear asignaciones');
         const title=document.getElementById('assignment-title').value.trim();
         const instructions=document.getElementById('assignment-instructions').value.trim();
         const accepted_file_types=Array.from(document.getElementById('assignment-file-types').selectedOptions).map(option=>option.value);
@@ -3201,8 +3204,8 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
       });
     }
 
-    async function requireLocalAcademyAdmin(action){
-      if(!USE_ISOLATED_LOCAL_SUPABASE||ACADEMY_PREVIEW_READ_ONLY)throw new Error('Acción bloqueada: '+action+' solo está habilitada en la instancia Supabase local aislada.');
+    async function requireAcademyAdmin(action){
+      if(!ACADEMY_REMOTE_WRITES_ALLOWED||ACADEMY_PREVIEW_READ_ONLY)throw new Error('Acción bloqueada: '+action+' requiere Pilot aislado o el entorno local de QA.');
       const result=await supabase.rpc('is_current_user_admin');
       if(result.error||result.data!==true)throw new Error('La sesión no tiene permisos administrativos para '+action+'.');
     }
@@ -3245,18 +3248,18 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
       await refreshModuleCoverPreview();
     }
     async function loadCoverManager(preselectedCourseId=''){
-      if(HOSTED_PREVIEW){const section=document.getElementById('academy-cover-manager');if(section)section.hidden=true;return;}
+      if(HOSTED_PREVIEW&&!USE_PILOT_PREVIEW){const section=document.getElementById('academy-cover-manager');if(section)section.hidden=true;return;}
       const {data,error}=await supabase.from('courses').select('id,title').order('created_at',{ascending:false});
       if(error)throw error;
       [coverCourseSelect,coverModuleCourseSelect].forEach(select=>{const keep=select===coverCourseSelect?preselectedCourseId:coverModuleCourseSelect.value;select.replaceChildren(new Option('Selecciona un curso',''));(data||[]).forEach(row=>select.add(new Option(row.title,row.id)));if(keep)select.value=keep;});
-      document.getElementById('cover-manager-readonly').hidden=USE_ISOLATED_LOCAL_SUPABASE&&!ACADEMY_PREVIEW_READ_ONLY;
-      const writable=USE_ISOLATED_LOCAL_SUPABASE&&!ACADEMY_PREVIEW_READ_ONLY;
+      document.getElementById('cover-manager-readonly').hidden=ACADEMY_REMOTE_WRITES_ALLOWED&&!ACADEMY_PREVIEW_READ_ONLY;
+      const writable=ACADEMY_REMOTE_WRITES_ALLOWED&&!ACADEMY_PREVIEW_READ_ONLY;
       ['cover-course-upload','cover-course-remove','cover-module-upload','cover-module-remove'].forEach(id=>document.getElementById(id).disabled=!writable);
       document.getElementById('cover-course-file').disabled=!writable;document.getElementById('cover-module-file').disabled=!writable;
       await refreshCourseCoverPreview();await loadCoverModuleOptions();
     }
     function openCoverManagerForCourse(courseId){
-      if(HOSTED_PREVIEW)return;
+      if(HOSTED_PREVIEW&&!USE_PILOT_PREVIEW)return;
       const section=document.getElementById('academy-cover-manager');coverCourseSelect.value=courseId;coverModuleCourseSelect.value=courseId;
       refreshCourseCoverPreview().catch(error=>showAdminMessage(error.message,'error'));
       loadCoverModuleOptions().catch(error=>showAdminMessage(error.message,'error'));
@@ -3274,7 +3277,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
       const button=document.getElementById(isCourse?'cover-course-upload':'cover-module-upload');button.disabled=true;status.textContent='Subiendo imagen…';
       let uploadedPath=null;
       try{
-        await requireLocalAcademyAdmin('subir portadas');
+        await requireAcademyAdmin('subir portadas');
         const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
         const folder=isCourse?'courses':'modules';
         uploadedPath=folder+'/'+id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+extension;
@@ -3295,7 +3298,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
         clearPendingCoverPreview(target);document.getElementById(isCourse?'cover-course-file':'cover-module-file').value='';
         status.textContent=cleanupWarning?'Portada nueva guardada correctamente.'+cleanupWarning:'Portada guardada correctamente.';await loadAdminCourses();
       }catch(error){if(uploadedPath)await supabase.storage.from('academy-course-covers').remove([uploadedPath]).catch(()=>{});status.textContent='No se pudo guardar la portada: '+(error.message||'error desconocido');}
-      finally{button.disabled=!USE_ISOLATED_LOCAL_SUPABASE||ACADEMY_PREVIEW_READ_ONLY;}
+      finally{button.disabled=!ACADEMY_REMOTE_WRITES_ALLOWED||ACADEMY_PREVIEW_READ_ONLY;}
     }
     async function removeAcademicCover(target){
       const isCourse=target==='course',id=(isCourse?coverCourseSelect:coverModuleSelect).value;
@@ -3303,7 +3306,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
       if(!id){status.textContent=isCourse?'Selecciona un curso.':'Selecciona un módulo.';return;}
       const button=document.getElementById(isCourse?'cover-course-remove':'cover-module-remove');button.disabled=true;
       try{
-        await requireLocalAcademyAdmin('quitar portadas');
+        await requireAcademyAdmin('quitar portadas');
         const oldUrl=isCourse?currentCourseCoverUrl:currentModuleCoverUrl;
         const table=isCourse?'courses':'course_modules';
         const result=await supabase.from(table).update({cover_image_url:null}).eq('id',id);
@@ -3313,7 +3316,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
         if(isCourse)await refreshCourseCoverPreview();else await refreshModuleCoverPreview();
         status.textContent='Portada retirada. Se mostrará la portada institucional por defecto.'+cleanupWarning;await loadAdminCourses();
       }catch(error){status.textContent='No se pudo quitar la portada: '+(error.message||'error desconocido');}
-      finally{button.disabled=!USE_ISOLATED_LOCAL_SUPABASE||ACADEMY_PREVIEW_READ_ONLY;}
+      finally{button.disabled=!ACADEMY_REMOTE_WRITES_ALLOWED||ACADEMY_PREVIEW_READ_ONLY;}
     }
     coverCourseSelect.addEventListener('change',()=>{clearPendingCoverPreview('course');document.getElementById('cover-course-file').value='';refreshCourseCoverPreview().catch(error=>showAdminMessage(error.message,'error'));});
     coverModuleCourseSelect.addEventListener('change',()=>loadCoverModuleOptions().catch(error=>showAdminMessage(error.message,'error')));
@@ -3359,7 +3362,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
       if(selectedId)labLessonSelect.value=selectedId;
     }
     async function loadAdminVirtualLabResources(){
-      if(HOSTED_PREVIEW){if(adminLabResourceList)adminLabResourceList.replaceChildren(previewNode('p','Gestor de Laboratorio Virtual desactivado: la tabla no existe en la base de producción.','dash-empty'));return;}
+      if(HOSTED_PREVIEW&&!USE_PILOT_PREVIEW){if(adminLabResourceList)adminLabResourceList.replaceChildren(previewNode('p','Gestor de Laboratorio Virtual desactivado: la tabla no existe en la base de producción.','dash-empty'));return;}
       const [coursesResult,modulesResult,lessonsResult,resourcesResult]=await Promise.all([
         supabase.from('courses').select('id,title').order('created_at',{ascending:false}),
         supabase.from('course_modules').select('id,course_id,title').order('sort_order',{ascending:true}),
@@ -3393,12 +3396,12 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
         const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Eliminar';remove.addEventListener('click',async()=>{
           if(!window.confirm('¿Eliminar el registro de «'+resource.name+'» del Laboratorio Virtual?'))return;
           remove.disabled=true;
-          try{await requireLocalAcademyAdmin('eliminar recursos');const result=await supabase.from('academy_virtual_lab_resources').delete().eq('id',resource.id);if(result.error)throw result.error;await loadAdminVirtualLabResources();await loadStudentVirtualLabResources();}
+          try{await requireAcademyAdmin('eliminar recursos');const result=await supabase.from('academy_virtual_lab_resources').delete().eq('id',resource.id);if(result.error)throw result.error;await loadAdminVirtualLabResources();await loadStudentVirtualLabResources();}
           catch(error){showAdminMessage('No se pudo eliminar el recurso: '+(error.message||'error desconocido'),'error');remove.disabled=false;}
         });
         actions.append(edit,remove);card.append(actions);adminLabResourceList.append(card);
       });
-      const writable=USE_ISOLATED_LOCAL_SUPABASE&&!ACADEMY_PREVIEW_READ_ONLY;
+      const writable=ACADEMY_REMOTE_WRITES_ALLOWED&&!ACADEMY_PREVIEW_READ_ONLY;
       document.getElementById('lab-manager-readonly').hidden=writable;
       document.getElementById('lab-resource-save').disabled=!writable;
     }
@@ -3409,7 +3412,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
     labResourceForm.addEventListener('submit',async event=>{
       event.preventDefault();const save=document.getElementById('lab-resource-save');save.disabled=true;
       try{
-        await requireLocalAcademyAdmin('guardar recursos');
+        await requireAcademyAdmin('guardar recursos');
         const url=document.getElementById('lab-resource-url').value.trim();if(!safeAcademyHttpUrl(url))throw new Error('Introduce una URL HTTP o HTTPS válida.');
         const resourceId=document.getElementById('lab-resource-id').value;
         const payload={name:document.getElementById('lab-resource-name').value.trim(),description:document.getElementById('lab-resource-description').value.trim()||null,
@@ -3422,17 +3425,17 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
         resetLabResourceForm();showAdminMessage(resourceId?'Recurso actualizado correctamente.':'Recurso creado correctamente.');
         await Promise.all([loadAdminVirtualLabResources(),loadStudentVirtualLabResources()]);
       }catch(error){showAdminMessage('No se pudo guardar el recurso: '+(error.message||'error desconocido'),'error');}
-      finally{save.disabled=!USE_ISOLATED_LOCAL_SUPABASE||ACADEMY_PREVIEW_READ_ONLY;}
+      finally{save.disabled=!ACADEMY_REMOTE_WRITES_ALLOWED||ACADEMY_PREVIEW_READ_ONLY;}
     });
 
     moduleForm.addEventListener('submit',async event=>{
       event.preventDefault();
       const button=moduleSaveButton;
-      if(!localContentWritesAllowed()){showAdminMessage('Solo la instancia Supabase local aislada permite crear o editar módulos.','error');return;}
+      if(!localContentWritesAllowed()){showAdminMessage('Crear o editar módulos requiere Pilot aislado o el entorno local de QA.','error');return;}
       button.disabled=true;
       const existingId=editingModuleId;
       try {
-        await requireLocalAcademyAdmin(existingId?'editar módulos':'crear módulos');
+        await requireAcademyAdmin(existingId?'editar módulos':'crear módulos');
         const fields={
           title:document.getElementById('module-title').value.trim(),
           description:document.getElementById('module-description').value.trim()||null,
@@ -3467,7 +3470,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
     lessonForm.addEventListener('submit',async event=>{
       event.preventDefault();
       const button=lessonSaveButton;
-      if(!localContentWritesAllowed()){showAdminMessage('Solo la instancia Supabase local aislada permite agregar o editar sesiones.','error');return;}
+      if(!localContentWritesAllowed()){showAdminMessage('Agregar o editar sesiones requiere Pilot aislado o el entorno local de QA.','error');return;}
       button.disabled=true;
       const existingId=editingLessonId;
       const videoInput=document.getElementById('lesson-video').value;
@@ -3484,7 +3487,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
         is_published:document.getElementById('lesson-published').checked
       };
       try {
-        await requireLocalAcademyAdmin(existingId?'editar sesiones':'crear sesiones');
+        await requireAcademyAdmin(existingId?'editar sesiones':'crear sesiones');
         // UPDATE omite id y module_id: conserva la identidad y la relación de la sesión.
         const result=existingId
           ?await supabase.from('course_lessons').update(fields).eq('id',existingId).select('id').single()
