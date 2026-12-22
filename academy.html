@@ -380,7 +380,7 @@
 
       <section class="dash-section" id="student-payments-section">
         <h2>Mis pagos e inscripciones</h2>
-        <p class="dash-muted">Consulta los datos bancarios, el estado de tus solicitudes y adjunta comprobantes para los pagos pendientes. Las operaciones de escritura solo se habilitan en el Supabase local aislado.</p>
+        <p class="dash-muted">Consulta los datos bancarios, el estado de tus solicitudes y adjunta comprobantes para los pagos pendientes. Las operaciones de escritura se habilitan únicamente en la Preview privada conectada a Pilot o en el entorno local aislado de QA. Esta pantalla no utiliza producción.</p>
         <div class="dash-list" id="student-payment-list"><div class="dash-empty">Cargando solicitudes…</div></div>
       </section>
       <section class="dash-section" id="student-certificates-section">
@@ -414,7 +414,7 @@
       </section>
       <section class="dash-section" id="admin-evaluation-review-section">
         <h2>Revisión de deberes y evaluaciones</h2>
-        <p class="dash-muted">Las respuestas se muestran solo a la administración. En modo local de pruebas puedes calificarlas y guardar retroalimentación.</p>
+        <p class="dash-muted">Las respuestas se muestran solo a la administración. Con una conexión autorizada a Pilot o al entorno local aislado de QA, la administración puede calificarlas y guardar retroalimentación.</p>
         <h3>Deberes pendientes</h3>
         <div class="dash-list" id="admin-assignment-review-list"><div class="dash-empty">Cargando deberes…</div></div>
         <h3>Evaluaciones pendientes</h3>
@@ -422,8 +422,8 @@
       </section>
       <section class="dash-section" id="admin-enrollments-section">
         <h2>Gestión de matrículas</h2>
-        <p class="dash-muted">Consulta, busca y filtra estudiantes, cursos, estado y vigencia. Puedes administrar las matrículas desde este panel cuando la Academia esté conectada a la base local aislada.</p>
-        <p class="academy-readonly-note">Fuera del entorno local aislado, las acciones de matrícula permanecen bloqueadas para proteger la base de datos.</p>
+        <p class="dash-muted">Consulta, busca y filtra estudiantes, cursos, estado y vigencia. La administración de matrículas está disponible para administradores autorizados en Pilot o en el entorno local aislado de QA.</p>
+        <p class="academy-readonly-note">Las acciones de matrícula permanecen bloqueadas cuando la conexión no corresponde a Pilot autorizado ni al entorno local aislado de QA.</p>
         <div class="admin-form" id="admin-enrollment-filters">
           <div class="full"><label for="admin-enrollment-search">Buscar estudiante, correo o curso</label><input id="admin-enrollment-search" type="search" placeholder="Escribe un nombre, correo, curso o UUID"></div>
           <div><label for="admin-enrollment-course">Filtrar por curso</label><select id="admin-enrollment-course"><option value="">Todos los cursos</option></select></div>
@@ -439,12 +439,12 @@
       </section>
       <section class="dash-section" id="admin-payments-section">
         <h2>Revisión de pagos</h2>
-        <p class="dash-muted">Consulta de solicitudes y comprobantes. Puedes revisar y gestionar los pagos desde este panel cuando la Academia esté conectada a la base local aislada.</p>
+        <p class="dash-muted">Consulta de solicitudes y comprobantes. La revisión y gestión de pagos está disponible para administradores autorizados en Pilot o en el entorno local aislado de QA.</p>
         <div class="dash-list" id="admin-payment-list"><div class="dash-empty">Cargando pagos…</div></div>
       </section>
       <section class="dash-section" id="admin-certificates-section">
         <h2>Gestión de certificados</h2>
-        <p class="dash-muted">Consulta los certificados emitidos e imprime los válidos. La emisión está disponible únicamente para administradores conectados a la instancia Supabase local aislada; los requisitos académicos se verifican en SQL.</p>
+        <p class="dash-muted">Consulta los certificados emitidos e imprime los válidos. La emisión está disponible únicamente para administradores autorizados en Pilot o en el entorno local aislado de QA; los requisitos académicos se verifican en SQL.</p>
         <h3>Certificados registrados</h3>
         <div class="dash-list" id="admin-certificate-list"><div class="dash-empty">Cargando certificados…</div></div>
         <h3>Emitir certificado</h3>
@@ -512,7 +512,7 @@
             <button class="admin-button secondary" type="button" id="bio-markdown-download-all" disabled>Descargar los 6 materiales (.zip)</button>
             <button class="admin-button" type="button" id="bio-markdown-save" disabled>Guardar nueva versión</button>
           </div>
-          <div class="bio-editor-warning">El guardado crea una nueva versión privada del Markdown y conserva el archivo anterior. Solo está disponible con sesión de administrador en la instancia Supabase local aislada. No reemplaza ni elimina versiones anteriores.</div>
+          <div class="bio-editor-warning">El guardado crea una nueva versión privada del Markdown y conserva el archivo anterior. Está disponible con sesión de administrador en Pilot autorizado o en el entorno local aislado de QA. No reemplaza ni elimina versiones anteriores.</div>
         </section>
         <div><h3>Módulos y lecciones registrados</h3><div class="admin-course-list" id="admin-content-list"><div class="dash-empty">Cargando contenido…</div></div></div>
       </section>
@@ -552,7 +552,7 @@
             <small class="dash-muted" id="cover-module-status" aria-live="polite">Selecciona un curso y módulo.</small>
           </div>
         </div>
-        <p class="academy-readonly-note" id="cover-manager-readonly" hidden>Gestión de portadas desactivada: se requiere conexión a la instancia Supabase local aislada.</p>
+        <p class="academy-readonly-note" id="cover-manager-readonly" hidden>Gestión de portadas desactivada: se requiere una conexión autorizada a Pilot o al entorno local aislado de QA.</p>
       </section>
 
       <section class="academy-lab-manager" id="academy-lab-manager" aria-label="Gestor administrativo del Laboratorio Virtual">
@@ -573,7 +573,7 @@
           <div class="full admin-actions"><button type="submit" class="admin-button" id="lab-resource-save">Guardar recurso</button><button type="button" class="admin-button secondary" id="lab-resource-cancel" hidden>Cancelar edición</button></div>
         </form>
         <div><h3>Recursos registrados</h3><div class="academy-resource-list" id="admin-lab-resource-list"><div class="dash-empty">Cargando recursos…</div></div></div>
-        <p class="academy-readonly-note" id="lab-manager-readonly" hidden>Gestión desactivada fuera de la instancia Supabase local aislada.</p>
+        <p class="academy-readonly-note" id="lab-manager-readonly" hidden>Gestión desactivada: se requiere una conexión autorizada a Pilot o al entorno local aislado de QA.</p>
       </section>
 
       <section class="admin-preview-area" id="admin-preview-area" hidden aria-label="Vista previa administrativa del aula">
@@ -1303,7 +1303,7 @@
         const writable=ACADEMY_REMOTE_WRITES_ALLOWED&&!ACADEMY_PREVIEW_READ_ONLY;
         button.disabled=!writable||eligible.length===0;
         message.textContent=!writable
-          ?'Emisión desactivada: abre esta rama con la configuración Supabase local aislada.'
+          ?'Emisión desactivada: abre la Preview privada con la conexión autorizada a Pilot o utiliza el entorno local aislado de QA.'
           :eligible.length
             ?'La función SQL comprobará las tareas y evaluaciones requeridas antes de emitir.'
             :'No se encontraron matrículas activas y vigentes en cursos publicados.';
@@ -1940,7 +1940,7 @@
 
     // Editor local de los seis Markdown de Bioemprendimiento.
     // Guarda versiones nuevas y actualiza la referencia de la sesión sin reemplazar el archivo anterior.
-    const bioMarkdownCourseId='4292913b-fb96-4fdb-bfb9-bd2836e308ac';
+    let bioMarkdownCourseId='';
     function getLessonMarkdownPath(lesson){
       const stored=typeof lesson?.markdown_storage_path==='string'?lesson.markdown_storage_path.trim():'';
       const fallback=lesson?.id?previewLessonSources[lesson.id]:'';
@@ -1955,7 +1955,7 @@
     const bioMarkdownDownloadEdited=document.getElementById('bio-markdown-download-edited');
     const bioMarkdownDownloadAll=document.getElementById('bio-markdown-download-all');
     const bioMarkdownSave=document.getElementById('bio-markdown-save'); // Botón presente; el guardado en Storage sigue desactivado.
-    let bioMarkdownLoadedLessonId='',bioMarkdownOriginalText='',bioMarkdownLoadedPath='',bioMarkdownLoadSequence=0;
+    let bioMarkdownLoadedLessonId='',bioMarkdownOriginalText='',bioMarkdownLoadedPath='',bioMarkdownLoadSequence=0,bioMarkdownMaterialCount=0;
     function bioMarkdownIsDirty(){return Boolean(bioMarkdownLoadedLessonId)&&bioMarkdownTextarea.value!==bioMarkdownOriginalText;}
     function setBioMarkdownStatus(message){bioMarkdownStatus.textContent=message;}
     function downloadBioMarkdownFile(content,path){
@@ -1967,20 +1967,34 @@
     }
     function updateBioMarkdownEditorButtons(){
       const loaded=Boolean(bioMarkdownLoadedLessonId);
-      bioMarkdownReload.disabled=!(loaded||Boolean(previewLessonSources[bioMarkdownSelect.value]))||ACADEMY_PREVIEW_READ_ONLY;
-      bioMarkdownDownloadOriginal.disabled=!loaded;
+      bioMarkdownReload.disabled=!bioMarkdownLoadedPath||ACADEMY_PREVIEW_READ_ONLY;
+      bioMarkdownDownloadOriginal.disabled=!loaded||!bioMarkdownLoadedPath;
       bioMarkdownDownloadEdited.disabled=!loaded;
-      // La descarga masiva solo lee los seis objetos; se habilita cuando existe conexión a Pilot o al entorno local.
-      bioMarkdownDownloadAll.disabled=ACADEMY_PREVIEW_READ_ONLY;
+      // Descarga el ZIP únicamente cuando los seis archivos están vinculados.
+      bioMarkdownDownloadAll.disabled=ACADEMY_PREVIEW_READ_ONLY||bioMarkdownMaterialCount!==6;
       bioMarkdownSave.disabled=!loaded||!bioMarkdownIsDirty()||!localContentWritesAllowed();
     }
     async function loadBioMarkdownEditorContent(lessonId){
       const path=previewLessonSources[lessonId];
-      if(!lessonId||!path||!path.startsWith(bioMarkdownCourseId+'/')){
+      if(!lessonId){
         bioMarkdownLoadedLessonId='';bioMarkdownOriginalText='';bioMarkdownLoadedPath='';
         bioMarkdownTextarea.value='';bioMarkdownTextarea.disabled=true;
         bioMarkdownPreview.replaceChildren(previewNode('p','Selecciona una sesión de Bioemprendimiento.'));
         setBioMarkdownStatus('No hay una sesión seleccionada.');updateBioMarkdownEditorButtons();return;
+      }
+      if(!path){
+        bioMarkdownLoadSequence++;
+        bioMarkdownLoadedLessonId=lessonId;bioMarkdownOriginalText='';bioMarkdownLoadedPath='';
+        bioMarkdownTextarea.value='';bioMarkdownTextarea.disabled=ACADEMY_PREVIEW_READ_ONLY;
+        bioMarkdownPreview.replaceChildren(previewNode('p','Esta sesión todavía no tiene un archivo Markdown vinculado en Pilot. Cuando incorpores el contenido de la sesión, pégalo aquí para guardar su primera versión privada.'));
+        setBioMarkdownStatus('Sesión identificada. Aún no hay un Markdown asociado; puedes preparar el contenido y guardar su primera versión.');
+        updateBioMarkdownEditorButtons();return;
+      }
+      if(!path.startsWith(bioMarkdownCourseId+'/')){
+        bioMarkdownLoadedLessonId='';bioMarkdownOriginalText='';bioMarkdownLoadedPath='';
+        bioMarkdownTextarea.value='';bioMarkdownTextarea.disabled=true;
+        bioMarkdownPreview.replaceChildren(previewNode('p','La ruta Markdown vinculada no pertenece al curso Bioemprendimiento; no se cargará.'));
+        setBioMarkdownStatus('Ruta de material fuera del curso esperado.');updateBioMarkdownEditorButtons();return;
       }
       const sequence=++bioMarkdownLoadSequence;
       bioMarkdownSelect.disabled=true;bioMarkdownTextarea.disabled=true;
@@ -2005,12 +2019,10 @@
     async function populateBioMarkdownEditorOptions(lessons,modules){
       const previouslySelected=bioMarkdownSelect.value||bioMarkdownLoadedLessonId;
       const moduleById=new Map((modules||[]).map(module=>[module.id,module]));
+      bioMarkdownMaterialCount=0;
       const available=(lessons||[]).filter(lesson=>{
         const module=moduleById.get(lesson.module_id);
-        const sourcePath=getLessonMarkdownPath(lesson);
-        return module?.course_id===bioMarkdownCourseId&&
-          typeof sourcePath==='string'&&
-          sourcePath.startsWith(bioMarkdownCourseId+'/');
+        return Boolean(bioMarkdownCourseId)&&module?.course_id===bioMarkdownCourseId;
       }).sort((a,b)=>{
         const moduleA=moduleById.get(a.module_id),moduleB=moduleById.get(b.module_id);
         const moduleOrder=Number(moduleA?.sort_order??0)-Number(moduleB?.sort_order??0);
@@ -2022,8 +2034,11 @@
       });
       bioMarkdownSelect.replaceChildren(new Option('Selecciona una sesión',''));
       available.forEach(lesson=>{
-        if(typeof lesson.markdown_storage_path==='string'&&lesson.markdown_storage_path.trim()){          previewLessonSources[lesson.id]=lesson.markdown_storage_path.trim();
+        if(typeof lesson.markdown_storage_path==='string'&&lesson.markdown_storage_path.trim()){
+          previewLessonSources[lesson.id]=lesson.markdown_storage_path.trim();
         }
+        const sourcePath=getLessonMarkdownPath(lesson);
+        if(typeof sourcePath==='string'&&sourcePath.startsWith(bioMarkdownCourseId+'/'))bioMarkdownMaterialCount++;
         const module=moduleById.get(lesson.module_id);
         bioMarkdownSelect.add(new Option((module?.title||'Módulo')+' · '+lesson.title,lesson.id));
       });
@@ -2070,8 +2085,8 @@
       const previousPath=bioMarkdownLoadedPath;
       const content=bioMarkdownTextarea.value;
       if(!localContentWritesAllowed()){setBioMarkdownStatus('Guardado bloqueado: se requiere una conexión autorizada a Pilot o al entorno local aislado.');return;}
-      if(!lessonId||!previousPath||!bioMarkdownIsDirty())return;
-      if(!previousPath.startsWith(bioMarkdownCourseId+'/')||previewLessonSources[lessonId]!==previousPath){
+      if(!lessonId||!bioMarkdownIsDirty())return;
+      if(previousPath&&(!previousPath.startsWith(bioMarkdownCourseId+'/')||previewLessonSources[lessonId]!==previousPath)){
         setBioMarkdownStatus('Guardado detenido: la ruta de este material no coincide con las seis sesiones autorizadas.');return;
       }
       const byteLength=new TextEncoder().encode(content).length;
@@ -2098,6 +2113,7 @@
           return;
         }
         previewLessonSources[lessonId]=revisionPath;
+        if(!previousPath)bioMarkdownMaterialCount=Math.min(6,bioMarkdownMaterialCount+1);
         bioMarkdownLoadedPath=revisionPath;
         bioMarkdownOriginalText=content;
         bioMarkdownPreview.innerHTML=renderPreviewMarkdown(content);
@@ -2468,7 +2484,7 @@
           if(existing.data?.status==='reviewed'){
             card.append(previewNode('small','La entrega ya fue revisada. No se permiten nuevos envíos.','academy-readonly-note'));
           }else if(ACADEMY_PREVIEW_READ_ONLY){
-            card.append(previewNode('p','El envío está bloqueado en esta vista de solo lectura. Conecta la instancia Supabase local aislada para probar entregas.','academy-readonly-note'));
+            card.append(previewNode('p','El envío está bloqueado en esta vista de solo lectura. Se requiere una conexión autorizada a Pilot o al entorno local aislado de QA para probar entregas.','academy-readonly-note'));
           }else{
             const submissionForm=document.createElement('form');submissionForm.className='academy-activity-form';
             const fileLabel=previewNode('label','Archivo de entrega'),fileInput=document.createElement('input');
@@ -3156,9 +3172,10 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
     });
 
     async function loadContentManager() {
-      const {data: courses, error: coursesError} = await supabase.from('courses').select('id,title').order('created_at',{ascending:false});
+      const {data: courses, error: coursesError} = await supabase.from('courses').select('id,title,slug').order('created_at',{ascending:false});
       moduleCourseSelect.replaceChildren(new Option('Selecciona un curso',''));
       if (coursesError) { showAdminMessage('No se pudieron cargar los cursos para gestionar el contenido.','error'); return; }
+      bioMarkdownCourseId=(courses||[]).find(course=>course.slug==='bioemprendimiento-cientifico')?.id||'';
       (courses || []).forEach(course => moduleCourseSelect.add(new Option(course.title,course.id)));
 
       const {data: modules, error} = await supabase.from('course_modules').select('id,course_id,title,description,sort_order,is_published').order('sort_order',{ascending:true});
@@ -3174,7 +3191,7 @@ else if(ACADEMY_PREVIEW_READ_ONLY){
         const empty=document.createElement('div');empty.className='dash-empty';empty.textContent='Todavía no hay módulos. Crea el primer módulo para comenzar a organizar las clases.';adminContentList.append(empty);
         await populateBioMarkdownEditorOptions([],[]);return;
       }
-      const {data: lessons, error: lessonError} = await supabase.from('course_lessons').select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes,is_published').order('sort_order',{ascending:true});
+      const {data: lessons, error: lessonError} = await supabase.from('course_lessons').select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes,is_published,markdown_storage_path').order('sort_order',{ascending:true});
       if (lessonError) { showAdminMessage('No se pudieron cargar las lecciones.','error'); }
       await populateBioMarkdownEditorOptions(lessonError?[]:(lessons||[]),modules);
       modules.forEach(module => {
