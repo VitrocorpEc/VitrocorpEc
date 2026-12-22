@@ -802,8 +802,8 @@
     let passwordRecoveryActive = false;
 
     function showRecoveryForm(passwordChange = false) {
-      if (!USE_ISOLATED_LOCAL_SUPABASE) {
-        showMessage('La recuperación de contraseña está deshabilitada fuera del entorno local aislado.', 'error');
+      if (!ACADEMY_REMOTE_WRITES_ALLOWED) {
+        showMessage('La recuperación de contraseña requiere una conexión autorizada a Pilot o al entorno local aislado.', 'error');
         return;
       }
 
@@ -861,8 +861,8 @@
     recoveryForm.addEventListener('submit', async (event) => {
       event.preventDefault();
 
-      if (!USE_ISOLATED_LOCAL_SUPABASE) {
-        showMessage('Operación bloqueada: se requiere el Supabase local aislado.', 'error');
+      if (!ACADEMY_REMOTE_WRITES_ALLOWED) {
+        showMessage('Operación bloqueada: se requiere una conexión autorizada a Pilot o al entorno local aislado.', 'error');
         return;
       }
 
@@ -880,7 +880,7 @@
           if (error) throw error;
 
           showMessage(
-            'Si el correo está registrado, recibirás un enlace de recuperación en el buzón local.',
+            'Si el correo está registrado en esta instancia, recibirás un enlace de recuperación. Revisa también la carpeta de spam.',
             'success'
           );
           return;
