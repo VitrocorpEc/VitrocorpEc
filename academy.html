@@ -92,6 +92,23 @@
     .catalog-cta{margin-top:auto;border:0;border-radius:9px;background:#2d6a4f;color:white;padding:12px 15px;font:600 .9rem 'DM Sans';cursor:pointer}
     .catalog-note{font-size:.82rem!important;color:#849087!important}
     @media(max-width:600px){.public-catalog{margin-bottom:40px}}
+    .admin-payment-manager{display:grid;gap:14px;background:#f8fbf8;border:1px solid #dce9df;border-radius:14px;padding:18px;margin:18px 0}
+    .admin-payment-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .admin-payment-head h3,.admin-enrollment-head h3{margin:0;color:#214b37;font:700 1rem Syne,sans-serif}
+    .admin-payment-list,.admin-enrollment-list{display:grid;gap:10px}
+    .admin-payment-item,.admin-enrollment-item{display:grid;gap:10px;padding:14px;background:#fff;border:1px solid #e2ebe3;border-radius:11px}
+    .admin-payment-meta,.admin-enrollment-meta{display:flex;gap:7px 14px;flex-wrap:wrap;color:#52685a;font-size:.84rem;line-height:1.5}
+    .admin-payment-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .admin-payment-actions a,.admin-payment-actions button,.admin-payment-refresh{border:0;border-radius:8px;padding:9px 12px;font:600 .84rem 'DM Sans',sans-serif;cursor:pointer;text-decoration:none}
+    .admin-payment-actions a,.admin-payment-refresh{background:#edf5ef;color:#214b37}
+    .admin-payment-actions button.approve{background:#2d6a4f;color:#fff}
+    .admin-payment-actions button.reject{background:#fff0ed;color:#8a3327}
+    .admin-payment-actions button:disabled{opacity:.55;cursor:not-allowed}
+    .admin-payment-status{font-size:.8rem;font-weight:700;color:#8a6420}
+    .admin-payment-status.review{color:#2d6a4f}
+    .admin-payment-note{margin:0;color:#718078;font-size:.84rem;line-height:1.55}
+    .admin-enrollment-section{display:grid;gap:10px;margin-top:6px}
+    @media(max-width:600px){.admin-payment-manager{padding:13px}}
     .content-manager{display:grid;gap:18px;background:#f8fbf8;border:1px solid #dce9df;border-radius:14px;padding:18px}
     .content-manager h3{font:700 1rem Syne,sans-serif;color:#214b37;margin:0 0 8px}
     .content-manager .admin-form{background:#fff;border:1px solid #e4ebe4;border-radius:12px;padding:16px}
@@ -197,6 +214,19 @@
 
     <section class="admin-panel" id="admin-dashboard" hidden aria-label="Panel administrativo">
       <div><div class="eyebrow">Administración privada</div><h2>Gestión de VitroCorp Academy</h2><p class="dash-muted">Crea cursos, edita su información y controla su publicación.</p></div>
+      <section class="admin-payment-manager" aria-label="Gestión de pagos y matrículas">
+        <div class="admin-payment-head">
+          <div><h3>Pagos y comprobantes</h3><p class="admin-payment-note">Solicitudes de transferencia pendientes de revisión. Aprobar crea la matrícula con los días de acceso configurados en el curso.</p></div>
+          <button class="admin-payment-refresh" type="button" id="admin-payments-refresh">Actualizar</button>
+        </div>
+        <p class="admin-payment-note" id="admin-payments-status" role="status" aria-live="polite">Cargando solicitudes…</p>
+        <div class="admin-payment-list" id="admin-payment-list"><div class="dash-empty">Cargando solicitudes…</div></div>
+        <div class="admin-enrollment-section">
+          <div class="admin-enrollment-head"><h3>Matrículas registradas</h3></div>
+          <p class="admin-payment-note" id="admin-enrollments-status" role="status" aria-live="polite">Cargando matrículas…</p>
+          <div class="admin-enrollment-list" id="admin-enrollment-list"><div class="dash-empty">Cargando matrículas…</div></div>
+        </div>
+      </section>
       <section class="content-manager" aria-label="Gestión de módulos y lecciones">
         <div><h2>Contenido académico</h2><p class="dash-muted">Organiza los cursos en módulos y añade lecciones con videos de YouTube no listados y presentaciones.</p></div>
         <form id="module-form" class="admin-form">
@@ -468,6 +498,8 @@
         adminDashboard.hidden = false;
         await loadAdminCourses();
         await loadContentManager();
+        await loadAdminPayments();
+        await loadAdminEnrollments();
       } else {
         adminDashboard.hidden = true;
       }
@@ -479,6 +511,94 @@
     const adminMessage = document.getElementById('admin-message');
     const courseCancel = document.getElementById('course-cancel');
     function showAdminMessage(text, kind='success') { adminMessage.textContent=text; adminMessage.className='message show '+kind; }
+    const adminPaymentList=document.getElementById('admin-payment-list');
+    const adminPaymentsStatus=document.getElementById('admin-payments-status');
+    const adminEnrollmentList=document.getElementById('admin-enrollment-list');
+    const adminEnrollmentsStatus=document.getElementById('admin-enrollments-status');
+    const ADMIN_PAYMENT_BUCKET='academy-payment-proofs';
+    const paymentDate=value=>value?new Date(value).toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short'}):'—';
+    function adminText(tag,value,className){
+      const node=document.createElement(tag);if(className)node.className=className;node.textContent=value??'';return node;
+    }
+    async function loadAdminPayments(){
+      adminPaymentList.replaceChildren();adminPaymentsStatus.textContent='Consultando solicitudes pendientes…';
+      try{
+        const {data:payments,error}=await supabase.from('payment_submissions')
+          .select('id,user_id,course_id,status,amount,currency,payment_method,payment_reference,proof_path,created_at,rejection_reason')
+          .in('status',['pending','under_review']).order('created_at',{ascending:true});
+        if(error)throw error;
+        if(!payments?.length){adminPaymentsStatus.textContent='No hay solicitudes pendientes de revisión.';adminPaymentList.append(adminText('div','La bandeja está al día.','dash-empty'));return;}
+        const courseIds=[...new Set(payments.map(p=>p.course_id).filter(Boolean))];
+        const userIds=[...new Set(payments.map(p=>p.user_id).filter(Boolean))];
+        const [courseResult,profileResult]=await Promise.all([
+          courseIds.length?supabase.from('courses').select('id,title').in('id',courseIds):Promise.resolve({data:[],error:null}),
+          userIds.length?supabase.from('student_profiles').select('user_id,full_name').in('user_id',userIds):Promise.resolve({data:[],error:null})
+        ]);
+        if(courseResult.error)throw courseResult.error;
+        if(profileResult.error)throw profileResult.error;
+        const courses=new Map((courseResult.data||[]).map(x=>[x.id,x.title]));
+        const profiles=new Map((profileResult.data||[]).map(x=>[x.user_id,x.full_name]));
+        adminPaymentsStatus.textContent=payments.length+' solicitud(es) pendiente(s).';
+        for(const payment of payments){
+          const item=document.createElement('article');item.className='admin-payment-item';
+          const title=adminText('strong',courses.get(payment.course_id)||'Curso no identificado');
+          const name=profiles.get(payment.user_id)||('Estudiante · '+String(payment.user_id||'').slice(0,8));
+          const details=adminText('div',name+' · '+Number(payment.amount||0).toLocaleString('es-EC',{style:'currency',currency:payment.currency||'USD'})+' · '+(payment.payment_method==='bank_transfer'?'Transferencia bancaria':payment.payment_method||'Método no indicado'),'admin-payment-meta');
+          const meta=adminText('div','Solicitud: '+paymentDate(payment.created_at)+(payment.payment_reference?' · Referencia: '+payment.payment_reference:''),'admin-payment-meta');
+          const status=adminText('div',payment.status==='under_review'?'Comprobante recibido · listo para revisión':'Esperando comprobante','admin-payment-status'+(payment.status==='under_review'?' review':''));
+          const actions=document.createElement('div');actions.className='admin-payment-actions';
+          if(payment.proof_path){
+            const {data:signed,error:signedError}=await supabase.storage.from(ADMIN_PAYMENT_BUCKET).createSignedUrl(payment.proof_path,120);
+            if(!signedError&&signed?.signedUrl){const link=document.createElement('a');link.href=signed.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Ver comprobante (2 min)';actions.append(link);}
+            else actions.append(adminText('span','No se pudo generar el acceso al comprobante.','admin-payment-note'));
+          }else actions.append(adminText('span','Aún no se ha cargado un comprobante.','admin-payment-note'));
+          const approve=document.createElement('button');approve.type='button';approve.className='approve';approve.textContent='Aprobar y matricular';
+          approve.disabled=payment.status!=='under_review'||!payment.proof_path;
+          approve.addEventListener('click',async()=>{
+            if(!window.confirm('¿Confirmas que el comprobante es válido y deseas aprobar el pago? Esta acción crea la matrícula.'))return;
+            approve.disabled=true;reject.disabled=true;adminPaymentsStatus.textContent='Procesando aprobación…';
+            try{
+              const {data,error}=await supabase.rpc('admin_review_payment_submission',{p_payment_id:payment.id,p_approve:true,p_rejection_reason:null});
+              if(error)throw error;
+              if(data?.status!=='approved')throw new Error('La base de datos no confirmó la aprobación.');
+              showAdminMessage('Pago aprobado y matrícula creada correctamente.','success');
+              await Promise.all([loadAdminPayments(),loadAdminEnrollments()]);
+            }catch(error){showAdminMessage(error.message||'No se pudo aprobar el pago.','error');approve.disabled=false;reject.disabled=false;adminPaymentsStatus.textContent='No se completó la operación.';}
+          });
+          const reject=document.createElement('button');reject.type='button';reject.className='reject';reject.textContent='Rechazar';
+          reject.addEventListener('click',async()=>{
+            const reason=window.prompt('Indica el motivo del rechazo (se informará al estudiante por el canal de soporte):');
+            if(reason===null)return;
+            if(!reason.trim()){window.alert('Escribe un motivo para rechazar la solicitud.');return;}
+            approve.disabled=true;reject.disabled=true;adminPaymentsStatus.textContent='Procesando rechazo…';
+            try{
+              const {data,error}=await supabase.rpc('admin_review_payment_submission',{p_payment_id:payment.id,p_approve:false,p_rejection_reason:reason.trim()});
+              if(error)throw error;
+              if(data?.status!=='rejected')throw new Error('La base de datos no confirmó el rechazo.');
+              showAdminMessage('Solicitud rechazada.','success');await loadAdminPayments();
+            }catch(error){showAdminMessage(error.message||'No se pudo rechazar la solicitud.','error');approve.disabled=false;reject.disabled=false;adminPaymentsStatus.textContent='No se completó la operación.';}
+          });
+          actions.append(approve,reject);item.append(title,details,meta,status,actions);adminPaymentList.append(item);
+        }
+      }catch(error){adminPaymentsStatus.textContent='No se pudieron cargar las solicitudes.';adminPaymentList.append(adminText('div',error.message||'Error al consultar pagos.','dash-empty'));}
+    }
+    async function loadAdminEnrollments(){
+      adminEnrollmentList.replaceChildren();adminEnrollmentsStatus.textContent='Consultando matrículas…';
+      try{
+        const {data,error}=await supabase.rpc('admin_list_enrollments');if(error)throw error;
+        if(!data?.length){adminEnrollmentsStatus.textContent='No hay matrículas registradas.';adminEnrollmentList.append(adminText('div','Todavía no existen matrículas.','dash-empty'));return;}
+        adminEnrollmentsStatus.textContent=data.length+' matrícula(s) registrada(s).';
+        data.forEach(enrollment=>{
+          const item=document.createElement('article');item.className='admin-enrollment-item';
+          item.append(adminText('strong',enrollment.course_title||'Curso'));
+          item.append(adminText('div',(enrollment.student_name||'Estudiante sin nombre')+' · '+(enrollment.student_email||'Correo no disponible'),'admin-enrollment-meta'));
+          item.append(adminText('div','Estado: '+(enrollment.enrollment_status||'—')+' · Compra: '+(enrollment.purchase_type||'—')+' · Pago: '+(enrollment.payment_status||'—'),'admin-enrollment-meta'));
+          item.append(adminText('div','Importe: '+(enrollment.payment_amount==null?'—':Number(enrollment.payment_amount).toLocaleString('es-EC',{style:'currency',currency:'USD'}))+' · Inicio: '+paymentDate(enrollment.starts_at)+' · Vence: '+paymentDate(enrollment.expires_at),'admin-enrollment-meta'));
+          adminEnrollmentList.append(item);
+        });
+      }catch(error){adminEnrollmentsStatus.textContent='No se pudieron cargar las matrículas.';adminEnrollmentList.append(adminText('div',error.message||'Error al consultar matrículas.','dash-empty'));}
+    }
+    document.getElementById('admin-payments-refresh').addEventListener('click',()=>Promise.all([loadAdminPayments(),loadAdminEnrollments()]));
     function resetCourseForm() {
       adminCourseForm.reset(); document.getElementById('course-id').value='';
       document.getElementById('course-price').value='0'; document.getElementById('course-duration').value='90';
