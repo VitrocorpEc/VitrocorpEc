@@ -104,7 +104,23 @@
     .content-entry .lesson-row strong{font-size:.9rem}
     .content-status{font-size:.76rem;font-weight:700;color:#2d6a4f}
     .content-status.draft{color:#8a6420}
-</style>
+
+    .bio-markdown-editor{display:grid;gap:12px;border:1px solid #dce9df;border-radius:12px;padding:16px;background:#fff}
+    .bio-markdown-editor h3{margin:0;color:#214b37;font:700 1rem Syne,sans-serif}
+    .bio-markdown-editor p{margin:0;color:#718078;font-size:.88rem;line-height:1.55}
+    .bio-markdown-editor select,.bio-markdown-editor textarea{width:100%;min-width:0;border:1px solid #d8e1d8;border-radius:9px;padding:11px 12px;background:#fff;color:#173326;font:inherit}
+    .bio-markdown-editor textarea{min-height:320px;resize:vertical;font:.9rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+    .bio-editor-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+    .bio-editor-pane{display:grid;gap:8px;min-width:0}
+    .bio-editor-pane>label{margin:0}
+    .bio-markdown-preview{min-height:320px;max-height:620px;overflow:auto;padding:14px;border:1px solid #dce9df;border-radius:9px;background:#fbfdfb;color:#304b3b;line-height:1.65;overflow-wrap:anywhere}
+    .bio-markdown-preview h1,.bio-markdown-preview h2,.bio-markdown-preview h3,.bio-markdown-preview h4{font-family:Syne,sans-serif;color:#214b37;line-height:1.3}
+    .bio-markdown-preview code{background:#edf3ed;padding:2px 4px;border-radius:4px}
+    .bio-editor-actions{display:flex;gap:9px;flex-wrap:wrap}
+    .bio-editor-actions button:disabled{opacity:.55;cursor:not-allowed}
+    .bio-editor-warning{padding:11px 13px;border:1px solid #ead7a7;border-radius:9px;background:#fff8e8;color:#73551b;font-size:.86rem;line-height:1.55}
+    @media(max-width:760px){.bio-editor-columns{grid-template-columns:1fr}.bio-markdown-editor textarea,.bio-markdown-preview{min-height:250px}}
+  </style>
 </head>
 <body>
   <header>
@@ -193,6 +209,22 @@
           <div class="full"><button class="admin-button" id="lesson-save" type="submit">Agregar lección</button></div>
         </form>
         <div><h3>Módulos y lecciones registrados</h3><div class="admin-course-list" id="admin-content-list"><div class="dash-empty">Cargando contenido…</div></div></div>
+        <section class="bio-markdown-editor" id="bio-markdown-editor" aria-labelledby="bio-markdown-editor-title">
+          <div><h3 id="bio-markdown-editor-title">Materiales Markdown · Bioemprendimiento</h3><p>Editor privado de las seis sesiones existentes. Carga el archivo vigente de producción, revisa la vista previa y guarda cambios sobre la ruta actual. Cada guardado crea primero una copia de respaldo.</p></div>
+          <div><label for="bio-markdown-session">Sesión</label><select id="bio-markdown-session" disabled><option value="">Cargando sesiones…</option></select></div>
+          <p id="bio-markdown-status" role="status" aria-live="polite">Esperando la carga de las sesiones…</p>
+          <div class="bio-editor-columns">
+            <div class="bio-editor-pane"><label for="bio-markdown-source">Contenido Markdown</label><textarea id="bio-markdown-source" rows="18" spellcheck="false" placeholder="Selecciona una sesión…" disabled></textarea></div>
+            <div class="bio-editor-pane"><label>Vista previa</label><div class="bio-markdown-preview" id="bio-markdown-preview" aria-live="polite"><p>La vista previa aparecerá al cargar un material.</p></div></div>
+          </div>
+          <div class="bio-editor-actions">
+            <button class="admin-button secondary" type="button" id="bio-markdown-reload" disabled>Recargar desde producción</button>
+            <button class="admin-button secondary" type="button" id="bio-markdown-download" disabled>Descargar Markdown</button>
+            <button class="admin-button" type="button" id="bio-markdown-save" disabled>Guardar cambios</button>
+          </div>
+          <div class="bio-editor-warning">Los materiales se guardan en el Storage privado de producción. No se publica ninguna sesión ni se modifica su estado. La edición no cambia módulos, matrículas, tareas ni evaluaciones.</div>
+        </section>
+
       </section>
       <form id="course-form" class="admin-form">
         <input type="hidden" id="course-id">
@@ -468,6 +500,96 @@
     const lessonModuleSelect = document.getElementById('lesson-module');
     const adminContentList = document.getElementById('admin-content-list');
 
+    // Editor de los seis materiales Markdown de Bioemprendimiento en producción.
+    // Cada sesión usa su ID real y una ruta canónica de Storage; no requiere cambios de esquema.
+    const BIO_MARKDOWN_COURSE_ID='4292913b-fb96-4fdb-bfb9-bd2836e308ac';
+    const BIO_MARKDOWN_BUCKET='academy-course-materials';
+    const bioMarkdownSources={
+      'c56f59c2-dc51-46ad-9d23-ddad08e7674f':'4292913b-fb96-4fdb-bfb9-bd2836e308ac/sesion-1-fundamentos-micropropagacion-bioseguridad.md',
+      '56d5fd4d-2190-4373-9d5d-2322d8c2e02b':'4292913b-fb96-4fdb-bfb9-bd2836e308ac/sesion-2-procesos-clave-cultivo-in-vitro.md',
+      '6d067cd6-cc3c-4775-8533-04a4265b73d2':'4292913b-fb96-4fdb-bfb9-bd2836e308ac/sesion-3-del-laboratorio-al-mercado.md',
+      'c078f863-1ee6-4a83-ba57-547645fa16f3':'4292913b-fb96-4fdb-bfb9-bd2836e308ac/sesion-4-modelo-negocio-biotecnologico.md',
+      '29ca02df-2ccb-46f9-93ad-a421d76ea151':'4292913b-fb96-4fdb-bfb9-bd2836e308ac/sesion-5-comunicar-ciencia-sin-perder-rigor.md',
+      'fd454b6d-d45b-485a-8c29-e8b97a4763ac':'4292913b-fb96-4fdb-bfb9-bd2836e308ac/sesion-6-divulgacion-cientifica-motor-negocio.md'
+    };
+    const bioMarkdownSelect=document.getElementById('bio-markdown-session');
+    const bioMarkdownTextarea=document.getElementById('bio-markdown-source');
+    const bioMarkdownPreview=document.getElementById('bio-markdown-preview');
+    const bioMarkdownStatus=document.getElementById('bio-markdown-status');
+    const bioMarkdownReload=document.getElementById('bio-markdown-reload');
+    const bioMarkdownDownload=document.getElementById('bio-markdown-download');
+    const bioMarkdownSave=document.getElementById('bio-markdown-save');
+    let bioMarkdownCurrentLessonId='',bioMarkdownCurrentPath='',bioMarkdownOriginalText='',bioMarkdownLoadSequence=0;
+    function bioMarkdownSetStatus(value){bioMarkdownStatus.textContent=value;}
+    function bioMarkdownEscape(value){return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+    function bioMarkdownInline(value){return bioMarkdownEscape(value).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*(?!\*)/g,'$1<em>$2</em>');}
+    function bioMarkdownRender(markdown){
+      const html=[];let paragraph=[],list='';
+      const flushParagraph=()=>{if(paragraph.length){html.push('<p>'+paragraph.map(bioMarkdownInline).join('<br>')+'</p>');paragraph=[];}};
+      const flushList=()=>{if(list){html.push('</'+list+'>');list='';}};
+      for(const raw of String(markdown||'').replace(/\r/g,'').split('\n')){
+        const line=raw.trim();
+        if(!line){flushParagraph();flushList();continue;}
+        const heading=line.match(/^(#{1,4})\s+(.+)$/);
+        const bullet=line.match(/^[-*]\s+(.+)$/);const ordered=line.match(/^\d+[.)]\s+(.+)$/);
+        if(heading){flushParagraph();flushList();const level=heading[1].length;html.push('<h'+level+'>'+bioMarkdownInline(heading[2])+'</h'+level+'>');continue;}
+        if(bullet||ordered){flushParagraph();const next=ordered?'ol':'ul';if(list!==next){flushList();list=next;html.push('<'+list+'>');}html.push('<li>'+bioMarkdownInline((bullet||ordered)[1])+'</li>');continue;}
+        if(/^---+$/.test(line)){flushParagraph();flushList();html.push('<hr>');continue;}
+        flushList();paragraph.push(line);
+      }
+      flushParagraph();flushList();return html.join('');
+    }
+    function bioMarkdownButtons(){
+      const loaded=Boolean(bioMarkdownCurrentLessonId);
+      bioMarkdownReload.disabled=!loaded;bioMarkdownDownload.disabled=!loaded;
+      bioMarkdownSave.disabled=!loaded||bioMarkdownTextarea.value===bioMarkdownOriginalText;
+    }
+    async function bioMarkdownLoad(lessonId){
+      const path=bioMarkdownSources[lessonId];const sequence=++bioMarkdownLoadSequence;
+      if(!path||!path.startsWith(BIO_MARKDOWN_COURSE_ID+'/')){bioMarkdownCurrentLessonId='';bioMarkdownCurrentPath='';bioMarkdownOriginalText='';bioMarkdownTextarea.value='';bioMarkdownTextarea.disabled=true;bioMarkdownPreview.innerHTML='<p>No se encontró una ruta autorizada para esta sesión.</p>';bioMarkdownSetStatus('Sesión no elegible para el editor.');bioMarkdownButtons();return;}
+      bioMarkdownCurrentLessonId='';bioMarkdownCurrentPath='';bioMarkdownTextarea.disabled=true;bioMarkdownSetStatus('Cargando material privado desde producción…');bioMarkdownReload.disabled=true;bioMarkdownDownload.disabled=true;bioMarkdownSave.disabled=true;
+      try{
+        const {data,error}=await supabase.storage.from(BIO_MARKDOWN_BUCKET).download(path);if(error)throw error;if(!data)throw new Error('Storage no devolvió el archivo.');
+        const content=await data.text();if(sequence!==bioMarkdownLoadSequence)return;
+        bioMarkdownCurrentLessonId=lessonId;bioMarkdownCurrentPath=path;bioMarkdownOriginalText=content;bioMarkdownTextarea.value=content;bioMarkdownTextarea.disabled=false;bioMarkdownPreview.innerHTML=bioMarkdownRender(content);bioMarkdownSetStatus('Material cargado desde la ruta vigente de producción.');
+      }catch(error){if(sequence!==bioMarkdownLoadSequence)return;bioMarkdownCurrentLessonId='';bioMarkdownCurrentPath='';bioMarkdownOriginalText='';bioMarkdownTextarea.value='';bioMarkdownPreview.innerHTML='<p>No se pudo cargar el material: '+bioMarkdownEscape(error.message||'error desconocido')+'</p>';bioMarkdownSetStatus('Error al leer el material.');}
+      finally{if(sequence===bioMarkdownLoadSequence){bioMarkdownReload.disabled=!bioMarkdownCurrentLessonId;bioMarkdownTextarea.disabled=!bioMarkdownCurrentLessonId;bioMarkdownButtons();}}
+    }
+    async function bioMarkdownPopulate(lessons,modules){
+      const oldId=bioMarkdownSelect.value||bioMarkdownCurrentLessonId;const moduleById=new Map((modules||[]).map(m=>[m.id,m]));
+      const available=(lessons||[]).filter(lesson=>Boolean(bioMarkdownSources[lesson.id])&&moduleById.get(lesson.module_id)?.course_id===BIO_MARKDOWN_COURSE_ID);
+      available.sort((a,b)=>Number(moduleById.get(a.module_id)?.sort_order||0)-Number(moduleById.get(b.module_id)?.sort_order||0)||Number(a.sort_order||0)-Number(b.sort_order||0));
+      bioMarkdownSelect.replaceChildren(new Option('Selecciona una sesión',''));
+      available.forEach(lesson=>bioMarkdownSelect.add(new Option((moduleById.get(lesson.module_id)?.title||'Módulo')+' · '+lesson.title,lesson.id)));
+      bioMarkdownSelect.disabled=!available.length;
+      if(!available.length){bioMarkdownTextarea.value='';bioMarkdownTextarea.disabled=true;bioMarkdownPreview.innerHTML='<p>No se detectaron sesiones vinculadas a las seis rutas autorizadas.</p>';bioMarkdownSetStatus('No hay sesiones elegibles.');bioMarkdownButtons();return;}
+      const selected=available.some(item=>item.id===oldId)?oldId:available[0].id;bioMarkdownSelect.value=selected;await bioMarkdownLoad(selected);
+    }
+    bioMarkdownSelect.addEventListener('change',async()=>{
+      if(bioMarkdownTextarea.value!==bioMarkdownOriginalText&&!window.confirm('Hay cambios sin guardar. ¿Descartarlos y cargar la sesión seleccionada?')){bioMarkdownSelect.value=bioMarkdownCurrentLessonId;return;}
+      await bioMarkdownLoad(bioMarkdownSelect.value);
+    });
+    bioMarkdownTextarea.addEventListener('input',()=>{bioMarkdownPreview.innerHTML=bioMarkdownRender(bioMarkdownTextarea.value);bioMarkdownSetStatus(bioMarkdownTextarea.value===bioMarkdownOriginalText?'El contenido coincide con la versión vigente.':'Hay cambios locales sin guardar.');bioMarkdownButtons();});
+    bioMarkdownReload.addEventListener('click',async()=>{if(bioMarkdownTextarea.value!==bioMarkdownOriginalText&&!window.confirm('Se descartarán los cambios locales. ¿Recargar el archivo vigente?'))return;await bioMarkdownLoad(bioMarkdownCurrentLessonId);});
+    bioMarkdownDownload.addEventListener('click',()=>{if(!bioMarkdownCurrentLessonId)return;const blob=new Blob([bioMarkdownTextarea.value],{type:'text/markdown;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=bioMarkdownCurrentPath.split('/').pop();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+    bioMarkdownSave.addEventListener('click',async()=>{
+      const lessonId=bioMarkdownCurrentLessonId,path=bioMarkdownCurrentPath,content=bioMarkdownTextarea.value;
+      if(!lessonId||!path||bioMarkdownSources[lessonId]!==path||!path.startsWith(BIO_MARKDOWN_COURSE_ID+'/')){bioMarkdownSetStatus('Guardado bloqueado: la sesión o ruta no coincide con el mapa de producción.');return;}
+      if(content===bioMarkdownOriginalText)return;const size=new TextEncoder().encode(content).length;if(size>10*1024*1024){bioMarkdownSetStatus('Guardado detenido: el archivo supera 10 MB.');return;}
+      if(!window.confirm('Se actualizará el material de esta sesión en producción. Primero se creará una copia de respaldo privada. ¿Continuar?'))return;
+      bioMarkdownSave.disabled=true;bioMarkdownSelect.disabled=true;bioMarkdownTextarea.disabled=true;bioMarkdownSetStatus('Verificando permisos administrativos y creando respaldo…');
+      let backupPath='';
+      try{
+        const admin=await supabase.rpc('is_current_user_admin');if(admin.error||admin.data!==true)throw new Error('La sesión no tiene permisos de administrador.');
+        const stamp=new Date().toISOString().replace(/[:.]/g,'-');backupPath=BIO_MARKDOWN_COURSE_ID+'/_backups/editor-'+stamp+'/'+path.split('/').pop()+'.original';
+        const copied=await supabase.storage.from(BIO_MARKDOWN_BUCKET).copy(path,backupPath);if(copied.error)throw new Error('No se pudo crear el respaldo; no se modificó el original. '+copied.error.message);
+        const file=new Blob([content],{type:'text/markdown;charset=utf-8'});const updated=await supabase.storage.from(BIO_MARKDOWN_BUCKET).update(path,file,{cacheControl:'3600',contentType:'text/markdown'});if(updated.error)throw new Error('El respaldo quedó creado, pero no se pudo actualizar el material. '+updated.error.message);
+        bioMarkdownOriginalText=content;bioMarkdownPreview.innerHTML=bioMarkdownRender(content);bioMarkdownSetStatus('Material actualizado. Respaldo privado: '+backupPath);
+      }catch(error){bioMarkdownSetStatus(error.message||'No se pudo guardar el material.');}
+      finally{bioMarkdownSelect.disabled=bioMarkdownSelect.options.length<=1;bioMarkdownTextarea.disabled=!bioMarkdownCurrentLessonId;bioMarkdownButtons();}
+    });
+
+
     async function loadContentManager() {
       const {data: courses, error: coursesError} = await supabase.from('courses').select('id,title').order('created_at',{ascending:false});
       moduleCourseSelect.replaceChildren(new Option('Selecciona un curso',''));
@@ -481,10 +603,11 @@
       (modules || []).forEach(module => lessonModuleSelect.add(new Option((courseById.get(module.course_id)||'Curso')+' · '+module.title,module.id)));
       adminContentList.replaceChildren();
       if (!modules?.length) {
-        const empty=document.createElement('div');empty.className='dash-empty';empty.textContent='Todavía no hay módulos. Crea el primer módulo para comenzar a organizar las clases.';adminContentList.append(empty);return;
+        const empty=document.createElement('div');empty.className='dash-empty';empty.textContent='Todavía no hay módulos. Crea el primer módulo para comenzar a organizar las clases.';adminContentList.append(empty);await bioMarkdownPopulate([],[]);return;
       }
       const {data: lessons, error: lessonError} = await supabase.from('course_lessons').select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes,is_published').order('sort_order',{ascending:true});
       if (lessonError) { showAdminMessage('No se pudieron cargar las lecciones.','error'); }
+      await bioMarkdownPopulate(lessonError?[]:(lessons||[]),modules||[]);
       modules.forEach(module => {
         const card=document.createElement('article');card.className='content-entry';
         const heading=document.createElement('strong');heading.textContent=(courseById.get(module.course_id)||'Curso')+' · '+module.title;
