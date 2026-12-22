@@ -92,6 +92,21 @@
     .catalog-cta{margin-top:auto;border:0;border-radius:9px;background:#2d6a4f;color:white;padding:12px 15px;font:600 .9rem 'DM Sans';cursor:pointer}
     .catalog-note{font-size:.82rem!important;color:#849087!important}
     @media(max-width:600px){.public-catalog{margin-bottom:40px}}
+
+    .student-payment-section{display:grid;gap:14px}
+    .student-payment-list{display:grid;gap:12px}
+    .student-payment-card{display:grid;gap:12px;border:1px solid #e1e9e1;border-radius:13px;padding:16px;background:#fff}
+    .student-payment-card h3{margin:0;color:#214b37;font:700 1rem Syne,sans-serif}
+    .student-payment-meta{display:flex;gap:8px 14px;flex-wrap:wrap;color:#52685a;font-size:.86rem}
+    .student-bank-details{display:grid;gap:6px;background:#f4f8f4;border-radius:10px;padding:13px;color:#385648;font-size:.9rem}
+    .student-bank-details strong{color:#214b37}
+    .student-payment-form{display:grid;gap:10px}
+    .student-payment-form label{margin:0}
+    .student-payment-form input{min-width:0}
+    .student-payment-form button,.student-payment-start{justify-self:start;border:0;border-radius:9px;background:#2d6a4f;color:#fff;padding:11px 15px;font:600 .9rem 'DM Sans';cursor:pointer}
+    .student-payment-form button:disabled,.student-payment-start:disabled{opacity:.6;cursor:wait}
+    .student-payment-feedback{margin:0;color:#718078;font-size:.85rem;line-height:1.5}
+
     .admin-payment-manager{display:grid;gap:14px;background:#f8fbf8;border:1px solid #dce9df;border-radius:14px;padding:18px;margin:18px 0}
     .admin-payment-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .admin-payment-head h3,.admin-enrollment-head h3{margin:0;color:#214b37;font:700 1rem Syne,sans-serif}
@@ -211,6 +226,13 @@
         <div class="dash-list" id="available-courses"><div class="dash-empty">Consultando el catálogo…</div></div>
       </section>
       <p class="small">El acceso a las clases y materiales se habilitará cuando publiquemos los cursos y activemos las matrículas correspondientes.</p>
+
+      <section class="dash-section student-payment-section" aria-label="Mis pagos y comprobantes">
+        <h2>Mis pagos y comprobantes</h2>
+        <p class="dash-muted">Consulta tus solicitudes de transferencia, revisa los datos bancarios y adjunta tu comprobante.</p>
+        <div class="student-payment-list" id="student-payment-list"><div class="dash-empty">Consultando tus solicitudes…</div></div>
+      </section>
+
 
     <section class="admin-panel" id="admin-dashboard" hidden aria-label="Panel administrativo">
       <div><div class="eyebrow">Administración privada</div><h2>Gestión de VitroCorp Academy</h2><p class="dash-muted">Crea cursos, edita su información y controla su publicación.</p></div>
@@ -432,6 +454,85 @@
       container.append(item);
     }
 
+
+    const studentPaymentList=document.getElementById('student-payment-list');
+    const STUDENT_PAYMENT_BUCKET='academy-payment-proofs';
+    const studentPaymentStatusLabels={pending:'Pendiente de comprobante',under_review:'Comprobante enviado · En revisión',approved:'Pago aprobado',rejected:'Solicitud rechazada'};
+    const studentPaymentDate=value=>value?new Date(value).toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short'}):'—';
+    function studentPaymentText(tag,value,className){
+      const node=document.createElement(tag);node.textContent=value||'';if(className)node.className=className;return node;
+    }
+    async function loadStudentPayments(user){
+      if(!studentPaymentList)return;
+      studentPaymentList.replaceChildren();
+      const {data:payments,error}=await supabase.from('payment_submissions')
+        .select('id,course_id,status,amount,currency,payment_reference,created_at,rejection_reason,courses(title)')
+        .eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);
+      if(error){studentPaymentList.append(studentPaymentText('div','No pudimos consultar tus solicitudes. Intenta actualizar la página.','dash-empty'));return;}
+      if(!payments?.length){studentPaymentList.append(studentPaymentText('div','Aún no tienes solicitudes de pago. Cuando te inscribas a un curso publicado, podrás iniciar aquí tu transferencia.','dash-empty'));return;}
+      for(const payment of payments){
+        const card=document.createElement('article');card.className='student-payment-card';
+        card.append(studentPaymentText('h3',payment.courses?.title||'Curso de VitroCorp Academy'));
+        const amount=new Intl.NumberFormat('es-EC',{style:'currency',currency:payment.currency||'USD'}).format(Number(payment.amount||0));
+        card.append(studentPaymentText('div',amount+' · '+studentPaymentStatusLabels[payment.status]+' · '+studentPaymentDate(payment.created_at),'student-payment-meta'));
+        if(payment.payment_reference)card.append(studentPaymentText('p','Referencia: '+payment.payment_reference,'student-payment-feedback'));
+        if(payment.status==='rejected'&&payment.rejection_reason)card.append(studentPaymentText('p','Motivo: '+payment.rejection_reason,'student-payment-feedback'));
+        if(payment.status==='pending'){
+          const {data:bank,error:bankError}=await supabase.rpc('get_bank_transfer_details',{p_payment_id:payment.id});
+          if(!bankError&&bank){
+            const details=document.createElement('div');details.className='student-bank-details';
+            const rows=[['Banco',bank.bank_name],['Tipo de cuenta',bank.account_type],['Beneficiario',bank.account_holder],['Número de cuenta',bank.account_number],['Valor a transferir',new Intl.NumberFormat('es-EC',{style:'currency',currency:bank.currency||'USD'}).format(Number(bank.amount||0))]];
+            rows.forEach(([label,value])=>{const line=document.createElement('div');const strong=document.createElement('strong');strong.textContent=label+': ';line.append(strong,document.createTextNode(value||'No disponible'));details.append(line);});
+            card.append(details);
+          }else{
+            card.append(studentPaymentText('p','No se pudieron cargar los datos bancarios. Puedes volver a actualizar esta sección.','student-payment-feedback'));
+          }
+          const uploadForm=document.createElement('form');uploadForm.className='student-payment-form';
+          const refLabel=studentPaymentText('label','Número de referencia (opcional)');
+          const refInput=document.createElement('input');refInput.type='text';refInput.maxLength=120;refInput.placeholder='Referencia de la transferencia';refLabel.append(refInput);
+          const fileLabel=studentPaymentText('label','Comprobante (PDF, JPG, PNG o WEBP; máximo 5 MB)');
+          const fileInput=document.createElement('input');fileInput.type='file';fileInput.accept='.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';fileInput.required=true;fileLabel.append(fileInput);
+          const submitButton=studentPaymentText('button','Enviar comprobante');submitButton.type='submit';
+          const feedback=studentPaymentText('p','Después de enviar el comprobante, el equipo de VitroCorp revisará tu pago.','student-payment-feedback');
+          uploadForm.append(refLabel,fileLabel,submitButton,feedback);
+          uploadForm.addEventListener('submit',async event=>{
+            event.preventDefault();const file=fileInput.files?.[0];if(!file)return;
+            const allowed={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+            if(!allowed[file.type]||file.size>5*1024*1024){feedback.textContent='Archivo no válido. Usa PDF, JPG, PNG o WEBP de hasta 5 MB.';return;}
+            submitButton.disabled=true;feedback.textContent='Subiendo comprobante…';
+            const safeName=Date.now()+'-'+crypto.randomUUID()+'.'+allowed[file.type];
+            const path=user.id+'/'+payment.id+'/'+safeName;
+            try{
+              const {error:uploadError}=await supabase.storage.from(STUDENT_PAYMENT_BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+              if(uploadError)throw uploadError;
+              feedback.textContent='Archivo cargado. Registrando el comprobante…';
+              const {data:attached,error:attachError}=await supabase.rpc('attach_bank_transfer_proof',{p_payment_id:payment.id,p_proof_path:path,p_payment_reference:refInput.value.trim()||null});
+              if(attachError)throw attachError;
+              if(attached?.status!=='under_review')throw new Error('El comprobante no quedó registrado para revisión.');
+              await loadStudentPayments(user);
+            }catch(err){feedback.textContent=err.message||'No se pudo enviar el comprobante. Intenta nuevamente.';submitButton.disabled=false;}
+          });
+          card.append(uploadForm);
+        }else if(payment.status==='under_review'){
+          card.append(studentPaymentText('p','Recibimos tu comprobante. Puedes consultar aquí el estado mientras el equipo revisa el pago.','student-payment-feedback'));
+        }else if(payment.status==='approved'){
+          card.append(studentPaymentText('p','Tu pago fue aprobado. Revisa la sección “Mis cursos” para acceder a tu matrícula.','student-payment-feedback'));
+        }
+        studentPaymentList.append(card);
+      }
+    }
+    async function startStudentBankTransfer(course,user,button,feedback){
+      button.disabled=true;feedback.textContent='Creando solicitud de transferencia…';
+      try{
+        const {data,error}=await supabase.rpc('create_bank_transfer_payment',{p_course_id:course.id});
+        if(error)throw error;
+        if(!data?.payment_id)throw new Error('No se recibió el identificador de la solicitud.');
+        feedback.textContent='Solicitud creada. Consulta los datos bancarios y adjunta tu comprobante en “Mis pagos y comprobantes”.';
+        await loadStudentPayments(user);
+        document.getElementById('student-payment-list')?.scrollIntoView({behavior:'smooth',block:'start'});
+      }catch(err){feedback.textContent=err.message||'No se pudo iniciar la solicitud.';button.disabled=false;}
+    }
+
     async function renderDashboard(user) {
       main.classList.add('dashboard-mode');
       document.querySelector('.intro').hidden = true;
@@ -449,7 +550,7 @@
       const [profileResult, enrollmentResult, courseResult] = await Promise.all([
         supabase.from('student_profiles').select('full_name,country').eq('user_id', user.id).maybeSingle(),
         supabase.from('enrollments').select('id,status,starts_at,expires_at,courses(title,short_description)').eq('user_id', user.id).order('created_at', { ascending: false }),
-        supabase.from('courses').select('id,title,short_description,access_duration_days').eq('status', 'published').order('created_at', { ascending: false })
+        supabase.from('courses').select('id,title,short_description,price,currency,access_duration_days').eq('status', 'published').order('created_at', { ascending: false })
       ]);
 
       if (profileResult.error) {
@@ -489,9 +590,19 @@
         availableCourses.append(empty);
       } else {
         courseResult.data.forEach(course => {
-          addCourseItem(availableCourses, course.title, (course.short_description || 'Curso de VitroCorp Academy') + ' · Acceso: ' + course.access_duration_days + ' días', 'Publicado');
+          const item=document.createElement('div');item.className='dash-item';
+          const info=document.createElement('div');
+          const courseName=studentPaymentText('strong',course.title||'Curso');
+          const details=studentPaymentText('small',(course.short_description||'Curso de VitroCorp Academy')+' · '+new Intl.NumberFormat('es-EC',{style:'currency',currency:course.currency||'USD'}).format(Number(course.price||0))+' · Acceso: '+course.access_duration_days+' días');
+          info.append(courseName,details);
+          const action=document.createElement('div');action.style.display='grid';action.style.gap='6px';
+          const button=studentPaymentText('button','Solicitar inscripción');button.type='button';button.className='student-payment-start';
+          const feedback=studentPaymentText('span','','student-payment-feedback');
+          button.addEventListener('click',()=>{if(window.confirm('Se creará una solicitud de transferencia por el importe indicado. ¿Deseas continuar?'))startStudentBankTransfer(course,user,button,feedback);});
+          action.append(button,feedback);item.append(info,action);availableCourses.append(item);
         });
       }
+      await loadStudentPayments(user);
       const { data: adminStatus, error: adminStatusError } = await supabase.rpc('is_current_user_admin');
       const adminDashboard = document.getElementById('admin-dashboard');
       if (!adminStatusError && adminStatus === true) {
