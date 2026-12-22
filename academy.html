@@ -514,7 +514,7 @@
           });
           card.append(uploadForm);
         }else if(payment.status==='under_review'){
-          card.append(studentPaymentText('p','Recibimos tu comprobante. Te notificaremos cuando termine la revisión.','student-payment-feedback'));
+          card.append(studentPaymentText('p','Recibimos tu comprobante. Puedes consultar aquí el estado mientras el equipo revisa el pago.','student-payment-feedback'));
         }else if(payment.status==='approved'){
           card.append(studentPaymentText('p','Tu pago fue aprobado. Revisa la sección “Mis cursos” para acceder a tu matrícula.','student-payment-feedback'));
         }
@@ -598,7 +598,7 @@
           const action=document.createElement('div');action.style.display='grid';action.style.gap='6px';
           const button=studentPaymentText('button','Solicitar inscripción');button.type='button';button.className='student-payment-start';
           const feedback=studentPaymentText('span','','student-payment-feedback');
-          button.addEventListener('click',()=>startStudentBankTransfer(course,user,button,feedback));
+          button.addEventListener('click',()=>{if(window.confirm('Se creará una solicitud de transferencia por el importe indicado. ¿Deseas continuar?'))startStudentBankTransfer(course,user,button,feedback);});
           action.append(button,feedback);item.append(info,action);availableCourses.append(item);
         });
       }
