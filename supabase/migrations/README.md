@@ -2,29 +2,56 @@
 
 Este directorio versiona la migración de endurecimiento de `public.lesson_progress`.
 
-## Estado del repositorio
+## Estado del repositorio y del historial
 
-La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni los archivos históricos de migraciones versionadas. El proyecto Supabase remoto sí conserva un historial de migraciones aplicadas. Por eso, el SQL aquí guardado es un artefacto revisable, pero todavía no forma parte de un flujo CLI reproducible. **No ejecutar `supabase db push` ni asumir que un despliegue automatizado lo recogerá** hasta reconciliar el historial remoto, recuperar/versionar los archivos históricos y verificar explícitamente la configuración del proyecto.
+La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni los archivos históricos de migraciones versionadas. El proyecto Supabase de Producción sí conserva un historial de migraciones aplicadas. El repositorio y el historial remoto todavía no están reconciliados; por eso **no ejecutar `supabase db push` ni asumir que un despliegue automatizado recogerá este archivo** hasta recuperar/versionar los históricos y verificar explícitamente la configuración del proyecto.
 
-## Aplicación futura
+### Aplicación verificada en Recovery QA
 
-1. Revisar el diff de esta migración y verificarlo primero en Recovery QA.
-2. Confirmar que las políticas SELECT de estudiante/admin permanecen intactas.
-3. Verificar que el trigger `academy_lesson_progress_identity_guard` queda habilitado y que bloquea cambios de identidad con SQLSTATE `42501`.
-4. Ejecutar la regresión RLS de INSERT/UPDATE con curso, módulo y sesión publicados/no publicados y matrículas válidas/no válidas. Las pruebas SELECT propio/cruzado ya se superaron en Recovery QA y no deben repetirse sin una regresión.
-5. Reconciliar el historial remoto de migraciones con los archivos/configuración del repositorio antes de automatizar una aplicación CLI.
-6. Obtener autorización explícita antes de aplicar en Producción.
-7. Después de aplicar, releer `pg_policies`, comprobar el trigger y la función, y verificar que las políticas SELECT/admin siguen intactas.
+La migración fue aplicada al proyecto aislado `vitrocorp-academy-pilot` (`pbhqkrwqujkpbawclhfs`) mediante la operación de aplicación de migración de Supabase, no mediante `supabase db push`.
+
+- Archivo fuente: `20261223173400_lesson_progress_publication_gate.sql`.
+- Registro creado por Supabase en el historial de Pilot: `20261223181241 — lesson_progress_publication_gate`.
+- **Importante:** el timestamp del archivo `20261223173400` no coincide con la versión del registro remoto `20261223181241`. Antes de usar el flujo CLI, reconciliar expresamente esta diferencia para evitar que la misma DDL se vuelva a aplicar o que el historial local/remoto diverja.
+- No se aplicó en `vitrocorp-ec` (Producción).
+
+## Validación en Recovery QA — 23/12/2026
+
+- RLS permanece habilitado en `public.lesson_progress`.
+- La función `public.academy_guard_lesson_progress_identity()` y el trigger `academy_lesson_progress_identity_guard` existen; el trigger está habilitado como `BEFORE UPDATE`.
+- Permanecen cuatro políticas en `lesson_progress`: dos SELECT (admin y propietario), INSERT y UPDATE. Las políticas SELECT no se reemplazaron.
+- INSERT positivo y UPDATE positivo del propietario con contenidos publicados y matrícula activa/vigente: permitidos.
+- El trigger rechazó cambios individuales de `id`, `user_id`, `lesson_id` y `created_at` con SQLSTATE `42501`.
+- INSERT fue rechazado por RLS con curso en borrador, módulo no publicado, sesión no publicada, matrícula no activa, matrícula vencida y matrícula con inicio futuro.
+- UPDATE afectó cero filas cuando el curso estaba en borrador o la matrícula no estaba activa.
+- `USING` y `WITH CHECK` están presentes y contienen los gates de propietario, publicación y matrícula. La negativa dinámica independiente de `WITH CHECK` no se aisló: el trigger intercepta antes las alteraciones de identidad. No desactivar el trigger para forzar esta prueba.
+- La prueba SELECT propio/cruzado con dos identidades ya estaba completada en la ronda de QA anterior y no se repitió. En esta instancia Pilot solo había un usuario Auth, por lo que no se intentó simular otro usuario ni crear cuentas.
+
+### Limpieza del fixture
+
+Se eliminó el progreso temporal y la matrícula creada para la prueba; el curso quedó en `draft`, y módulos/sesiones en `is_published=false`. La comprobación final devolvió cero filas en `lesson_progress` y `enrollments`, y ninguna publicación activa.
+
+Durante el montaje temporal se escribió `updated_at=now()` en el curso, sus módulos y sesiones. Se restauraron sus estados editoriales, pero no se capturaron los timestamps anteriores; por tanto, no se afirma que los valores históricos exactos de `updated_at` hayan sido restaurados.
+
+## Aplicación futura en Producción
+
+Antes de cualquier aplicación en Producción:
+
+1. Reconciliar el historial remoto con la estructura de migraciones del repositorio y resolver la diferencia de versiones Pilot `20261223181241` vs archivo `20261223173400`.
+2. Revisar el diff final y conservar la evidencia de las políticas actuales.
+3. Completar una aceptación end-to-end con una cuenta estudiante independiente en un entorno aislado. No usar la cuenta administradora ni el Preview conectado a Producción para crear entregas o intentos.
+4. Obtener autorización explícita para la acción concreta en Producción.
+5. Después de la aplicación, verificar políticas INSERT/UPDATE, trigger y función, y confirmar que las políticas SELECT/admin siguen intactas.
 
 ## Alcance de la migración
 
 La migración:
-- Crea o reemplaza `public.academy_guard_lesson_progress_identity()`, recuperada de la definición de Recovery QA.
+- Crea o reemplaza `public.academy_guard_lesson_progress_identity()`, recuperada de la definición validada en QA.
 - Crea el trigger `academy_lesson_progress_identity_guard` como `BEFORE UPDATE` sobre `public.lesson_progress`. Impide modificar `id`, `user_id`, `lesson_id` y `created_at`.
 - Reemplaza únicamente estas políticas:
   - `Students can create progress for active enrollments` (INSERT).
   - `Students can update their own lesson progress` (UPDATE, `USING` y `WITH CHECK`).
 
-Las políticas INSERT/UPDATE exigen propietario por `auth.uid()`, curso publicado, módulo publicado, sesión publicada y matrícula del mismo usuario activa, iniciada y no vencida. No modifica políticas SELECT/admin, datos, Storage, pagos, matrículas ni publicaciones.
+Las políticas INSERT/UPDATE exigen propietario por `auth.uid()`, curso publicado, módulo publicado, sesión publicada y matrícula del mismo usuario activa, iniciada y no vencida. No modifica políticas SELECT/admin, datos de Producción, Storage, pagos, matrículas ni estados editoriales.
 
-**Estado:** artefacto para revisión; no aplicado a Producción.
+**Estado:** migración aplicada y validada en Recovery QA/Pilot; no aplicada en Producción. PR #11 permanece abierto y en draft.
