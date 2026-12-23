@@ -10,9 +10,9 @@ La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/co
 
 La migración fue aplicada al proyecto aislado `vitrocorp-academy-pilot` (`pbhqkrwqujkpbawclhfs`) mediante la operación de aplicación de migración de Supabase, no mediante `supabase db push`.
 
-- Archivo fuente: `20261223173400_lesson_progress_publication_gate.sql`.
+- Archivo fuente: `20261223181241_lesson_progress_publication_gate.sql`.
 - Registro creado por Supabase en el historial de Pilot: `20261223181241 — lesson_progress_publication_gate`.
-- **Importante:** el timestamp del archivo `20261223173400` no coincide con la versión del registro remoto `20261223181241`. Antes de usar el flujo CLI, reconciliar expresamente esta diferencia para evitar que la misma DDL se vuelva a aplicar o que el historial local/remoto diverja.
+- **Reconciliación completada:** se comparó `supabase_migrations.schema_migrations.statements[1]` de la versión remota `20261223181241` con el artefacto que inicialmente estaba nombrado `20261223173400_lesson_progress_publication_gate.sql`. El SQL coincidió exactamente, salvo el salto de línea final. El archivo de esta rama se renombró a `20261223181241_lesson_progress_publication_gate.sql` para que el versionado local coincida con el registro aplicado en Pilot. No se volvió a ejecutar la migración.
 - No se aplicó en `vitrocorp-ec` (Producción).
 
 ## Validación en Recovery QA — 23/12/2026
@@ -37,7 +37,7 @@ Durante el montaje temporal se escribió `updated_at=now()` en el curso, sus mó
 
 Antes de cualquier aplicación en Producción:
 
-1. Reconciliar el historial remoto con la estructura de migraciones del repositorio y resolver la diferencia de versiones Pilot `20261223181241` vs archivo `20261223173400`.
+1. Mantener alineados el archivo `20261223181241_lesson_progress_publication_gate.sql` y el registro de Pilot `20261223181241` (reconciliación puntual completada); antes de automatizar o aplicar en Producción, reconciliar el historial histórico completo y la configuración del repositorio con el proyecto de destino.
 2. Revisar el diff final y conservar la evidencia de las políticas actuales.
 3. Completar una aceptación end-to-end con una cuenta estudiante independiente en un entorno aislado. No usar la cuenta administradora ni el Preview conectado a Producción para crear entregas o intentos.
 4. Obtener autorización explícita para la acción concreta en Producción.
