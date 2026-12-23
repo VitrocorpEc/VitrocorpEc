@@ -153,7 +153,18 @@
     .admin-payment-status.review{color:#2d6a4f}
     .admin-payment-note{margin:0;color:#718078;font-size:.84rem;line-height:1.55}
     .admin-enrollment-section{display:grid;gap:10px;margin-top:6px}
-    @media(max-width:600px){.admin-payment-manager{padding:13px}}
+    .admin-academic-review{display:grid;gap:14px;background:#f8fbf8;border:1px solid #dce9df;border-radius:14px;padding:18px;margin:18px 0}
+    .admin-review-list{display:grid;gap:10px}
+    .admin-review-card{display:grid;gap:10px;padding:14px;background:#fff;border:1px solid #e2ebe3;border-radius:11px}
+    .admin-review-meta{display:flex;gap:7px 14px;flex-wrap:wrap;color:#52685a;font-size:.84rem;line-height:1.5}
+    .admin-review-card pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7faf7;border:1px solid #e4ebe4;border-radius:8px;padding:10px;font: .82rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+    .admin-review-form{display:grid;gap:8px;border-top:1px solid #edf1ed;padding-top:10px}
+    .admin-review-form label{margin:0;font-size:.86rem;font-weight:600;color:#294d39}
+    .admin-review-form input,.admin-review-form textarea{width:100%;min-width:0;border:1px solid #d8e1d8;border-radius:8px;padding:9px;font:inherit}
+    .admin-review-form textarea{min-height:84px;resize:vertical}
+    .admin-review-form button{justify-self:start;border:0;border-radius:8px;background:#2d6a4f;color:#fff;padding:9px 12px;font:600 .84rem 'DM Sans';cursor:pointer}
+    .admin-review-form button:disabled{opacity:.55;cursor:wait}
+    @media(max-width:600px){.admin-payment-manager,.admin-academic-review{padding:13px}}
     .content-manager{display:grid;gap:18px;background:#f8fbf8;border:1px solid #dce9df;border-radius:14px;padding:18px}
     .content-manager h3{font:700 1rem Syne,sans-serif;color:#214b37;margin:0 0 8px}
     .content-manager .admin-form{background:#fff;border:1px solid #e4ebe4;border-radius:12px;padding:16px}
@@ -346,6 +357,22 @@
           <div class="admin-enrollment-head"><h3>Matrículas registradas</h3></div>
           <p class="admin-payment-note" id="admin-enrollments-status" role="status" aria-live="polite">Cargando matrículas…</p>
           <div class="admin-enrollment-list" id="admin-enrollment-list"><div class="dash-empty">Cargando matrículas…</div></div>
+        </div>
+      </section>
+      <section class="admin-academic-review" aria-label="Revisión docente de tareas y evaluaciones">
+        <div class="admin-payment-head">
+          <div><h3>Revisión docente</h3><p class="admin-payment-note">Revisa únicamente entregas y evaluaciones enviadas. Guarda la nota y un comentario; el estudiante podrá consultar el resultado en su aula.</p></div>
+          <button class="admin-payment-refresh" type="button" id="admin-academic-reviews-refresh">Actualizar</button>
+        </div>
+        <div>
+          <h4>Tareas pendientes</h4>
+          <p class="admin-payment-note" id="admin-assignment-reviews-status" role="status" aria-live="polite">Cargando entregas…</p>
+          <div class="admin-review-list" id="admin-assignment-review-list"><div class="dash-empty">Cargando entregas…</div></div>
+        </div>
+        <div>
+          <h4>Evaluaciones pendientes</h4>
+          <p class="admin-payment-note" id="admin-assessment-reviews-status" role="status" aria-live="polite">Cargando evaluaciones…</p>
+          <div class="admin-review-list" id="admin-assessment-review-list"><div class="dash-empty">Cargando evaluaciones…</div></div>
         </div>
       </section>
       <section class="content-manager" aria-label="Gestión de módulos y lecciones">
@@ -765,6 +792,7 @@
         await loadContentManager();
         await loadAdminPayments();
         await loadAdminEnrollments();
+        await loadAdminAcademicReviews();
       } else {
         adminDashboard.hidden = true;
       }
@@ -994,7 +1022,7 @@
       learningPlayer.append(area);
       try{
         const [assignmentResult,assessmentResult]=await Promise.all([
-          supabase.from('lesson_assignments').select('id,title,instructions,accepted_file_types,max_file_size_mb,max_score,rubric,is_published').eq('lesson_id',lesson.id).maybeSingle(),
+          supabase.from('lesson_assignments').select('id,title,instructions,accepted_file_types,max_file_size_mb,max_score,rubric,is_published').eq('lesson_id',lesson.id).eq('is_published',true).maybeSingle(),
           supabase.from('lesson_assessments').select('id,title,instructions,max_score,is_published').eq('lesson_id',lesson.id).maybeSingle()
         ]);
         if(assignmentResult.error)throw assignmentResult.error;
@@ -1273,7 +1301,133 @@
         });
       }catch(error){adminEnrollmentsStatus.textContent='No se pudieron cargar las matrículas.';adminEnrollmentList.append(adminText('div',error.message||'Error al consultar matrículas.','dash-empty'));}
     }
-    document.getElementById('admin-payments-refresh').addEventListener('click',()=>Promise.all([loadAdminPayments(),loadAdminEnrollments()]));
+    async function loadAdminAcademicReviews(){
+      const assignmentList=document.getElementById('admin-assignment-review-list');
+      const assessmentList=document.getElementById('admin-assessment-review-list');
+      const assignmentStatus=document.getElementById('admin-assignment-reviews-status');
+      const assessmentStatus=document.getElementById('admin-assessment-reviews-status');
+      assignmentList.replaceChildren();assessmentList.replaceChildren();
+      assignmentStatus.textContent='Consultando entregas pendientes…';
+      assessmentStatus.textContent='Consultando evaluaciones pendientes…';
+      try{
+        const {data:isAdmin,error:adminError}=await supabase.rpc('is_current_user_admin');
+        if(adminError||isAdmin!==true)throw new Error('La sesión no tiene permisos de administración.');
+        const [submissionsResult,attemptsResult,userResult]=await Promise.all([
+          supabase.from('assignment_submissions').select('id,assignment_id,user_id,file_path,comment,submitted_at,status').eq('status','submitted').order('submitted_at',{ascending:true}).limit(100),
+          supabase.from('assessment_attempts').select('id,assessment_id,user_id,responses,submitted_at,status').eq('status','submitted').order('submitted_at',{ascending:true}).limit(100),
+          supabase.auth.getUser()
+        ]);
+        if(submissionsResult.error)throw submissionsResult.error;
+        if(attemptsResult.error)throw attemptsResult.error;
+        if(userResult.error||!userResult.data?.user)throw new Error('No se pudo identificar al administrador actual.');
+        const submissions=submissionsResult.data||[];
+        const attempts=attemptsResult.data||[];
+        const assignmentIds=[...new Set(submissions.map(row=>row.assignment_id))];
+        const assessmentIds=[...new Set(attempts.map(row=>row.assessment_id))];
+        const userIds=[...new Set([...submissions,...attempts].map(row=>row.user_id))];
+        const [assignmentsResult,assessmentsResult,profilesResult]=await Promise.all([
+          assignmentIds.length?supabase.from('lesson_assignments').select('id,title,max_score,lesson_id').in('id',assignmentIds):Promise.resolve({data:[],error:null}),
+          assessmentIds.length?supabase.from('lesson_assessments').select('id,title,max_score,lesson_id').in('id',assessmentIds):Promise.resolve({data:[],error:null}),
+          userIds.length?supabase.from('student_profiles').select('user_id,full_name').in('user_id',userIds):Promise.resolve({data:[],error:null})
+        ]);
+        if(assignmentsResult.error)throw assignmentsResult.error;
+        if(assessmentsResult.error)throw assessmentsResult.error;
+        const assignmentMap=new Map((assignmentsResult.data||[]).map(row=>[row.id,row]));
+        const assessmentMap=new Map((assessmentsResult.data||[]).map(row=>[row.id,row]));
+        const profileMap=new Map((profilesResult.data||[]).map(row=>[row.user_id,row.full_name]));
+        const lessonIds=[...new Set([
+          ...(assignmentsResult.data||[]).map(row=>row.lesson_id),
+          ...(assessmentsResult.data||[]).map(row=>row.lesson_id)
+        ])];
+        const lessonsResult=lessonIds.length?await supabase.from('course_lessons').select('id,title').in('id',lessonIds):{data:[],error:null};
+        if(lessonsResult.error)throw lessonsResult.error;
+        const lessonMap=new Map((lessonsResult.data||[]).map(row=>[row.id,row.title]));
+        assignmentStatus.textContent=submissions.length+' entrega(s) pendiente(s) de revisión.';
+        assessmentStatus.textContent=attempts.length+' evaluación(es) pendiente(s) de revisión.';
+        if(!submissions.length)assignmentList.append(adminText('div','No hay tareas pendientes de revisión.','dash-empty'));
+        if(!attempts.length)assessmentList.append(adminText('div','No hay evaluaciones pendientes de revisión.','dash-empty'));
+        for(const row of submissions){
+          const assignment=assignmentMap.get(row.assignment_id);
+          if(!assignment)continue;
+          const card=document.createElement('article');card.className='admin-review-card';
+          card.append(adminText('strong',assignment.title));
+          card.append(adminText('div','Sesión: '+(lessonMap.get(assignment.lesson_id)||'—')+' · Estudiante: '+(profileMap.get(row.user_id)||row.user_id.slice(0,8)),'admin-review-meta'));
+          card.append(adminText('div','Enviada: '+paymentDate(row.submitted_at),'admin-review-meta'));
+          if(row.comment)card.append(adminText('p','Comentario del estudiante: '+row.comment,'admin-payment-note'));
+          const signed=await supabase.storage.from('academy-assignment-submissions').createSignedUrl(row.file_path,300);
+          if(!signed.error&&signed.data?.signedUrl){
+            const link=adminText('a','Abrir archivo enviado','learning-material');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';card.append(link);
+          }else card.append(adminText('p','No se pudo generar el enlace temporal del archivo: '+(signed.error?.message||'archivo no disponible'),'admin-payment-note'));
+          const form=document.createElement('form');form.className='admin-review-form';
+          const scoreLabel=adminText('label','Calificación (máximo '+Number(assignment.max_score).toFixed(2)+' puntos)');
+          const score=document.createElement('input');score.type='number';score.min='0';score.max=String(assignment.max_score);score.step='0.01';score.required=true;scoreLabel.append(score);
+          const feedbackLabel=adminText('label','Retroalimentación para el estudiante');
+          const feedback=document.createElement('textarea');feedback.maxLength=5000;feedback.required=true;feedback.placeholder='Escribe un comentario concreto sobre los criterios de la rúbrica.';feedbackLabel.append(feedback);
+          const save=adminText('button','Guardar calificación');save.type='submit';
+          const result=adminText('p','','admin-payment-note');
+          form.append(scoreLabel,feedbackLabel,save,result);
+          form.addEventListener('submit',async event=>{
+            event.preventDefault();
+            const numericScore=Number(score.value),comment=feedback.value.trim();
+            if(!Number.isFinite(numericScore)||numericScore<0||numericScore>Number(assignment.max_score)){result.textContent='La nota debe estar dentro del rango permitido.';return;}
+            if(!comment){result.textContent='Escribe la retroalimentación antes de guardar.';return;}
+            save.disabled=true;result.textContent='Guardando revisión…';
+            try{
+              const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error('Sesión administrativa no disponible.');
+              const {data,error}=await supabase.from('assignment_submissions').update({
+                score:numericScore,status:'reviewed',feedback:comment,reviewed_by:user.id,reviewed_at:new Date().toISOString()
+              }).eq('id',row.id).eq('status','submitted').select('id,status,score').maybeSingle();
+              if(error)throw error;if(!data)throw new Error('La entrega ya no está pendiente o no se pudo actualizar.');
+              result.textContent='Calificación guardada. El estudiante podrá verla al volver a abrir la sesión.';
+              await loadAdminAcademicReviews();
+            }catch(error){result.textContent=error.message||'No se pudo guardar la revisión.';save.disabled=false;}
+          });
+          card.append(form);assignmentList.append(card);
+        }
+        for(const row of attempts){
+          const assessment=assessmentMap.get(row.assessment_id);
+          if(!assessment)continue;
+          const card=document.createElement('article');card.className='admin-review-card';
+          card.append(adminText('strong',assessment.title));
+          card.append(adminText('div','Sesión: '+(lessonMap.get(assessment.lesson_id)||'—')+' · Estudiante: '+(profileMap.get(row.user_id)||row.user_id.slice(0,8)),'admin-review-meta'));
+          card.append(adminText('div','Enviada: '+paymentDate(row.submitted_at),'admin-review-meta'));
+          const responseBlock=adminText('pre',JSON.stringify(row.responses,null,2));
+          card.append(adminText('strong','Respuestas del estudiante'),responseBlock);
+          const form=document.createElement('form');form.className='admin-review-form';
+          const scoreLabel=adminText('label','Calificación (máximo '+Number(assessment.max_score).toFixed(2)+' puntos)');
+          const score=document.createElement('input');score.type='number';score.min='0';score.max=String(assessment.max_score);score.step='0.01';score.required=true;scoreLabel.append(score);
+          const feedbackLabel=adminText('label','Retroalimentación para el estudiante');
+          const feedback=document.createElement('textarea');feedback.maxLength=5000;feedback.required=true;feedback.placeholder='Explica qué respuestas están correctas y qué mejorar.';feedbackLabel.append(feedback);
+          const save=adminText('button','Guardar evaluación');save.type='submit';
+          const result=adminText('p','','admin-payment-note');
+          form.append(scoreLabel,feedbackLabel,save,result);
+          form.addEventListener('submit',async event=>{
+            event.preventDefault();
+            const numericScore=Number(score.value),comment=feedback.value.trim();
+            if(!Number.isFinite(numericScore)||numericScore<0||numericScore>Number(assessment.max_score)){result.textContent='La nota debe estar dentro del rango permitido.';return;}
+            if(!comment){result.textContent='Escribe la retroalimentación antes de guardar.';return;}
+            save.disabled=true;result.textContent='Guardando revisión…';
+            try{
+              const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error('Sesión administrativa no disponible.');
+              const {data,error}=await supabase.from('assessment_attempts').update({
+                score:numericScore,status:'reviewed',feedback:comment,reviewed_by:user.id,reviewed_at:new Date().toISOString()
+              }).eq('id',row.id).eq('status','submitted').select('id,status,score').maybeSingle();
+              if(error)throw error;if(!data)throw new Error('El intento ya no está pendiente o no se pudo actualizar.');
+              result.textContent='Evaluación revisada. El estudiante podrá ver el resultado al volver a abrir el aula.';
+              await loadAdminAcademicReviews();
+            }catch(error){result.textContent=error.message||'No se pudo guardar la evaluación.';save.disabled=false;}
+          });
+          card.append(form);assessmentList.append(card);
+        }
+      }catch(error){
+        assignmentStatus.textContent='No se pudieron cargar las entregas.';
+        assessmentStatus.textContent='No se pudieron cargar las evaluaciones.';
+        assignmentList.replaceChildren(adminText('div',error.message||'Error al consultar revisiones.','dash-empty'));
+        assessmentList.replaceChildren(adminText('div',error.message||'Error al consultar revisiones.','dash-empty'));
+      }
+    }
+    document.getElementById('admin-academic-reviews-refresh').addEventListener('click',loadAdminAcademicReviews);
+    document.getElementById('admin-payments-refresh').addEventListener('click',()=>Promise.all([loadAdminPayments(),loadAdminEnrollments(),loadAdminAcademicReviews()]));
     function resetCourseForm() {
       adminCourseForm.reset(); document.getElementById('course-id').value='';
       document.getElementById('course-price').value='0'; document.getElementById('course-duration').value='90';
