@@ -164,6 +164,75 @@
     .bio-editor-actions button:disabled{opacity:.55;cursor:not-allowed}
     .bio-editor-warning{padding:11px 13px;border:1px solid #ead7a7;border-radius:9px;background:#fff8e8;color:#73551b;font-size:.86rem;line-height:1.55}
     @media(max-width:760px){.bio-editor-columns{grid-template-columns:1fr}.bio-markdown-editor textarea,.bio-markdown-preview{min-height:250px}}
+  
+    .learning-area{display:grid;gap:18px;background:#f8fbf8;border:1px solid #dce9df;border-radius:14px;padding:20px;margin:20px 0}
+    .learning-area[hidden]{display:none}
+    .learning-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .learning-head h2{margin:0}
+    .learning-back,.lesson-select{border:1px solid #d8e1d8;background:#fff;color:#2d6a4f;border-radius:9px;padding:9px 12px;font:600 .88rem 'DM Sans';cursor:pointer}
+    .learning-modules{display:grid;gap:14px}
+    .learning-module{background:#fff;border:1px solid #e4ebe4;border-radius:12px;padding:16px}
+    .learning-module h3{font:700 1rem Syne,sans-serif;color:#214b37;margin:0 0 6px}
+    .learning-module p{color:#718078;font-size:.9rem;line-height:1.5;margin:0 0 12px}
+    .learning-lessons{display:grid;gap:8px}
+    .learning-lesson{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #edf1ed;padding:10px 0 0}
+    .learning-lesson strong{display:block;color:#294d39;font-size:.9rem}
+    .learning-lesson small{display:block;color:#78847c;margin-top:4px}
+    .learning-player{background:#fff;border:1px solid #e4ebe4;border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+    .learning-player h3{font:700 1.1rem Syne,sans-serif;color:#214b37;margin:0}
+    .video-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#10251a}
+    .learning-material{color:#2d6a4f;font-weight:600}
+    .learning-note{color:#718078;font-size:.88rem;line-height:1.5}
+    .lesson-reading{background:#fbfdfb;border:1px solid #dce9df;border-radius:12px;padding:clamp(16px,3vw,26px);color:#304b3b;line-height:1.75;overflow-wrap:anywhere}
+    .lesson-reading h1,.lesson-reading h2,.lesson-reading h3,.lesson-reading h4{font-family:Syne,sans-serif;color:#214b37;line-height:1.3;margin:1.2em 0 .5em}
+    .lesson-reading h1{font-size:1.45rem;margin-top:0}.lesson-reading h2{font-size:1.2rem}.lesson-reading h3{font-size:1.04rem}
+    .lesson-reading p{margin:.65em 0}.lesson-reading ul,.lesson-reading ol{padding-left:1.5rem;margin:.55em 0}.lesson-reading li{margin:.3em 0}
+    .lesson-reading strong{color:#214b37}.lesson-reading table{width:100%;border-collapse:collapse;display:block;overflow-x:auto;margin:1rem 0;font-size:.88rem}
+    .lesson-reading th,.lesson-reading td{border:1px solid #dce7dc;padding:9px 11px;text-align:left;vertical-align:top;min-width:115px}
+    .lesson-reading th{background:#edf5ee;color:#214b37}.lesson-reading tr:nth-child(even) td{background:#f7faf7}
+    .lesson-reading hr{border:0;border-top:1px solid #dce7dc;margin:1.2rem 0}
+    .lesson-activities{display:grid;gap:14px;margin-top:12px}
+    .activity-card{border:1px solid #dce9df;border-radius:12px;padding:16px;background:#fbfdfb;display:grid;gap:10px}
+    .activity-card h4{font:700 1rem Syne,sans-serif;color:#214b37;margin:0}
+    .activity-card p,.activity-card li{color:#52675b;font-size:.9rem;line-height:1.55}
+    .activity-card ul{margin:0;padding-left:20px}
+    .activity-card textarea,.activity-card input[type=file]{width:100%;border:1px solid #d8e1d8;border-radius:9px;padding:10px;font:inherit;background:#fff}
+    .activity-card textarea{min-height:84px;resize:vertical}
+    .activity-card button{justify-self:start;border:0;border-radius:9px;background:#2d6a4f;color:#fff;padding:10px 14px;font:600 .88rem 'DM Sans';cursor:pointer}
+    .activity-card button:disabled{opacity:.6;cursor:wait}
+    .activity-feedback{font-size:.84rem;color:#2d6a4f;line-height:1.5}
+    .student-review-result{display:grid;gap:8px;margin-top:14px;padding:15px;border:1px solid #d5e6d8;border-radius:11px;background:#f5faf5}
+    .student-review-result>strong{color:#214b37;font-size:.92rem}
+    .student-review-result p{margin:0;line-height:1.6;overflow-wrap:anywhere}
+    .student-review-result small{color:#718078;font-size:.78rem}
+    .student-review-score{font-size:1.08rem;font-weight:700;color:#24633e}
+    .student-review-pending{color:#795a1e;background:#fff8e8;border:1px solid #ead7a7;padding:9px 11px;border-radius:8px}
+    .student-review-feedback{background:#fff;border-left:3px solid #78b58a;border-radius:5px;padding:11px 13px;color:#40584a;white-space:pre-wrap}
+    .activity-warning{font-size:.84rem;color:#73551b;background:#fff8e8;border:1px solid #ead7a7;border-radius:9px;padding:10px;line-height:1.5}
+    .question-field{display:grid;gap:6px;border-top:1px solid #e7eee8;padding-top:10px}
+    .question-field label{font-weight:600;font-size:.9rem;color:#294d39;margin:0}
+    .assessment-options{display:grid;gap:8px}
+    .assessment-options label{display:flex;align-items:flex-start;gap:8px;font-weight:400}
+    .assessment-options input{width:auto;margin-top:4px}
+    .lesson-completion{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+    .lesson-completion button{border:0;border-radius:9px;background:#2d6a4f;color:#fff;padding:11px 15px;font:600 .9rem 'DM Sans';cursor:pointer}
+    .lesson-completion button.completed{background:#edf8f0;color:#245d3a;border:1px solid #cfe2d4}
+    .lesson-completion small{color:#2d6a4f;font-weight:600}
+    .course-progress{background:#fff;border:1px solid #dce9df;border-radius:12px;padding:16px;display:grid;gap:9px}
+    .course-progress-head{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#294d39;font-weight:700;font-size:.9rem}
+    .course-progress-track{height:10px;background:#e8efe9;border-radius:99px;overflow:hidden}
+    .course-progress-fill{height:100%;width:0;background:#40916c;border-radius:99px;transition:width .2s ease}
+    .course-progress small{color:#718078;font-size:.82rem}
+    .student-certificates{background:#fff;border:1px solid #dce9df;border-radius:12px;padding:16px;display:grid;gap:10px}
+    .student-certificates h3{margin:0;color:#214b37;font:700 1rem Syne,sans-serif}
+    .student-certificate-item{border:1px solid #e4ebe4;border-radius:10px;padding:12px;display:grid;gap:5px}
+    .student-certificate-item strong{color:#214b37}
+    .student-certificate-item small{color:#718078;overflow-wrap:anywhere}
+    .student-support-materials{background:#fff;border:1px solid #dce9df;border-radius:12px;padding:16px;display:grid;gap:10px}
+    .student-support-materials[hidden]{display:none}
+    .student-support-materials h3{margin:0;color:#214b37;font:700 1rem Syne,sans-serif}
+    @media(max-width:600px){.learning-lesson{align-items:flex-start;flex-direction:column}.learning-area{padding:14px}}
+
   </style>
 </head>
 <body>
@@ -307,6 +376,27 @@
       <div class="message" id="admin-message" role="status" aria-live="polite"></div>
     </section>
     </section>
+    <section class="learning-area" id="course-learning" hidden aria-label="Aula del estudiante">
+      <div class="learning-head">
+        <div><div class="eyebrow">Aula virtual</div><h2 id="learning-title">Curso</h2></div>
+        <button type="button" class="learning-back" id="learning-back">← Volver a mis cursos</button>
+      </div>
+      <div class="course-progress" id="student-course-progress">
+        <div class="course-progress-head"><span>Progreso del curso</span><span id="student-progress-percent">0%</span></div>
+        <div class="course-progress-track" role="progressbar" id="student-progress-bar" aria-label="Progreso del curso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="course-progress-fill" id="student-progress-fill"></div></div>
+        <small id="student-progress-detail">0 de 0 sesiones completadas</small>
+      </div>
+      <section class="student-certificates" id="student-certificates" aria-label="Mis certificados">
+        <h3>Mis certificados</h3><div id="student-certificate-list" class="dash-list"><p class="learning-note">Consultando certificados…</p></div>
+      </section>
+      <div class="learning-modules" id="learning-modules"><div class="dash-empty">Cargando módulos…</div></div>
+      <div class="learning-player" id="learning-player"><h3>Selecciona una sesión</h3><p class="learning-note">Aquí aparecerán el video, la lectura y las actividades de la sesión.</p></div>
+      <section class="student-support-materials" id="student-support-materials" hidden aria-label="Materiales complementarios del curso">
+        <h3>Material complementario</h3><p class="learning-note">Documentos privados disponibles para estudiantes con matrícula activa.</p>
+        <div id="student-support-list" class="dash-list"></div>
+      </section>
+    </section>
+
   </main>
   <section class="public-catalog" id="public-catalog" aria-labelledby="catalog-title">
     <div class="catalog-heading">
@@ -549,7 +639,7 @@
 
       const [profileResult, enrollmentResult, courseResult] = await Promise.all([
         supabase.from('student_profiles').select('full_name,country').eq('user_id', user.id).maybeSingle(),
-        supabase.from('enrollments').select('id,status,starts_at,expires_at,courses(title,short_description)').eq('user_id', user.id).order('created_at', { ascending: false }),
+        supabase.from('enrollments').select('id,status,starts_at,expires_at,courses(id,title,short_description)').eq('user_id', user.id).order('created_at', { ascending: false }),
         supabase.from('courses').select('id,title,short_description,price,currency,access_duration_days').eq('status', 'published').order('created_at', { ascending: false })
       ]);
 
@@ -575,6 +665,14 @@
           const expiry = enrollment.expires_at ? ' · Acceso hasta: ' + new Date(enrollment.expires_at).toLocaleDateString('es-EC') : '';
           const statusLabels = { active: 'Matrícula activa', pending: 'Pendiente', expired: 'Acceso vencido', revoked: 'Matrícula revocada' };
           addCourseItem(myCourses, course?.title || 'Curso', (course?.short_description || 'Matrícula registrada') + expiry, statusLabels[enrollment.status] || enrollment.status);
+          const now=Date.now();
+          const hasStarted=!enrollment.starts_at||new Date(enrollment.starts_at).getTime()<=now;
+          const notExpired=!enrollment.expires_at||new Date(enrollment.expires_at).getTime()>now;
+          if(enrollment.status==='active'&&hasStarted&&notExpired&&course?.id){
+            const accessButton=studentPaymentText('button','Abrir aula');accessButton.type='button';accessButton.className='student-payment-start';
+            accessButton.addEventListener('click',()=>openStudentCourse(course.id,course.title).catch(error=>showMessage(error.message||'No se pudo abrir el aula.','error')));
+            myCourses.lastElementChild.append(accessButton);
+          }
         });
       }
 
@@ -615,6 +713,416 @@
         adminDashboard.hidden = true;
       }
     }
+
+
+
+    // Aula real del estudiante. El control de acceso definitivo permanece en RLS/Storage.
+    const courseLearning=document.getElementById('course-learning');
+    const learningModules=document.getElementById('learning-modules');
+    const learningPlayer=document.getElementById('learning-player');
+    const learningTitle=document.getElementById('learning-title');
+    const studentClassroom={courseId:null,userId:null,modules:[],lessons:[],progress:{},activeLesson:null,readingSequence:0};
+    const BIOEMPRENDIMIENTO_COURSE_ID='4292913b-fb96-4fdb-bfb9-bd2836e308ac';
+    const BIOEMPRENDIMIENTO_FILES={
+      'c56f59c2-dc51-46ad-9d23-ddad08e7674f':'sesion-1-fundamentos-micropropagacion-bioseguridad.md',
+      '56d5fd4d-2190-4373-9d5d-2322d8c2e02b':'sesion-2-procesos-clave-cultivo-in-vitro.md',
+      '6d067cd6-cc3c-4775-8533-04a4265b73d2':'sesion-3-del-laboratorio-al-mercado.md',
+      'c078f863-1ee6-4a83-ba57-547645fa16f3':'sesion-4-modelo-negocio-biotecnologico.md',
+      '29ca02df-2ccb-46f9-93ad-a421d76ea151':'sesion-5-comunicar-ciencia-sin-perder-rigor.md',
+      'fd454b6d-d45b-485a-8c29-e8b97a4763ac':'sesion-6-divulgacion-cientifica-motor-negocio.md'
+    };
+    function classroomText(tag,value,className){
+      const node=document.createElement(tag);
+      if(className)node.className=className;
+      node.textContent=String(value??'');
+      return node;
+    }
+    function classroomEscape(value){
+      return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+    function classroomInline(value){
+      return classroomEscape(value)
+        .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g,'$1<em>$2</em>')
+        .replace(/\x60([^\x60]+)\x60/g,'<code>$1</code>');
+    }
+    function classroomMarkdown(markdown){
+      const lines=String(markdown||'').replace(/\r/g,'').split('\n');
+      const out=[];let paragraph=[];let listType=null,listItems=[];
+      const flushParagraph=()=>{if(paragraph.length){out.push('<p>'+paragraph.map(classroomInline).join('<br>')+'</p>');paragraph=[];}};
+      const flushList=()=>{if(listType){out.push('<'+listType+'>'+listItems.join('')+'</'+listType+'>');listType=null;listItems=[];}};
+      const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+      for(let i=0;i<lines.length;i++){
+        const raw=lines[i],line=raw.trim();
+        if(!line){flushParagraph();flushList();continue;}
+        const heading=line.match(/^(#{1,4})\s+(.+)$/);
+        if(heading){flushParagraph();flushList();const level=heading[1].length;out.push('<h'+level+'>'+classroomInline(heading[2])+'</h'+level+'>');continue;}
+        if(/^(-{3,}|\*{3,}|_{3,})$/.test(line)){flushParagraph();flushList();out.push('<hr>');continue;}
+        if(line.includes('|')&&i+1<lines.length&&/^\|?\s*:?-{3,}/.test(lines[i+1].trim())){
+          flushParagraph();flushList();const headers=cells(line);i++;
+          const align=cells(lines[i]).map(x=>x.startsWith(':')&&x.endsWith(':')?'center':x.endsWith(':')?'right':'left');
+          const head=headers.map((x,j)=>'<th style="text-align:'+align[j]+'">'+classroomInline(x)+'</th>').join('');
+          out.push('<div style="overflow-x:auto"><table><thead><tr>'+head+'</tr></thead><tbody>');
+          i++;
+          while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')){
+            const row=cells(lines[i]);out.push('<tr>'+headers.map((_,j)=>'<td style="text-align:'+align[j]+'">'+classroomInline(row[j]||'')+'</td>').join('')+'</tr>');i++;
+          }
+          out.push('</tbody></table></div>');i--;continue;
+        }
+        const bullet=line.match(/^[-+*]\s+(.+)$/),ordered=line.match(/^\d+[.)]\s+(.+)$/);
+        if(bullet||ordered){
+          flushParagraph();const type=ordered?'ol':'ul';
+          if(listType&&listType!==type)flushList();
+          listType=type;listItems.push('<li>'+classroomInline((bullet||ordered)[1])+'</li>');continue;
+        }
+        flushList();paragraph.push(line);
+      }
+      flushParagraph();flushList();return out.join('');
+    }
+    function updateStudentCourseProgress(){
+      const total=studentClassroom.lessons.length;
+      const completed=studentClassroom.lessons.filter(lesson=>Boolean(studentClassroom.progress[lesson.id])).length;
+      const percent=total?Math.round(completed/total*100):0;
+      document.getElementById('student-progress-percent').textContent=percent+'%';
+      document.getElementById('student-progress-bar').setAttribute('aria-valuenow',String(percent));
+      document.getElementById('student-progress-fill').style.width=percent+'%';
+      document.getElementById('student-progress-detail').textContent=completed+' de '+total+' sesiones completadas';
+    }
+    async function loadStudentCertificates(){
+      const list=document.getElementById('student-certificate-list');
+      list.replaceChildren();
+      const {data,error}=await supabase.from('academy_certificates')
+        .select('certificate_code,student_name,course_title,issued_at,status')
+        .eq('user_id',studentClassroom.userId).eq('course_id',studentClassroom.courseId)
+        .order('issued_at',{ascending:false});
+      if(error)throw error;
+      if(!data?.length){list.append(classroomText('p','Aún no hay certificados emitidos para este curso. Cuando completes los requisitos y el equipo académico emita el certificado, aparecerá aquí.','learning-note'));return;}
+      data.forEach(certificate=>{
+        const item=classroomText('article','','student-certificate-item');
+        item.append(classroomText('strong',certificate.course_title||'Certificado académico'));
+        item.append(classroomText('small','Código: '+certificate.certificate_code));
+        item.append(classroomText('small','Emitido: '+new Date(certificate.issued_at).toLocaleDateString('es-EC')+' · Estado: '+certificate.status));
+        list.append(item);
+      });
+    }
+    async function loadStudentSupportMaterials(){
+      const section=document.getElementById('student-support-materials');
+      const list=document.getElementById('student-support-list');
+      list.replaceChildren();
+      if(studentClassroom.courseId!==BIOEMPRENDIMIENTO_COURSE_ID){section.hidden=true;return;}
+      section.hidden=false;
+      const files=[
+        ['Micropropagacion.pdf','Micropropagacion.pdf'],
+        ['Bioemprendimiento · Presentación 1','bioemprendimiento-presentacion1.pdf.pdf'],
+        ['Divulgación · Sesión 1','divulgacion sesion1.pdf'],
+        ['Divulgación · Sesión 2','divulgacion sesion2.pdf']
+      ];
+      files.forEach(([label,filename])=>{
+        const row=classroomText('div','','learning-lesson');
+        const name=classroomText('strong',label);
+        const button=classroomText('button','Abrir PDF','lesson-select');
+        button.type='button';
+        button.addEventListener('click',async()=>{
+          button.disabled=true;button.textContent='Generando enlace…';
+          let popup=null;
+          try{
+            popup=window.open('about:blank','_blank');
+            if(!popup)throw new Error('El navegador bloqueó la ventana emergente. Permite ventanas emergentes para abrir el PDF.');
+            popup.opener=null;
+            const path=studentClassroom.courseId+'/'+filename;
+            const {data,error}=await supabase.storage.from('academy-course-materials').createSignedUrl(path,300);
+            if(error||!data?.signedUrl)throw error||new Error('No se pudo generar el enlace temporal.');
+            popup.location.replace(data.signedUrl);
+            button.textContent='Abrir PDF';
+          }catch(error){
+            if(popup&&!popup.closed)popup.close();
+            button.textContent='Reintentar';showMessage(error.message||'No se pudo abrir el PDF.','error');
+          }finally{button.disabled=false;}
+        });
+        row.append(name,button);list.append(row);
+      });
+    }
+    async function loadStudentLessonReading(lesson){
+      const sequence=++studentClassroom.readingSequence;
+      const filename=BIOEMPRENDIMIENTO_FILES[lesson.id];
+      if(studentClassroom.courseId!==BIOEMPRENDIMIENTO_COURSE_ID||!filename)return;
+      const section=classroomText('section','','lesson-reading');
+      section.append(classroomText('p','Cargando lectura de la sesión…','lesson-reading-status'));
+      learningPlayer.append(section);
+      try{
+        const path=studentClassroom.courseId+'/'+filename;
+        const {data,error}=await supabase.storage.from('academy-course-materials').createSignedUrl(path,300);
+        if(error||!data?.signedUrl)throw error||new Error('Storage no generó un enlace temporal.');
+        const response=await fetch(data.signedUrl,{cache:'no-store'});
+        if(!response.ok)throw new Error('No se pudo descargar la lectura (HTTP '+response.status+').');
+        const markdown=await response.text();
+        if(sequence!==studentClassroom.readingSequence||studentClassroom.activeLesson?.id!==lesson.id)return;
+        section.innerHTML=classroomMarkdown(markdown);
+        section.setAttribute('aria-label','Lectura académica de '+lesson.title);
+      }catch(error){
+        if(sequence!==studentClassroom.readingSequence||studentClassroom.activeLesson?.id!==lesson.id)return;
+        section.replaceChildren(classroomText('p','No se pudo cargar la lectura privada. Puedes continuar con el video y las actividades; verifica tu acceso o inténtalo nuevamente.','learning-note'));
+      }
+    }
+    async function saveStudentLessonProgress(lesson){
+      const payload={user_id:studentClassroom.userId,lesson_id:lesson.id,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+      const {error}=await supabase.from('lesson_progress').upsert(payload,{onConflict:'user_id,lesson_id'});
+      if(error)throw error;
+      studentClassroom.progress[lesson.id]=true;
+      updateStudentCourseProgress();
+      const row=Array.from(learningModules.querySelectorAll('.learning-lesson')).find(item=>item.dataset.lessonId===lesson.id);
+      const label=row?.querySelector('small');
+      if(label)label.textContent=(lesson.duration_minutes?lesson.duration_minutes+' min · ':'')+'Completada';
+    }
+    function renderStudentLesson(lesson){
+      studentClassroom.activeLesson=lesson;
+      learningPlayer.replaceChildren();
+      learningPlayer.append(classroomText('h3',lesson.title||'Sesión'));
+      if(lesson.description)learningPlayer.append(classroomText('p',lesson.description,'learning-note'));
+      if(lesson.youtube_video_id){
+        const frame=document.createElement('iframe');
+        frame.className='video-frame';
+        frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(lesson.youtube_video_id)+'?rel=0';
+        frame.title='Video de la sesión: '+(lesson.title||'VitroCorp Academy');
+        frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';
+        frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        frame.allowFullscreen=true;learningPlayer.append(frame);
+      }else learningPlayer.append(classroomText('p','Esta sesión todavía no tiene un video disponible.','learning-note'));
+      if(lesson.presentation_url){
+        try{const url=new URL(lesson.presentation_url);if(url.protocol==='https:'){const link=classroomText('a','Abrir material adicional','learning-material');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';learningPlayer.append(link);}}catch(_){}
+      }
+      const completion=classroomText('div','','lesson-completion');
+      const done=Boolean(studentClassroom.progress[lesson.id]);
+      const button=classroomText('button',done?'Sesión completada':'Marcar sesión como completada');
+      button.type='button';button.disabled=done;button.classList.toggle('completed',done);
+      const status=classroomText('small',done?'✓ Tu avance está guardado':'Marca la sesión cuando termines el contenido.');
+      button.addEventListener('click',async()=>{
+        button.disabled=true;button.textContent='Guardando…';
+        try{await saveStudentLessonProgress(lesson);button.textContent='Sesión completada';button.classList.add('completed');status.textContent='✓ Tu avance está guardado';}
+        catch(error){button.disabled=false;button.textContent='Marcar sesión como completada';showMessage(error.message||'No se pudo guardar el progreso.','error');}
+      });
+      completion.append(button,status);learningPlayer.append(completion);
+      if(studentClassroom.courseId===BIOEMPRENDIMIENTO_COURSE_ID)loadStudentLessonReading(lesson);
+      loadStudentLessonActivities(lesson);
+      const ordered=studentClassroom.lessons;
+      const current=ordered.findIndex(item=>item.id===lesson.id);
+      if(current>=0&&ordered.length>1){
+        const nav=classroomText('nav','','learning-head');
+        const previous=classroomText('button','← Sesión anterior','lesson-select');previous.type='button';previous.disabled=current===0;
+        previous.addEventListener('click',()=>renderStudentLesson(ordered[current-1]));
+        const position=classroomText('small','Sesión '+(current+1)+' de '+ordered.length);
+        const next=classroomText('button','Siguiente sesión →','lesson-select');next.type='button';next.disabled=current===ordered.length-1;
+        next.addEventListener('click',()=>renderStudentLesson(ordered[current+1]));
+        nav.append(previous,position,next);learningPlayer.append(nav);
+      }
+    }
+    function createStudentAnswerControl(question){
+      if(question.question_type==='multiple_choice'){
+        const group=classroomText('div','','assessment-options');
+        const options=Array.isArray(question.options)?question.options:[];
+        options.forEach(option=>{
+          const value=typeof option==='string'?option:String(option?.value??option?.label??'');
+          const labelText=typeof option==='string'?option:String(option?.label??option?.value??'');
+          const label=document.createElement('label');
+          const radio=document.createElement('input');radio.type='radio';radio.name='assessment-'+question.id;radio.value=value;radio.required=true;
+          label.append(radio,document.createTextNode(' '+labelText));group.append(label);
+        });
+        return {element:group,getValue:()=>group.querySelector('input:checked')?.value||''};
+      }
+      const input=document.createElement('textarea');input.maxLength=3000;input.placeholder='Escribe tu respuesta aquí…';input.required=true;
+      return {element:input,getValue:()=>input.value.trim()};
+    }
+    async function loadStudentLessonActivities(lesson){
+      const area=classroomText('div','','lesson-activities');
+      area.append(classroomText('h3','Actividades de aprendizaje'));
+      learningPlayer.append(area);
+      try{
+        const [assignmentResult,assessmentResult]=await Promise.all([
+          supabase.from('lesson_assignments').select('id,title,instructions,accepted_file_types,max_file_size_mb,max_score,rubric,is_published').eq('lesson_id',lesson.id).maybeSingle(),
+          supabase.from('lesson_assessments').select('id,title,instructions,max_score,is_published').eq('lesson_id',lesson.id).maybeSingle()
+        ]);
+        if(assignmentResult.error)throw assignmentResult.error;
+        if(assessmentResult.error)throw assessmentResult.error;
+        const assignment=assignmentResult.data,assessment=assessmentResult.data;
+        if(!assignment&&!assessment){area.append(classroomText('p','Esta sesión aún no tiene tareas o evaluaciones publicadas.','learning-note'));return;}
+        if(assignment){
+          const card=classroomText('section','','activity-card');
+          card.append(classroomText('h4',assignment.title),classroomText('p',assignment.instructions));
+          card.append(classroomText('strong','Rúbrica · '+Number(assignment.max_score).toFixed(0)+' puntos'));
+          const rubric=classroomText('ul','');
+          (assignment.rubric||[]).forEach(item=>rubric.append(classroomText('li',(item.criterion||'Criterio')+' — '+item.points+' puntos')));
+          card.append(rubric);
+          const existing=await supabase.from('assignment_submissions')
+            .select('id,status,score,feedback,submitted_at,reviewed_at,file_path,comment')
+            .eq('assignment_id',assignment.id).eq('user_id',studentClassroom.userId).maybeSingle();
+          if(existing.error)throw existing.error;
+          if(existing.data){
+            const reviewed=existing.data.status==='reviewed';
+            const result=classroomText('div','','student-review-result');
+            result.append(classroomText('strong',reviewed?'Resultado de tu tarea':'Entrega registrada'));
+            result.append(classroomText('p',reviewed?'Calificación: '+(existing.data.score??'—')+'/'+Number(assignment.max_score).toFixed(0)+' puntos':'Tu entrega está pendiente de revisión docente.',reviewed?'student-review-score':'student-review-pending'));
+            result.append(classroomText('small','Enviada: '+new Date(existing.data.submitted_at).toLocaleString('es-EC')));
+            if(existing.data.comment)result.append(classroomText('p','Tu comentario: '+existing.data.comment));
+            if(reviewed&&existing.data.reviewed_at)result.append(classroomText('small','Revisada: '+new Date(existing.data.reviewed_at).toLocaleString('es-EC')));
+            result.append(classroomText('strong','Retroalimentación del docente'));
+            result.append(classroomText('p',existing.data.feedback||(reviewed?'No se añadieron comentarios adicionales.':'Aquí aparecerá el comentario al revisar tu entrega.'),'student-review-feedback'));
+            if(existing.data.file_path){
+              const signed=await supabase.storage.from('academy-assignment-submissions').createSignedUrl(existing.data.file_path,300);
+              if(!signed.error&&signed.data?.signedUrl){const link=classroomText('a','Abrir mi archivo enviado','learning-material');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';result.append(link);}
+            }
+            card.append(result);
+          }else{
+            const form=document.createElement('form');form.className='activity-card';
+            const file=document.createElement('input');file.type='file';file.required=true;
+            file.accept=(assignment.accepted_file_types||[]).join(',');
+            const comment=document.createElement('textarea');comment.placeholder='Comentario para el docente (opcional)';comment.maxLength=1000;
+            const send=classroomText('button','Enviar tarea');send.type='submit';
+            const feedback=classroomText('p','','activity-feedback');
+            form.append(classroomText('label','Adjunta tu trabajo'),file,classroomText('label','Comentario (opcional)'),comment,send,feedback);
+            form.addEventListener('submit',async event=>{
+              event.preventDefault();const selected=file.files?.[0];
+              if(!selected){feedback.textContent='Selecciona un archivo.';return;}
+              const maxBytes=Number(assignment.max_file_size_mb||10)*1024*1024;
+              if(selected.size>maxBytes){feedback.textContent='El archivo supera el límite de '+assignment.max_file_size_mb+' MB.';return;}
+              if(!(assignment.accepted_file_types||[]).includes(selected.type)){feedback.textContent='El formato de archivo no está permitido.';return;}
+              send.disabled=true;feedback.textContent='Subiendo archivo…';
+              try{
+                const safeName=selected.name.replace(/[^A-Za-z0-9._-]/g,'_').slice(-100)||'entrega';
+                const path=studentClassroom.userId+'/'+assignment.id+'/'+Date.now()+'-'+safeName;
+                const upload=await supabase.storage.from('academy-assignment-submissions').upload(path,selected,{upsert:false,contentType:selected.type});
+                if(upload.error)throw upload.error;
+                const saved=await supabase.from('assignment_submissions').insert({assignment_id:assignment.id,user_id:studentClassroom.userId,file_path:path,comment:comment.value.trim()||null});
+                if(saved.error)throw saved.error;
+                form.replaceChildren(classroomText('p','Tu tarea se recibió correctamente y quedó pendiente de revisión docente.','activity-feedback'));
+              }catch(error){feedback.textContent=error.message||'No se pudo enviar la tarea.';send.disabled=false;}
+            });
+            card.append(form);
+          }
+          area.append(card);
+        }
+        if(assessment){
+          const card=classroomText('section','','activity-card');
+          card.append(classroomText('h4',assessment.title),classroomText('p',assessment.instructions));
+          const questionsResult=await supabase.from('assessment_questions')
+            .select('id,prompt,question_type,options,points,sort_order').eq('assessment_id',assessment.id).order('sort_order',{ascending:true});
+          if(questionsResult.error)throw questionsResult.error;
+          const questions=questionsResult.data||[];
+          const existing=await supabase.from('assessment_attempts')
+            .select('id,status,score,feedback,submitted_at,reviewed_at')
+            .eq('assessment_id',assessment.id).eq('user_id',studentClassroom.userId).maybeSingle();
+          if(existing.error)throw existing.error;
+          if(existing.data){
+            const reviewed=existing.data.status==='reviewed';
+            const result=classroomText('div','','student-review-result');
+            result.append(classroomText('strong',reviewed?'Resultado de tu evaluación':'Evaluación recibida'));
+            result.append(classroomText('p',reviewed?'Calificación: '+(existing.data.score??'—')+'/'+Number(assessment.max_score||3)+' puntos':'Tus respuestas están pendientes de revisión docente.',reviewed?'student-review-score':'student-review-pending'));
+            result.append(classroomText('small','Enviada: '+new Date(existing.data.submitted_at).toLocaleString('es-EC')));
+            if(reviewed&&existing.data.reviewed_at)result.append(classroomText('small','Revisada: '+new Date(existing.data.reviewed_at).toLocaleString('es-EC')));
+            result.append(classroomText('strong','Comentario del docente'));
+            result.append(classroomText('p',existing.data.feedback||(reviewed?'No se añadieron comentarios adicionales.':'Aquí aparecerá la retroalimentación cuando se revise.'),'student-review-feedback'));
+            card.append(result);
+          }else{
+            if(!questions.length){card.append(classroomText('p','La evaluación todavía no tiene preguntas.','learning-note'));}
+            else{
+              const form=document.createElement('form');form.className='activity-card';const fields=[];
+              questions.forEach((question,index)=>{
+                const wrap=classroomText('div','','question-field');
+                wrap.append(classroomText('label',(index+1)+'. '+question.prompt));
+                const control=createStudentAnswerControl(question);wrap.append(control.element);form.append(wrap);
+                fields.push({id:question.id,getValue:control.getValue});
+              });
+              const send=classroomText('button','Enviar evaluación');send.type='submit';
+              const feedback=classroomText('p','','activity-feedback');form.append(send,feedback);
+              form.addEventListener('submit',async event=>{
+                event.preventDefault();send.disabled=true;feedback.textContent='Enviando respuestas…';
+                try{
+                  const responses=fields.map(field=>({question_id:field.id,answer:field.getValue()}));
+                  if(responses.some(item=>!item.answer))throw new Error('Completa todas las preguntas antes de enviar.');
+                  const saved=await supabase.from('assessment_attempts').insert({assessment_id:assessment.id,user_id:studentClassroom.userId,responses});
+                  if(saved.error)throw saved.error;
+                  form.replaceChildren(classroomText('p','Evaluación enviada. Quedó pendiente de revisión docente.','activity-feedback'));
+                }catch(error){feedback.textContent=error.message||'No se pudo enviar la evaluación.';send.disabled=false;}
+              });
+              card.append(form);
+            }
+          }
+          area.append(card);
+        }
+      }catch(error){area.append(classroomText('p','No se pudieron cargar las actividades de esta sesión. Inténtalo nuevamente.','activity-warning'));}
+    }
+    async function openStudentCourse(courseId,title){
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if(userError||!user){showMessage('Tu sesión no está disponible. Inicia sesión nuevamente.','error');return;}
+      const now=Date.now();
+      const {data:enrollments,error:enrollmentError}=await supabase.from('enrollments')
+        .select('id,status,starts_at,expires_at').eq('user_id',user.id).eq('course_id',courseId).eq('status','active')
+        .order('created_at',{ascending:false}).limit(5);
+      if(enrollmentError)throw enrollmentError;
+      const valid=(enrollments||[]).some(row=>(!row.starts_at||new Date(row.starts_at).getTime()<=now)&&(!row.expires_at||new Date(row.expires_at).getTime()>now));
+      if(!valid){showMessage('No tienes una matrícula activa y vigente para este curso.','error');return;}
+      const {data:course,error:courseError}=await supabase.from('courses').select('id,title,status').eq('id',courseId).maybeSingle();
+      if(courseError)throw courseError;
+      if(!course||course.status!=='published'){showMessage('El curso todavía no está publicado para estudiantes.','error');return;}
+      studentClassroom.courseId=courseId;studentClassroom.userId=user.id;studentClassroom.modules=[];studentClassroom.lessons=[];studentClassroom.progress={};studentClassroom.activeLesson=null;
+      dashboard.hidden=true;courseLearning.hidden=false;learningTitle.textContent=title||course.title||'Aula virtual';
+      learningModules.replaceChildren(classroomText('p','Cargando módulos y sesiones…','dash-empty'));
+      learningPlayer.replaceChildren(classroomText('p','Selecciona una sesión para comenzar.','learning-note'));
+      courseLearning.scrollIntoView({behavior:'smooth',block:'start'});
+      try{
+        const modulesResult=await supabase.from('course_modules')
+          .select('id,course_id,title,description,sort_order,is_published')
+          .eq('course_id',courseId).eq('is_published',true).order('sort_order',{ascending:true});
+        if(modulesResult.error)throw modulesResult.error;
+        studentClassroom.modules=modulesResult.data||[];
+        const moduleIds=studentClassroom.modules.map(item=>item.id);
+        if(!moduleIds.length){learningModules.replaceChildren(classroomText('p','Todavía no hay módulos publicados.','dash-empty'));return;}
+        const lessonsResult=await supabase.from('course_lessons')
+          .select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes,is_published')
+          .in('module_id',moduleIds).eq('is_published',true).order('sort_order',{ascending:true});
+        if(lessonsResult.error)throw lessonsResult.error;
+        const moduleOrder=new Map(studentClassroom.modules.map((item,index)=>[item.id,index]));
+        studentClassroom.lessons=(lessonsResult.data||[]).sort((a,b)=>(moduleOrder.get(a.module_id)||0)-(moduleOrder.get(b.module_id)||0)||(a.sort_order||0)-(b.sort_order||0));
+        if(studentClassroom.lessons.length){
+          const progressResult=await supabase.from('lesson_progress').select('lesson_id,completed_at')
+            .eq('user_id',user.id).in('lesson_id',studentClassroom.lessons.map(item=>item.id));
+          if(progressResult.error)throw progressResult.error;
+          studentClassroom.progress=Object.fromEntries((progressResult.data||[]).filter(row=>row.completed_at).map(row=>[row.lesson_id,true]));
+        }
+        updateStudentCourseProgress();
+        learningModules.replaceChildren();
+        studentClassroom.modules.forEach(module=>{
+          const card=classroomText('article','','learning-module');
+          card.append(classroomText('h3',module.title));
+          if(module.description)card.append(classroomText('p',module.description));
+          const list=classroomText('div','','learning-lessons');
+          const lessons=studentClassroom.lessons.filter(item=>item.module_id===module.id);
+          if(!lessons.length)list.append(classroomText('p','No hay sesiones publicadas en este módulo.','learning-note'));
+          lessons.forEach(lesson=>{
+            const row=classroomText('div','','learning-lesson');
+            row.dataset.lessonId=lesson.id;
+            const info=classroomText('div','');
+            info.append(classroomText('strong',lesson.title),classroomText('small',(lesson.duration_minutes?lesson.duration_minutes+' min · ':'')+(studentClassroom.progress[lesson.id]?'Completada':'Pendiente')));
+            const button=classroomText('button','Abrir sesión','lesson-select');button.type='button';
+            button.addEventListener('click',()=>renderStudentLesson(lesson));
+            row.append(info,button);list.append(row);
+          });
+          card.append(list);learningModules.append(card);
+        });
+        if(studentClassroom.lessons.length)renderStudentLesson(studentClassroom.lessons[0]);
+        else learningPlayer.replaceChildren(classroomText('p','No hay sesiones publicadas en los módulos visibles.','learning-note'));
+        await Promise.all([loadStudentCertificates(),loadStudentSupportMaterials()]);
+      }catch(error){
+        learningModules.replaceChildren(classroomText('p','No se pudo cargar el aula. '+(error.message||''),'activity-warning'));
+      }
+    }
+    document.getElementById('learning-back').addEventListener('click',async()=>{
+      studentClassroom.readingSequence++;
+      studentClassroom.activeLesson=null;
+      courseLearning.hidden=true;dashboard.hidden=false;
+      const {data:{user}}=await supabase.auth.getUser();
+      if(user)await renderDashboard(user);
+      document.getElementById('my-courses').scrollIntoView({behavior:'smooth',block:'start'});
+    });
 
 
     const adminCourseForm = document.getElementById('course-form');
