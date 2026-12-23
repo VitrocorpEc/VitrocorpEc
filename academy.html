@@ -72,6 +72,36 @@
     .admin-course strong{display:block;margin-bottom:4px;color:#214b37}
     .admin-course small{color:#718078}
     .admin-course button{border:1px solid #d8e1d8;background:#fff;color:#2d6a4f;border-radius:8px;padding:8px 11px;cursor:pointer}
+
+    .admin-classroom-preview{display:grid;gap:16px;border:1px solid #cfe2d4;border-radius:14px;padding:18px;background:#f7fbf7}
+    .admin-classroom-preview[hidden]{display:none}
+    .admin-classroom-preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .admin-classroom-preview-head h3{margin:0;color:#214b37;font:700 1.05rem Syne,sans-serif}
+    .admin-classroom-preview-head p{margin:5px 0 0;color:#718078;font-size:.86rem;line-height:1.5}
+    .admin-classroom-preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .admin-classroom-preview-layout{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px;align-items:start}
+    .admin-classroom-preview-nav,.admin-classroom-preview-player{min-width:0;background:#fff;border:1px solid #e1e9e1;border-radius:12px;padding:14px}
+    .admin-classroom-preview-nav{display:grid;gap:8px}
+    .admin-classroom-preview-nav button{width:100%;text-align:left;border:1px solid #e4ebe4;background:#fff;color:#214b37;border-radius:9px;padding:10px;font:600 .86rem 'DM Sans';cursor:pointer}
+    .admin-classroom-preview-nav button[aria-current="true"]{border-color:#40916c;background:#edf8f0}
+    .admin-classroom-preview-nav small{display:block;color:#718078;font-size:.75rem;font-weight:400;margin-top:4px}
+    .admin-classroom-preview-player h4{margin:0 0 10px;color:#214b37;font:700 1.08rem Syne,sans-serif}
+    .admin-classroom-preview-player p{color:#52685a;line-height:1.6}
+    .admin-classroom-preview-video{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#10271c;margin:8px 0 14px}
+    .admin-classroom-preview-reading{margin-top:18px;padding:18px;border:1px solid #e4ebe4;border-radius:10px;background:#fff;overflow-wrap:anywhere}
+    .admin-classroom-preview-reading img{max-width:100%;height:auto}
+    .admin-classroom-preview-reading table{max-width:100%;border-collapse:collapse}
+    .admin-classroom-preview-reading th,.admin-classroom-preview-reading td{border:1px solid #dfe8df;padding:7px;text-align:left}
+    .admin-classroom-preview-reading li{margin:5px 0}
+    .admin-classroom-preview-activity{border:1px solid #e4ebe4;border-radius:10px;padding:14px;margin-top:12px;background:#fff}
+    .admin-classroom-preview-activity h5{margin:0 0 8px;color:#214b37;font:700 .95rem Syne,sans-serif}
+    .admin-classroom-preview-activity small{color:#718078}
+    .admin-classroom-preview-activity textarea{display:block;width:100%;min-height:72px;margin-top:8px;border:1px solid #d8e1d8;border-radius:8px;padding:10px;font:inherit;background:#f7f9f7}
+    .admin-classroom-preview-note{background:#edf4ed;border-radius:9px;padding:11px;color:#385648;font-size:.84rem;line-height:1.5}
+    .admin-classroom-preview-materials{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .admin-classroom-preview-materials button{border:1px solid #d8e1d8;background:#eef4ee;color:#2d6a4f;border-radius:8px;padding:8px 10px;font:600 .82rem 'DM Sans';cursor:pointer}
+    @media(max-width:760px){.admin-classroom-preview-layout{grid-template-columns:1fr}.admin-classroom-preview-nav{max-height:260px;overflow:auto}}
+
     .admin-checks{display:flex;gap:18px;flex-wrap:wrap;color:#50685a;font-size:.9rem}
     .admin-checks label{display:flex;align-items:center;gap:7px;margin:0}
     @media(max-width:600px){.admin-form{grid-template-columns:1fr}.admin-form .full{grid-column:auto}.admin-course{align-items:flex-start;flex-direction:column}}
@@ -273,6 +303,32 @@
           <div class="full"><button class="admin-button" id="lesson-save" type="submit">Agregar lección</button></div>
         </form>
         <div><h3>Módulos y lecciones registrados</h3><div class="admin-course-list" id="admin-content-list"><div class="dash-empty">Cargando contenido…</div></div></div>
+
+        <section class="admin-classroom-preview full" id="admin-classroom-preview" hidden aria-labelledby="admin-classroom-preview-title">
+          <div class="admin-classroom-preview-head">
+            <div>
+              <h3 id="admin-classroom-preview-title">Vista previa del aula</h3>
+              <p id="admin-classroom-preview-status">Previsualización administrativa de solo lectura.</p>
+            </div>
+            <div class="admin-classroom-preview-actions">
+              <button class="admin-button secondary" id="admin-classroom-preview-mode" type="button">Simular vista de estudiante</button>
+              <button class="admin-button secondary" id="admin-classroom-preview-close" type="button">Cerrar vista previa</button>
+            </div>
+          </div>
+          <div class="admin-classroom-preview-note" id="admin-classroom-preview-notice">La vista previa no registra progreso, entregas, evaluaciones ni cambios en el curso.</div>
+          <div class="admin-classroom-preview-layout">
+            <nav class="admin-classroom-preview-nav" id="admin-classroom-preview-nav" aria-label="Módulos y sesiones del curso">
+              <p class="dash-empty">Selecciona «Vista previa del aula» en un curso.</p>
+            </nav>
+            <div class="admin-classroom-preview-player" id="admin-classroom-preview-player">
+              <p>Selecciona una sesión para revisar su contenido.</p>
+            </div>
+          </div>
+          <div>
+            <strong>Material complementario del curso</strong>
+            <div class="admin-classroom-preview-materials" id="admin-classroom-preview-materials"></div>
+          </div>
+        </section>
         <section class="bio-markdown-editor" id="bio-markdown-editor" aria-labelledby="bio-markdown-editor-title">
           <div><h3 id="bio-markdown-editor-title">Materiales Markdown · Bioemprendimiento</h3><p>Editor privado de las seis sesiones existentes. Carga el archivo vigente de producción, revisa la vista previa y guarda cambios sobre la ruta actual. Cada guardado crea primero una copia de respaldo.</p></div>
           <div><label for="bio-markdown-session">Sesión</label><select id="bio-markdown-session" disabled><option value="">Cargando sesiones…</option></select></div>
@@ -734,7 +790,12 @@
           document.getElementById('course-cover').value=course.cover_image_url||'';document.getElementById('course-renewal').checked=Boolean(course.allow_renewal);
           document.getElementById('course-repurchase').checked=Boolean(course.allow_repurchase);document.getElementById('course-save').textContent='Actualizar curso';
           courseCancel.hidden=false;adminCourseForm.scrollIntoView({behavior:'smooth',block:'start'});
-        });item.append(info,edit);adminCourseList.append(item);
+        });
+        const previewButton=document.createElement('button');
+        previewButton.type='button';
+        previewButton.textContent='Vista previa del aula';
+        previewButton.addEventListener('click',()=>openAdminClassroomPreview(course));
+        item.append(info,previewButton,edit);adminCourseList.append(item);
       });
     }
     const moduleForm = document.getElementById('module-form');
@@ -926,6 +987,273 @@
         bioMarkdownOriginalText=content;bioMarkdownPreview.innerHTML=bioMarkdownRender(content);bioMarkdownSetStatus('Material actualizado. Respaldo privado: '+backupPath);
       }catch(error){bioMarkdownSetStatus(error.message||'No se pudo guardar el material.');}
       finally{bioMarkdownSelect.disabled=bioMarkdownSelect.options.length<=1;bioMarkdownTextarea.disabled=!bioMarkdownCurrentLessonId;bioMarkdownButtons();}
+    });
+
+
+
+    // Vista previa administrativa del aula en Producción. Todas las operaciones son de lectura.
+    const adminClassroomPreview=document.getElementById('admin-classroom-preview');
+    const adminClassroomPreviewTitle=document.getElementById('admin-classroom-preview-title');
+    const adminClassroomPreviewStatus=document.getElementById('admin-classroom-preview-status');
+    const adminClassroomPreviewNotice=document.getElementById('admin-classroom-preview-notice');
+    const adminClassroomPreviewMode=document.getElementById('admin-classroom-preview-mode');
+    const adminClassroomPreviewClose=document.getElementById('admin-classroom-preview-close');
+    const adminClassroomPreviewNav=document.getElementById('admin-classroom-preview-nav');
+    const adminClassroomPreviewPlayer=document.getElementById('admin-classroom-preview-player');
+    const adminClassroomPreviewMaterials=document.getElementById('admin-classroom-preview-materials');
+    let adminClassroomPreviewCourse=null;
+    let adminClassroomPreviewModules=[];
+    let adminClassroomPreviewLessons=[];
+    let adminClassroomPreviewCurrentLesson=null;
+    let adminClassroomPreviewStudentMode=false;
+
+    function adminClassroomPreviewNode(tag,text,className){
+      const node=document.createElement(tag);
+      if(className)node.className=className;
+      node.textContent=String(text??'');
+      return node;
+    }
+    function renderAdminClassroomPreviewNavigation(){
+      adminClassroomPreviewNav.replaceChildren();
+      const coursePublished=adminClassroomPreviewCourse?.status==='published';
+      const visibleModules=adminClassroomPreviewStudentMode
+        ?adminClassroomPreviewModules.filter(module=>module.is_published===true)
+        :adminClassroomPreviewModules;
+      if(adminClassroomPreviewStudentMode&&!coursePublished){
+        adminClassroomPreviewNav.append(adminClassroomPreviewNode('p','El curso está en borrador. En una vista real de estudiante no aparecería en el catálogo.','admin-classroom-preview-note'));
+        adminClassroomPreviewPlayer.replaceChildren(adminClassroomPreviewNode('p','Publicar el curso es una acción independiente. Esta vista no cambia su estado.'));
+        adminClassroomPreviewCurrentLesson=null;
+        return;
+      }
+      if(!visibleModules.length){
+        adminClassroomPreviewNav.append(adminClassroomPreviewNode('p',adminClassroomPreviewStudentMode?'No hay módulos publicados para estudiantes.':'Este curso todavía no tiene módulos.','dash-empty'));
+        adminClassroomPreviewPlayer.replaceChildren(adminClassroomPreviewNode('p','No hay sesiones disponibles para mostrar.'));
+        adminClassroomPreviewCurrentLesson=null;
+        return;
+      }
+      visibleModules.forEach(module=>{
+        const heading=adminClassroomPreviewNode('strong',module.title);
+        const section=document.createElement('section');
+        section.append(heading);
+        const lessons=adminClassroomPreviewLessons.filter(lesson=>lesson.module_id===module.id&&(!adminClassroomPreviewStudentMode||lesson.is_published===true));
+        if(!lessons.length)section.append(adminClassroomPreviewNode('small',adminClassroomPreviewStudentMode?'Sin sesiones publicadas.':'Sin sesiones registradas.'));
+        lessons.forEach(lesson=>{
+          const button=document.createElement('button');
+          button.type='button';
+          button.setAttribute('aria-current',String(adminClassroomPreviewCurrentLesson?.id===lesson.id));
+          button.append(document.createTextNode(lesson.title));
+          const meta=document.createElement('small');
+          meta.textContent=(lesson.is_published?'Publicada':'Borrador')+(lesson.youtube_video_id?' · Video':' · Sin video');
+          button.append(meta);
+          button.addEventListener('click',()=>showAdminClassroomPreviewLesson(lesson));
+          section.append(button);
+        });
+        if(!adminClassroomPreviewStudentMode){
+          section.append(adminClassroomPreviewNode('small',module.is_published?'Módulo publicado':'Módulo en borrador'));
+        }
+        adminClassroomPreviewNav.append(section);
+      });
+      const available=visibleModules.flatMap(module=>adminClassroomPreviewLessons.filter(lesson=>lesson.module_id===module.id&&(!adminClassroomPreviewStudentMode||lesson.is_published===true)));
+      if(available.length){
+        const selected=available.find(lesson=>lesson.id===adminClassroomPreviewCurrentLesson?.id)||available[0];
+        showAdminClassroomPreviewLesson(selected);
+      }else{
+        adminClassroomPreviewCurrentLesson=null;
+        adminClassroomPreviewPlayer.replaceChildren(adminClassroomPreviewNode('p','No hay sesiones publicadas en los módulos visibles.'));
+      }
+    }
+    async function openAdminClassroomPreview(course){
+      const {data:isAdmin,error:adminError}=await supabase.rpc('is_current_user_admin');
+      if(adminError||isAdmin!==true){showAdminMessage('No tienes autorización para abrir la vista previa administrativa.','error');return;}
+      adminClassroomPreviewCourse=course;
+      adminClassroomPreviewStudentMode=false;
+      adminClassroomPreviewCurrentLesson=null;
+      adminClassroomPreview.hidden=false;
+      adminClassroomPreviewTitle.textContent='Vista previa del aula: '+(course.title||'Curso');
+      adminClassroomPreviewStatus.textContent='Cargando módulos, sesiones y materiales privados…';
+      adminClassroomPreviewMode.textContent='Simular vista de estudiante';
+      adminClassroomPreviewNav.replaceChildren(adminClassroomPreviewNode('p','Cargando módulos y sesiones…','dash-empty'));
+      adminClassroomPreviewPlayer.replaceChildren(adminClassroomPreviewNode('p','Selecciona una sesión para revisar su contenido.'));
+      adminClassroomPreviewMaterials.replaceChildren();
+      adminClassroomPreview.scrollIntoView({behavior:'smooth',block:'start'});
+      try{
+        const {data:modules,error:moduleError}=await supabase.from('course_modules')
+          .select('id,course_id,title,description,sort_order,is_published')
+          .eq('course_id',course.id).order('sort_order',{ascending:true});
+        if(moduleError)throw moduleError;
+        adminClassroomPreviewModules=modules||[];
+        const moduleIds=adminClassroomPreviewModules.map(module=>module.id);
+        if(!moduleIds.length){
+          adminClassroomPreviewLessons=[];
+        }else{
+          const {data:lessons,error:lessonError}=await supabase.from('course_lessons')
+            .select('id,module_id,title,description,youtube_video_id,presentation_url,sort_order,duration_minutes,is_published')
+            .in('module_id',moduleIds).order('sort_order',{ascending:true});
+          if(lessonError)throw lessonError;
+          adminClassroomPreviewLessons=lessons||[];
+        }
+        adminClassroomPreviewStatus.textContent='Vista administrativa de solo lectura · Curso: '+(course.status||'sin estado');
+        adminClassroomPreviewNotice.textContent='No se guardan cambios. La simulación de estudiante oculta cursos, módulos, sesiones, tareas y evaluaciones que no estén publicados; no comprueba matrículas ni concede acceso.';
+        renderAdminClassroomPreviewNavigation();
+        if(course.id==='4292913b-fb96-4fdb-bfb9-bd2836e308ac'){
+          const resources=[
+            ['Micropropagacion.pdf','4292913b-fb96-4fdb-bfb9-bd2836e308ac/Micropropagacion.pdf'],
+            ['Bioemprendimiento · Presentación 1','4292913b-fb96-4fdb-bfb9-bd2836e308ac/bioemprendimiento-presentacion1.pdf.pdf'],
+            ['Divulgación · Sesión 1','4292913b-fb96-4fdb-bfb9-bd2836e308ac/divulgacion sesion1.pdf'],
+            ['Divulgación · Sesión 2','4292913b-fb96-4fdb-bfb9-bd2836e308ac/divulgacion sesion2.pdf']
+          ];
+          resources.forEach(([label,path])=>{
+            const button=adminClassroomPreviewNode('button',label);
+            button.type='button';
+            button.addEventListener('click',async()=>{
+              const popup=window.open('about:blank','_blank');
+              if(!popup){showAdminMessage('Permite las ventanas emergentes para abrir el PDF.','error');return;}
+              popup.document.body.textContent='Cargando documento…';
+              try{
+                const {data,error}=await supabase.storage.from(BIO_MARKDOWN_BUCKET).createSignedUrl(path,900);
+                if(error||!data?.signedUrl)throw error||new Error('Storage no generó un enlace temporal.');
+                popup.location.replace(data.signedUrl);
+              }catch(error){popup.close();showAdminMessage('No se pudo abrir el PDF: '+(error.message||'error desconocido'),'error');}
+            });
+            adminClassroomPreviewMaterials.append(button);
+          });
+        }
+      }catch(error){
+        adminClassroomPreviewStatus.textContent='No se pudo cargar la vista previa: '+(error.message||'error desconocido');
+        adminClassroomPreviewNav.replaceChildren(adminClassroomPreviewNode('p','Error al cargar el contenido.','dash-empty'));
+      }
+    }
+    async function showAdminClassroomPreviewLesson(lesson){
+      adminClassroomPreviewCurrentLesson=lesson;
+      adminClassroomPreviewNav.querySelectorAll('button').forEach(button=>{
+        button.setAttribute('aria-current',String(button.firstChild?.textContent===lesson.title));
+      });
+      adminClassroomPreviewPlayer.replaceChildren(adminClassroomPreviewNode('h4',lesson.title));
+      if(lesson.description)adminClassroomPreviewPlayer.append(adminClassroomPreviewNode('p',lesson.description));
+      if(lesson.youtube_video_id&&/^[A-Za-z0-9_-]{11}$/.test(lesson.youtube_video_id)){
+        const frame=document.createElement('iframe');
+        frame.className='admin-classroom-preview-video';
+        frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(lesson.youtube_video_id);
+        frame.title='Video: '+lesson.title;frame.loading='lazy';
+        frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        frame.allowFullscreen=true;
+        adminClassroomPreviewPlayer.append(frame);
+      }else{
+        adminClassroomPreviewPlayer.append(adminClassroomPreviewNode('p','Esta sesión no tiene un video de YouTube configurado.'));
+      }
+      if(lesson.presentation_url){
+        try{
+          const url=new URL(lesson.presentation_url);
+          if(url.protocol==='https:'){
+            const link=adminClassroomPreviewNode('a','Abrir material complementario');
+            link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+            adminClassroomPreviewPlayer.append(link);
+          }
+        }catch(_){}
+      }
+      const path=bioMarkdownSources[lesson.id];
+      if(path&&path.startsWith(BIO_MARKDOWN_COURSE_ID+'/')){
+        const reading=adminClassroomPreviewNode('section','Cargando lectura Markdown…','admin-classroom-preview-reading');
+        adminClassroomPreviewPlayer.append(reading);
+        try{
+          const {data:signed,error:signedError}=await supabase.storage.from(BIO_MARKDOWN_BUCKET).createSignedUrl(path,120);
+          if(signedError||!signed?.signedUrl)throw signedError||new Error('No se pudo generar el enlace temporal.');
+          const url=new URL(signed.signedUrl);url.searchParams.set('_preview',String(Date.now()));
+          const response=await fetch(url.toString(),{cache:'no-store'});
+          if(!response.ok)throw new Error('Storage respondió HTTP '+response.status+'.');
+          const markdown=await response.text();
+          if(adminClassroomPreviewCurrentLesson?.id!==lesson.id)return;
+          reading.innerHTML=bioMarkdownRender(markdown);
+        }catch(error){
+          reading.textContent='No se pudo cargar la lectura: '+(error.message||'error desconocido');
+        }
+      }else{
+        adminClassroomPreviewPlayer.append(adminClassroomPreviewNode('p','No existe una ruta Markdown autorizada para esta sesión.'));
+      }
+      await loadAdminClassroomPreviewActivities(lesson);
+    }
+    async function loadAdminClassroomPreviewActivities(lesson){
+      const area=adminClassroomPreviewNode('section','','');
+      area.className='admin-classroom-preview-activities';
+      area.append(adminClassroomPreviewNode('h4','Actividades y evaluación'));
+      adminClassroomPreviewPlayer.append(area);
+      try{
+        const [assignmentResult,assessmentResult]=await Promise.all([
+          supabase.from('lesson_assignments')
+            .select('id,title,instructions,max_score,rubric,is_published')
+            .eq('lesson_id',lesson.id).order('created_at',{ascending:true}),
+          supabase.from('lesson_assessments')
+            .select('id,title,instructions,max_score,is_published')
+            .eq('lesson_id',lesson.id).maybeSingle()
+        ]);
+        if(assignmentResult.error)throw assignmentResult.error;
+        if(assessmentResult.error)throw assessmentResult.error;
+        const assignments=(assignmentResult.data||[]).filter(row=>!adminClassroomPreviewStudentMode||row.is_published===true);
+        const assessment=assessmentResult.data&&(!adminClassroomPreviewStudentMode||assessmentResult.data.is_published===true)?assessmentResult.data:null;
+        if(!assignments.length&&!assessment){
+          area.append(adminClassroomPreviewNode('p','No hay actividades publicadas para esta sesión.'));
+          return;
+        }
+        assignments.forEach(assignment=>{
+          const card=adminClassroomPreviewNode('article','','admin-classroom-preview-activity');
+          card.append(adminClassroomPreviewNode('h5',assignment.title||'Deber'));
+          if(!adminClassroomPreviewStudentMode){
+            card.append(adminClassroomPreviewNode('small',assignment.is_published?'Publicada · visible para estudiantes':'Borrador · solo visible en administración'));
+          }
+          if(assignment.instructions)card.append(adminClassroomPreviewNode('p',assignment.instructions));
+          if(Array.isArray(assignment.rubric)&&assignment.rubric.length){
+            const list=document.createElement('ul');
+            assignment.rubric.forEach(item=>{
+              list.append(adminClassroomPreviewNode('li',String(item.criterion||item.description||'Criterio')+' · '+String(item.points??'')+' puntos'));
+            });
+            card.append(list);
+          }
+          if(adminClassroomPreviewStudentMode){
+            card.append(adminClassroomPreviewNode('p','Vista simulada: los envíos están desactivados.','admin-classroom-preview-note'));
+          }
+          area.append(card);
+        });
+        if(assessment){
+          const card=adminClassroomPreviewNode('article','','admin-classroom-preview-activity');
+          card.append(adminClassroomPreviewNode('h5',assessment.title||'Evaluación'));
+          if(!adminClassroomPreviewStudentMode){
+            card.append(adminClassroomPreviewNode('small',assessment.is_published?'Publicada · visible para estudiantes':'Borrador · solo visible en administración'));
+          }
+          if(assessment.instructions)card.append(adminClassroomPreviewNode('p',assessment.instructions));
+          const {data:questions,error:questionsError}=await supabase.from('assessment_questions')
+            .select('id,prompt,points,sort_order').eq('assessment_id',assessment.id).order('sort_order',{ascending:true});
+          if(questionsError)throw questionsError;
+          (questions||[]).forEach((question,index)=>{
+            card.append(adminClassroomPreviewNode('p',(index+1)+'. '+question.prompt));
+            if(adminClassroomPreviewStudentMode){
+              const answer=document.createElement('textarea');
+              answer.disabled=true;answer.placeholder='Respuesta desactivada en la vista previa.';
+              card.append(answer);
+            }
+          });
+          if(adminClassroomPreviewStudentMode){
+            card.append(adminClassroomPreviewNode('p','Vista simulada: no se registran respuestas ni intentos.','admin-classroom-preview-note'));
+          }
+          area.append(card);
+        }
+      }catch(error){
+        area.append(adminClassroomPreviewNode('p','No se pudieron cargar las actividades: '+(error.message||'error desconocido')));
+      }
+    }
+    adminClassroomPreviewMode.addEventListener('click',()=>{
+      if(!adminClassroomPreviewCourse)return;
+      adminClassroomPreviewStudentMode=!adminClassroomPreviewStudentMode;
+      adminClassroomPreviewMode.textContent=adminClassroomPreviewStudentMode?'Volver a vista docente':'Simular vista de estudiante';
+      adminClassroomPreviewStatus.textContent=adminClassroomPreviewStudentMode?'Simulación de estudiante · solo contenidos publicados':'Vista administrativa · incluye borradores';
+      adminClassroomPreviewCurrentLesson=null;
+      renderAdminClassroomPreviewNavigation();
+    });
+    adminClassroomPreviewClose.addEventListener('click',()=>{
+      adminClassroomPreview.hidden=true;
+      adminClassroomPreviewCourse=null;
+      adminClassroomPreviewCurrentLesson=null;
+      adminClassroomPreviewNav.replaceChildren();
+      adminClassroomPreviewPlayer.replaceChildren();
     });
 
 
