@@ -69,3 +69,24 @@ La prueba de estudiante se ejecutó en la instancia local aislada `supabase_db_V
 - No se modificaron Pilot, Producción, Auth, otros registros, ni estados de publicación remotos.
 
 **Resultado:** acceso del estudiante, carga de S1 y persistencia de progreso verificados en Restore-Test local. La aceptación E2E completa aún no está cerrada.
+
+
+## Cola de revisión docente y filtro de actividades publicadas — 23/12/2026
+
+Se incorporó en `academy.html` una sección administrativa de revisión docente:
+
+- Comprueba `is_current_user_admin` antes de consultar la cola.
+- Carga solo entregas e intentos con estado `submitted`.
+- Para tareas muestra la sesión, estudiante, comentario y enlace temporal del archivo.
+- Para tareas y evaluaciones permite registrar una nota dentro del máximo configurado y exige retroalimentación no vacía.
+- El guardado cambia el estado a `reviewed` y registra `reviewed_by` y `reviewed_at`. El estudiante consulta la nota y retroalimentación al volver a abrir su sesión.
+- La consulta de actividades del aula ahora filtra `lesson_assignments.is_published=true` antes de usar `maybeSingle()`, evitando cargar tareas en borrador.
+
+### Límites conocidos para la prueba local
+
+- Restore-Test contiene un registro adicional `PRUEBA – Asignación 2` en S1, actualmente publicado. Para probar el Deber 1 real sin ambigüedad, despublicarlo solo durante la prueba local y restaurar su valor original al finalizar.
+- La política compartida de Storage permite INSERT y SELECT en `academy-assignment-submissions`, pero no muestra una política DELETE para usuarios autenticados. La limpieza del archivo subido para QA debe hacerse por un mecanismo administrativo local autorizado (por ejemplo, Storage en Studio); no asumir que cerrar o borrar la fila elimina el objeto.
+- El Preview automático de esta rama está conectado a Supabase Production. No usarlo para insertar entregas, intentos, progreso ni matrículas.
+- La nueva cola se ha construido y el Preview compila/despliega como `READY`; falta aceptación funcional desde una sesión administrativa en Restore-Test y verificación posterior desde la sesión estudiante.
+
+**Estado:** funcionalidad implementada en la rama draft; no fusionada. No se modificó Producción ni se ejecutó SQL remoto.
