@@ -824,14 +824,20 @@
         button.type='button';
         button.addEventListener('click',async()=>{
           button.disabled=true;button.textContent='Generando enlace…';
+          let popup=null;
           try{
+            popup=window.open('about:blank','_blank');
+            if(!popup)throw new Error('El navegador bloqueó la ventana emergente. Permite ventanas emergentes para abrir el PDF.');
+            popup.opener=null;
             const path=studentClassroom.courseId+'/'+filename;
             const {data,error}=await supabase.storage.from('academy-course-materials').createSignedUrl(path,300);
             if(error||!data?.signedUrl)throw error||new Error('No se pudo generar el enlace temporal.');
-            window.open(data.signedUrl,'_blank','noopener');
+            popup.location.replace(data.signedUrl);
             button.textContent='Abrir PDF';
-          }catch(error){button.textContent='Reintentar';showMessage(error.message||'No se pudo abrir el PDF.','error');}
-          finally{button.disabled=false;}
+          }catch(error){
+            if(popup&&!popup.closed)popup.close();
+            button.textContent='Reintentar';showMessage(error.message||'No se pudo abrir el PDF.','error');
+          }finally{button.disabled=false;}
         });
         row.append(name,button);list.append(row);
       });
@@ -860,10 +866,13 @@
     }
     async function saveStudentLessonProgress(lesson){
       const payload={user_id:studentClassroom.userId,lesson_id:lesson.id,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
-      const {error}=await supabase.from('lesson_progress').insert(payload);
-      if(error&&error.code!=='23505')throw error;
+      const {error}=await supabase.from('lesson_progress').upsert(payload,{onConflict:'user_id,lesson_id'});
+      if(error)throw error;
       studentClassroom.progress[lesson.id]=true;
       updateStudentCourseProgress();
+      const row=Array.from(learningModules.querySelectorAll('.learning-lesson')).find(item=>item.dataset.lessonId===lesson.id);
+      const label=row?.querySelector('small');
+      if(label)label.textContent=(lesson.duration_minutes?lesson.duration_minutes+' min · ':'')+'Completada';
     }
     function renderStudentLesson(lesson){
       studentClassroom.activeLesson=lesson;
@@ -935,7 +944,7 @@
         if(assignmentResult.error)throw assignmentResult.error;
         if(assessmentResult.error)throw assessmentResult.error;
         const assignment=assignmentResult.data,assessment=assessmentResult.data;
-        if(!assignment&&!assessment){area.append(classroomText('p','Esta sesión no tiene actividades calificadas configuradas.','learning-note'));return;}
+        if(!assignment&&!assessment){area.append(classroomText('p','Esta sesión aún no tiene tareas o evaluaciones publicadas.','learning-note'));return;}
         if(assignment){
           const card=classroomText('section','','activity-card');
           card.append(classroomText('h4',assignment.title),classroomText('p',assignment.instructions));
@@ -1090,6 +1099,7 @@
           if(!lessons.length)list.append(classroomText('p','No hay sesiones publicadas en este módulo.','learning-note'));
           lessons.forEach(lesson=>{
             const row=classroomText('div','','learning-lesson');
+            row.dataset.lessonId=lesson.id;
             const info=classroomText('div','');
             info.append(classroomText('strong',lesson.title),classroomText('small',(lesson.duration_minutes?lesson.duration_minutes+' min · ':'')+(studentClassroom.progress[lesson.id]?'Completada':'Pendiente')));
             const button=classroomText('button','Abrir sesión','lesson-select');button.type='button';
