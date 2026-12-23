@@ -55,3 +55,17 @@ La migración:
 Las políticas INSERT/UPDATE exigen propietario por `auth.uid()`, curso publicado, módulo publicado, sesión publicada y matrícula del mismo usuario activa, iniciada y no vencida. No modifica políticas SELECT/admin, datos de Producción, Storage, pagos, matrículas ni estados editoriales.
 
 **Estado:** migración aplicada y validada en Recovery QA/Pilot; no aplicada en Producción. PR #11 permanece abierto y en draft.
+
+
+## Aceptación funcional parcial de estudiante en Restore-Test local — 23/12/2026
+
+La prueba de estudiante se ejecutó en la instancia local aislada `supabase_db_VitroCorp-Restore-Test`, no en Pilot ni en Producción.
+
+- Cuenta QA existente: `vitrocorpec@hotmail.com`; identidad distinta de la cuenta administradora.
+- Se abrió el aula y S1; el usuario confirmó que el video y los recursos de la sesión se mostraban.
+- El usuario marcó S1 como completada y confirmó haber recargado la página. La consulta de solo lectura posterior encontró para la lección S1 (`c56f59c2-dc51-46ad-9d23-ddad08e7674f`) un `completed_at` no nulo: `2026-12-23 20:18:15.662+00`. Esto confirma persistencia del progreso en la base local; no se conserva una captura del porcentaje mostrado tras la recarga.
+- La prueba no envió tareas ni evaluaciones y no consultó certificados. Esos flujos siguen pendientes para completar la aceptación E2E.
+- Restauración posterior ejecutada con `COMMIT`: curso `draft`, matrícula `revoked`, 3 módulos y 6 sesiones no publicados, y 6 filas de progreso del curso conservadas. Los otros 7 registros de progreso de la cuenta no se incluyeron en las actualizaciones.
+- No se modificaron Pilot, Producción, Auth, otros registros, ni estados de publicación remotos.
+
+**Resultado:** acceso del estudiante, carga de S1 y persistencia de progreso verificados en Restore-Test local. La aceptación E2E completa aún no está cerrada.
