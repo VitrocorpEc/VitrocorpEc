@@ -723,14 +723,14 @@
     const learningTitle=document.getElementById('learning-title');
     const studentClassroom={courseId:null,userId:null,modules:[],lessons:[],progress:{},activeLesson:null,readingSequence:0};
     const BIOEMPRENDIMIENTO_COURSE_ID='4292913b-fb96-4fdb-bfb9-bd2836e308ac';
-    const BIOEMPRENDIMIENTO_FILES=[
-      'sesion-1-fundamentos-micropropagacion-bioseguridad.md',
-      'sesion-2-procesos-clave-cultivo-in-vitro.md',
-      'sesion-3-del-laboratorio-al-mercado.md',
-      'sesion-4-modelo-negocio-biotecnologico.md',
-      'sesion-5-comunicar-ciencia-sin-perder-rigor.md',
-      'sesion-6-divulgacion-cientifica-motor-negocio.md'
-    ];
+    const BIOEMPRENDIMIENTO_FILES={
+      'c56f59c2-dc51-46ad-9d23-ddad08e7674f':'sesion-1-fundamentos-micropropagacion-bioseguridad.md',
+      '56d5fd4d-2190-4373-9d5d-2322d8c2e02b':'sesion-2-procesos-clave-cultivo-in-vitro.md',
+      '6d067cd6-cc3c-4775-8533-04a4265b73d2':'sesion-3-del-laboratorio-al-mercado.md',
+      'c078f863-1ee6-4a83-ba57-547645fa16f3':'sesion-4-modelo-negocio-biotecnologico.md',
+      '29ca02df-2ccb-46f9-93ad-a421d76ea151':'sesion-5-comunicar-ciencia-sin-perder-rigor.md',
+      'fd454b6d-d45b-485a-8c29-e8b97a4763ac':'sesion-6-divulgacion-cientifica-motor-negocio.md'
+    };
     function classroomText(tag,value,className){
       const node=document.createElement(tag);
       if(className)node.className=className;
@@ -838,14 +838,13 @@
     }
     async function loadStudentLessonReading(lesson){
       const sequence=++studentClassroom.readingSequence;
-      const ordered=studentClassroom.lessons;
-      const index=ordered.findIndex(item=>item.id===lesson.id);
-      if(studentClassroom.courseId!==BIOEMPRENDIMIENTO_COURSE_ID||index<0||index>=BIOEMPRENDIMIENTO_FILES.length)return;
+      const filename=BIOEMPRENDIMIENTO_FILES[lesson.id];
+      if(studentClassroom.courseId!==BIOEMPRENDIMIENTO_COURSE_ID||!filename)return;
       const section=classroomText('section','','lesson-reading');
       section.append(classroomText('p','Cargando lectura de la sesión…','lesson-reading-status'));
       learningPlayer.append(section);
       try{
-        const path=studentClassroom.courseId+'/'+BIOEMPRENDIMIENTO_FILES[index];
+        const path=studentClassroom.courseId+'/'+filename;
         const {data,error}=await supabase.storage.from('academy-course-materials').createSignedUrl(path,300);
         if(error||!data?.signedUrl)throw error||new Error('Storage no generó un enlace temporal.');
         const response=await fetch(data.signedUrl,{cache:'no-store'});
