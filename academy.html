@@ -1006,6 +1006,7 @@
     let adminClassroomPreviewLessons=[];
     let adminClassroomPreviewCurrentLesson=null;
     let adminClassroomPreviewStudentMode=false;
+    let adminClassroomPreviewLoadSequence=0;
 
     function adminClassroomPreviewNode(tag,text,className){
       const node=document.createElement(tag);
@@ -1040,6 +1041,7 @@
         lessons.forEach(lesson=>{
           const button=document.createElement('button');
           button.type='button';
+          button.dataset.lessonId=lesson.id;
           button.setAttribute('aria-current',String(adminClassroomPreviewCurrentLesson?.id===lesson.id));
           button.append(document.createTextNode(lesson.title));
           const meta=document.createElement('small');
@@ -1124,9 +1126,10 @@
       }
     }
     async function showAdminClassroomPreviewLesson(lesson){
+      const sequence=++adminClassroomPreviewLoadSequence;
       adminClassroomPreviewCurrentLesson=lesson;
       adminClassroomPreviewNav.querySelectorAll('button').forEach(button=>{
-        button.setAttribute('aria-current',String(button.firstChild?.textContent===lesson.title));
+        button.setAttribute('aria-current',String(button.dataset.lessonId===lesson.id));
       });
       adminClassroomPreviewPlayer.replaceChildren(adminClassroomPreviewNode('h4',lesson.title));
       if(lesson.description)adminClassroomPreviewPlayer.append(adminClassroomPreviewNode('p',lesson.description));
@@ -1162,17 +1165,19 @@
           const response=await fetch(url.toString(),{cache:'no-store'});
           if(!response.ok)throw new Error('Storage respondió HTTP '+response.status+'.');
           const markdown=await response.text();
-          if(adminClassroomPreviewCurrentLesson?.id!==lesson.id)return;
+          if(sequence!==adminClassroomPreviewLoadSequence||adminClassroomPreviewCurrentLesson?.id!==lesson.id)return;
           reading.innerHTML=bioMarkdownRender(markdown);
         }catch(error){
+          if(sequence!==adminClassroomPreviewLoadSequence)return;
           reading.textContent='No se pudo cargar la lectura: '+(error.message||'error desconocido');
         }
       }else{
         adminClassroomPreviewPlayer.append(adminClassroomPreviewNode('p','No existe una ruta Markdown autorizada para esta sesión.'));
       }
-      await loadAdminClassroomPreviewActivities(lesson);
+      if(sequence!==adminClassroomPreviewLoadSequence)return;
+      await loadAdminClassroomPreviewActivities(lesson,sequence);
     }
-    async function loadAdminClassroomPreviewActivities(lesson){
+    async function loadAdminClassroomPreviewActivities(lesson,sequence){
       const area=adminClassroomPreviewNode('section','','');
       area.className='admin-classroom-preview-activities';
       area.append(adminClassroomPreviewNode('h4','Actividades y evaluación'));
@@ -1188,6 +1193,7 @@
         ]);
         if(assignmentResult.error)throw assignmentResult.error;
         if(assessmentResult.error)throw assessmentResult.error;
+        if(sequence!==adminClassroomPreviewLoadSequence||adminClassroomPreviewCurrentLesson?.id!==lesson.id)return;
         const assignments=(assignmentResult.data||[]).filter(row=>!adminClassroomPreviewStudentMode||row.is_published===true);
         const assessment=assessmentResult.data&&(!adminClassroomPreviewStudentMode||assessmentResult.data.is_published===true)?assessmentResult.data:null;
         if(!assignments.length&&!assessment){
@@ -1223,6 +1229,7 @@
           const {data:questions,error:questionsError}=await supabase.from('assessment_questions')
             .select('id,prompt,points,sort_order').eq('assessment_id',assessment.id).order('sort_order',{ascending:true});
           if(questionsError)throw questionsError;
+          if(sequence!==adminClassroomPreviewLoadSequence||adminClassroomPreviewCurrentLesson?.id!==lesson.id)return;
           (questions||[]).forEach((question,index)=>{
             card.append(adminClassroomPreviewNode('p',(index+1)+'. '+question.prompt));
             if(adminClassroomPreviewStudentMode){
@@ -1237,6 +1244,7 @@
           area.append(card);
         }
       }catch(error){
+        if(sequence!==adminClassroomPreviewLoadSequence||adminClassroomPreviewCurrentLesson?.id!==lesson.id)return;
         area.append(adminClassroomPreviewNode('p','No se pudieron cargar las actividades: '+(error.message||'error desconocido')));
       }
     }
