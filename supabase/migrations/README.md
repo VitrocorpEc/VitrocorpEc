@@ -39,7 +39,7 @@ Antes de cualquier aplicación en Producción:
 
 1. Mantener alineados el archivo `20261223181241_lesson_progress_publication_gate.sql` y el registro de Pilot `20261223181241` (reconciliación puntual completada); antes de automatizar o aplicar en Producción, reconciliar el historial histórico completo y la configuración del repositorio con el proyecto de destino.
 2. Revisar el diff final y conservar la evidencia de las políticas actuales.
-3. Completar una aceptación end-to-end con una cuenta estudiante independiente en un entorno aislado. No usar la cuenta administradora ni el Preview conectado a Producción para crear entregas o intentos.
+3. Mantener la aceptación funcional en un entorno aislado. En Restore-Test se verificaron acceso al aula, progreso, envío y revisión de evaluación, carga/lectura del archivo de Deber 1 y limpieza del objeto Storage y su registro. También se validó la carga simultánea de dos asignaciones en S1. No usar la cuenta administradora como estudiante ni el Preview conectado a Producción para escrituras.
 4. Obtener autorización explícita para la acción concreta en Producción.
 5. Después de la aplicación, verificar políticas INSERT/UPDATE, trigger y función, y confirmar que las políticas SELECT/admin siguen intactas.
 
@@ -57,36 +57,88 @@ Las políticas INSERT/UPDATE exigen propietario por `auth.uid()`, curso publicad
 **Estado:** migración aplicada y validada en Recovery QA/Pilot; no aplicada en Producción. PR #11 permanece abierto y en draft.
 
 
-## Aceptación funcional parcial de estudiante en Restore-Test local — 23/12/2026
+## Aceptación funcional en Restore-Test local — 23/12/2026
 
-La prueba de estudiante se ejecutó en la instancia local aislada `supabase_db_VitroCorp-Restore-Test`, no en Pilot ni en Producción.
+La aceptación funcional se amplió en la instancia local aislada `supabase_db_VitroCorp-Restore-Test`, utilizando la rama `academy/integrated-classroom-rls-20261223` en una copia de trabajo separada. No se utilizaron el Preview de Vercel ni las bases remotas para las escrituras de estudiante.
 
-- Cuenta QA existente: `vitrocorpec@hotmail.com`; identidad distinta de la cuenta administradora.
-- Se abrió el aula y S1; el usuario confirmó que el video y los recursos de la sesión se mostraban.
-- El usuario marcó S1 como completada y confirmó haber recargado la página. La consulta de solo lectura posterior encontró para la lección S1 (`c56f59c2-dc51-46ad-9d23-ddad08e7674f`) un `completed_at` no nulo: `2026-12-23 20:18:15.662+00`. Esto confirma persistencia del progreso en la base local; no se conserva una captura del porcentaje mostrado tras la recarga.
-- La prueba no envió tareas ni evaluaciones y no consultó certificados. Esos flujos siguen pendientes para completar la aceptación E2E.
-- Restauración posterior ejecutada con `COMMIT`: curso `draft`, matrícula `revoked`, 3 módulos y 6 sesiones no publicados, y 6 filas de progreso del curso conservadas. Los otros 7 registros de progreso de la cuenta no se incluyeron en las actualizaciones.
-- No se modificaron Pilot, Producción, Auth, otros registros, ni estados de publicación remotos.
+- La cuenta QA independiente `vitrocorpec@hotmail.com` inició sesión, abrió el aula de Bioemprendimiento y S1, y visualizó el contenido, las actividades y los cuatro materiales complementarios.
+- Se habilitaron temporalmente el curso, módulo/S1, matrícula QA, Deber 1 y Evaluación 1. La asignación duplicada local `PRUEBA – Asignación 2` se ocultó durante la prueba para que solo hubiera una tarea visible.
+- La Evaluación 1 se envió desde el estudiante. Se verificó un único intento: `f8f537e9-6548-4092-bc1c-5fb9bd669542`.
+- La cola **Revisión docente** mostró las tres respuestas, respuestas esperadas y controles de revisión. La consulta SQL confirmó el resultado guardado: `status=reviewed`, `score=3.00`, `reviewed_at=2026-12-23 21:25:41.187+00`, `reviewed_by` presente y retroalimentación completa.
+- La prueba del 23/12 confirmó la carga de un PNG sintético de QA para Deber 1, su visualización docente mediante enlace firmado y la eliminación del objeto exacto desde Storage Studio, seguida de la eliminación de su fila QA.
+- No se alteraron las seis filas históricas de progreso ni se emitieron certificados.
 
-**Resultado:** acceso del estudiante, carga de S1 y persistencia de progreso verificados en Restore-Test local. La aceptación E2E completa aún no está cerrada.
+### Restauración de Restore-Test
 
+La transacción de restauración finalizó con `COMMIT` y confirmó los estados originales:
+
+- Curso `draft` y matrícula QA `revoked`.
+- Módulo 1 y S1 con `is_published=false`.
+- Deber 1 y Evaluación 1 con `is_published=false`.
+- Asignación duplicada `PRUEBA – Asignación 2` con `is_published=true`.
+- El intento de evaluación revisado se conservó como evidencia QA (`reviewed`, `3.00/3`); no se modificaron progreso ni certificados.
+
+**Resultado:** acceso a S1, envío de Evaluación 1, visibilidad en la cola docente y guardado de calificación/retroalimentación verificados en Restore-Test. La restauración local también quedó completada. Producción y Pilot no recibieron escrituras ni cambios de publicación.
 
 ## Cola de revisión docente y filtro de actividades publicadas — 23/12/2026
 
-Se incorporó en `academy.html` una sección administrativa de revisión docente:
+La rama incorpora en `academy.html` una sección administrativa de revisión docente:
 
 - Comprueba `is_current_user_admin` antes de consultar la cola.
-- Carga solo entregas e intentos con estado `submitted`.
-- Para tareas muestra la sesión, estudiante, comentario y enlace temporal del archivo.
-- Para tareas y evaluaciones permite registrar una nota dentro del máximo configurado y exige retroalimentación no vacía.
-- El guardado cambia el estado a `reviewed` y registra `reviewed_by` y `reviewed_at`. El estudiante consulta la nota y retroalimentación al volver a abrir su sesión.
-- La consulta de actividades del aula ahora filtra `lesson_assignments.is_published=true` antes de usar `maybeSingle()`, evitando cargar tareas en borrador.
+- Carga únicamente entregas e intentos en estado `submitted`.
+- Para tareas muestra estudiante, sesión, comentario y enlace temporal del archivo.
+- Para tareas y evaluaciones permite guardar una nota dentro del máximo configurado y exige retroalimentación no vacía.
+- El guardado cambia el estado a `reviewed` y registra `reviewed_by` y `reviewed_at`; el estudiante puede consultar nota y comentarios en el aula.
+- La prueba local de Evaluación 1 confirmó el ciclo completo de envío, revisión y lectura SQL del resultado. La prueba posterior de Deber 1 confirmó carga, lectura docente y limpieza del archivo sintético de QA.
+- La consulta del aula recupera todas las asignaciones publicadas de la sesión, ordenadas por created_at; no utiliza maybeSingle() para lesson_assignments. La validación con dos actividades publicadas en S1 confirmó que ambas tarjetas cargan correctamente.
 
-### Límites conocidos para la prueba local
+### Límites conocidos
 
-- Restore-Test contiene un registro adicional `PRUEBA – Asignación 2` en S1, actualmente publicado. Para probar el Deber 1 real sin ambigüedad, despublicarlo solo durante la prueba local y restaurar su valor original al finalizar.
-- La política compartida de Storage permite INSERT y SELECT en `academy-assignment-submissions`, pero no muestra una política DELETE para usuarios autenticados. La limpieza del archivo subido para QA debe hacerse por un mecanismo administrativo local autorizado (por ejemplo, Storage en Studio); no asumir que cerrar o borrar la fila elimina el objeto.
+- Restore-Test contiene la asignación adicional `PRUEBA – Asignación 2` en S1. Su estado publicado fue restaurado al terminar la prueba.
+- Storage no ofrece DELETE a estudiantes para cademy-assignment-submissions. La prueba local confirmó que el objeto puede eliminarse individualmente desde Storage Studio; borrar solo la fila SQL no elimina el objeto físico.
 - El Preview automático de esta rama está conectado a Supabase Production. No usarlo para insertar entregas, intentos, progreso ni matrículas.
-- La nueva cola se ha construido y el Preview compila/despliega como `READY`; falta aceptación funcional desde una sesión administrativa en Restore-Test y verificación posterior desde la sesión estudiante.
 
-**Estado:** funcionalidad implementada en la rama draft; no fusionada. No se modificó Producción ni se ejecutó SQL remoto.
+**Estado:** revisión docente implementada y flujo de evaluación validado en Restore-Test local. La carga de archivo del Deber 1 y la reconciliación del historial histórico de migraciones siguen pendientes. PR #11 permanece abierto en draft y sin fusionar. Producción no ha recibido esta migración ni cambios derivados de esta prueba.
+## Cierre de pruebas E2E de tareas y evaluaciones — 23/12/2026
+
+Pruebas realizadas exclusivamente en `supabase_db_VitroCorp-Restore-Test`, desde la copia local aislada de PR #11.
+
+- **Evaluación 1:** envío desde la cuenta QA y revisión docente confirmados. Intento `f8f537e9-6548-4092-bc1c-5fb9bd669542`: `reviewed`, nota `3.00/3`, retroalimentación y datos de revisión persistidos. Se conservó como evidencia.
+- **Deber 1:** archivo PNG sintético enviado desde el estudiante, visible en la cola docente y abierto mediante enlace firmado. No se calificó.
+- **Limpieza:** objeto exacto eliminado individualmente desde Storage Studio y fila QA `fe0164d3-c5f1-4fcb-a083-cde8a2be96e2` eliminada de `public.assignment_submissions`. Conteo final: `0` entregas QA restantes.
+- **Incidencia:** el error inicial con dos asignaciones publicadas se atribuyó al uso de .maybeSingle() en lesson_assignments. La corrección local fue aplicada y validada con ambas actividades visibles.
+- **Restauración confirmada:** curso `draft`, matrícula `revoked`, módulo 1 y S1 no publicados, Deber 1 no publicado y asignación duplicada restaurada a `is_published=true`.
+- Se conservaron las seis filas preexistentes de `lesson_progress`. No se modificaron certificados ni se emitieron certificados.
+
+**Alcance:** sin escrituras en Producción o Pilot, sin cambios remotos de permisos, sin commits, pushes ni despliegues. PR #11 permanece abierto en draft y sin fusionar.
+
+**Estado técnico:** incidencia de múltiples asignaciones resuelta y validada en Restore-Test local. No repetir esta prueba salvo cambios de código o regresión.
+
+
+## Cierre de incidencia: múltiples asignaciones por sesión — 23/12/2026
+
+### Causa raíz
+`loadStudentLessonActivities(lesson)` utilizaba `.maybeSingle()` para consultar `lesson_assignments`, aunque una sesión puede tener varias asignaciones publicadas. La respuesta con múltiples filas provocaba el error de carga.
+
+### Corrección local
+- Consulta ordenada con `.order('created_at',{ascending:true})`.
+- Resultado normalizado como lista `assignments`.
+- Condición de lista vacía adaptada a `assignments.length`.
+- Recorrido individual mediante `for...of`, compatible con los `await` internos.
+- Se conservan las consultas `.maybeSingle()` de evaluación y entrega individual.
+
+### Validación
+- `git diff --check`: sin errores.
+- Sintaxis JavaScript ES Module: correcta.
+- S1 mostró simultáneamente Deber 1 y PRUEBA – Asignación 2.
+- No se enviaron archivos ni tareas.
+
+### Restauración
+- Curso: `draft`.
+- Matrícula QA: `revoked`.
+- Módulo 1 y S1: `is_published=false`.
+- Deber 1: `is_published=false`.
+- Asignación temporal: `is_published=true`.
+
+### Dictamen y alcance
+Causa raíz identificada, corrección aplicada y escenario de múltiples asignaciones validado localmente. Sin cambios en Production, Pilot o GitHub remoto; sin commit, push, merge ni deploy. PR #11 permanece abierto en draft.

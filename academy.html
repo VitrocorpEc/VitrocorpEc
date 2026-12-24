@@ -1022,14 +1022,14 @@
       learningPlayer.append(area);
       try{
         const [assignmentResult,assessmentResult]=await Promise.all([
-          supabase.from('lesson_assignments').select('id,title,instructions,accepted_file_types,max_file_size_mb,max_score,rubric,is_published').eq('lesson_id',lesson.id).eq('is_published',true).maybeSingle(),
+          supabase.from('lesson_assignments').select('id,title,instructions,accepted_file_types,max_file_size_mb,max_score,rubric,is_published').eq('lesson_id',lesson.id).eq('is_published',true).order('created_at',{ascending:true}),
           supabase.from('lesson_assessments').select('id,title,instructions,max_score,is_published').eq('lesson_id',lesson.id).maybeSingle()
         ]);
         if(assignmentResult.error)throw assignmentResult.error;
         if(assessmentResult.error)throw assessmentResult.error;
-        const assignment=assignmentResult.data,assessment=assessmentResult.data;
-        if(!assignment&&!assessment){area.append(classroomText('p','Esta sesión aún no tiene tareas o evaluaciones publicadas.','learning-note'));return;}
-        if(assignment){
+        const assignments=assignmentResult.data||[],assessment=assessmentResult.data;
+        if(!assignments.length&&!assessment){area.append(classroomText('p','Esta sesión aún no tiene tareas o evaluaciones publicadas.','learning-note'));return;}
+        for(const assignment of assignments){
           const card=classroomText('section','','activity-card');
           card.append(classroomText('h4',assignment.title),classroomText('p',assignment.instructions));
           card.append(classroomText('strong','Rúbrica · '+Number(assignment.max_score).toFixed(0)+' puntos'));
