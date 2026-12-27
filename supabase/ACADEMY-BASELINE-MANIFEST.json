@@ -1,0 +1,233 @@
+{
+  "manifest_version": 1,
+  "captured_at": "2026-12-27",
+  "scope": "VitroCorp Academy only",
+  "status": {
+    "object_scope_defined": true,
+    "production_schema_reconciled": false,
+    "executable_baseline_complete": false,
+    "production_ddl_written": false
+  },
+  "authority": {
+    "initial_schema_reference": "vitrocorp-ec",
+    "production_ref": "saxwbaiebvqfltumuqqo",
+    "pilot_ref": "pbhqkrwqujkpbawclhfs",
+    "principle": "Production is the compatibility baseline; Pilot-only additions require explicit product acceptance."
+  },
+  "production_catalog": {
+    "public_table_count_total": 57,
+    "private_table_count_total": 3,
+    "academy_public_tables": [
+      "courses",
+      "course_modules",
+      "course_lessons",
+      "student_profiles",
+      "enrollments",
+      "lesson_progress",
+      "payment_submissions",
+      "lesson_assignments",
+      "lesson_assessments",
+      "assessment_questions",
+      "assessment_answer_keys",
+      "assessment_attempts",
+      "assignment_submissions",
+      "academy_certificates"
+    ],
+    "academy_private_tables": [
+      "private.enrollment_admin_actions",
+      "private.academy_payment_settings"
+    ],
+    "shared_security_dependencies": [
+      "private.admin_users",
+      "private.is_admin()",
+      "public.is_current_user_admin()"
+    ],
+    "out_of_ledger_objects": [
+      {
+        "object": "private.academy_payment_settings",
+        "note": "Present in Production catalog; no matching statement in the 66-row Production migration ledger; one data row exists; never export the bank-account row."
+      },
+      {
+        "object": "private.get_bank_transfer_details(uuid)",
+        "note": "Present in Production and used by academy.html; absent from the Production migration ledger."
+      }
+    ],
+    "rls": "RLS enabled on all scoped Production tables."
+  },
+  "production_storage_buckets": [
+    {
+      "name": "academy-payment-proofs",
+      "public": false,
+      "file_size_limit_bytes": 5242880,
+      "allowed_mime_types": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ]
+    },
+    {
+      "name": "academy-assignment-submissions",
+      "public": false,
+      "file_size_limit_bytes": 10485760,
+      "allowed_mime_types": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ]
+    },
+    {
+      "name": "academy-course-materials",
+      "public": false,
+      "file_size_limit_bytes": 52428800,
+      "allowed_mime_types": [
+        "application/pdf",
+        "text/markdown",
+        "text/plain"
+      ]
+    }
+  ],
+  "production_academy_migrations": [
+    [
+      "20261120201344",
+      "create_academy_courses"
+    ],
+    [
+      "20261120201352",
+      "restrict_course_catalog_permissions"
+    ],
+    [
+      "20261120201503",
+      "create_student_profiles_and_enrollments"
+    ],
+    [
+      "20261120223354",
+      "grant_course_write_operations_to_authenticated"
+    ],
+    [
+      "20261121015136",
+      "create_lesson_progress_with_student_rls"
+    ],
+    [
+      "20261121022104",
+      "academy_payment_submissions_foundation"
+    ],
+    [
+      "20261121022338",
+      "secure_bank_transfer_payment_workflow"
+    ],
+    [
+      "20261121033032",
+      "admin_enrollment_controls_and_audit"
+    ],
+    [
+      "20261121034529",
+      "admin_enrollment_action_history"
+    ],
+    [
+      "20261121043457",
+      "academy_assignments_and_assessments"
+    ],
+    [
+      "20261121043823",
+      "secure_assignment_submission_paths"
+    ],
+    [
+      "20261121063345",
+      "academy_certificates_and_public_verification"
+    ],
+    [
+      "20261121063409",
+      "admin_issue_course_completion_certificates"
+    ],
+    [
+      "20261123212908",
+      "create_private_academy_course_materials_bucket"
+    ],
+    [
+      "20261227230721",
+      "harden_course_select_policy_require_published_active_enrollment"
+    ]
+  ],
+  "shared_security_migrations": {
+    "required_dependencies": [
+      [
+        "20261120223304",
+        "secure_single_admin_access",
+        "Remove admin-user INSERT seed from portable bootstrap; provision an admin identity separately."
+      ],
+      [
+        "20261120223316",
+        "add_authenticated_admin_status_check",
+        "Retain authenticated-only execution."
+      ]
+    ],
+    "global_not_academy_scoped": [
+      [
+        "20261121071603",
+        "revoke_client_truncate_on_public_tables",
+        "Global permission change; inventory separately, do not bundle into Academy-only baseline."
+      ]
+    ]
+  },
+  "pilot_only_candidates": {
+    "tables": [
+      "public.academy_virtual_lab_resources"
+    ],
+    "columns": {
+      "public.academy_certificates": [
+        "revoked_at",
+        "revoked_by",
+        "revocation_reason"
+      ],
+      "public.course_modules": [
+        "cover_image_url"
+      ],
+      "public.course_lessons": [
+        "markdown_storage_path"
+      ]
+    },
+    "functions": [
+      "private.academy_virtual_lab_resource_context_is_published(uuid)",
+      "private.validate_academy_virtual_lab_resource_links()",
+      "public.admin_revoke_academy_certificate(uuid,text)",
+      "public.admin_list_payment_submissions()"
+    ],
+    "buckets": [
+      "academy-course-covers"
+    ],
+    "storage_or_rls_divergences": [
+      "lesson_progress publication gate only applied in Pilot",
+      "public.is_current_user_admin() executable by anon in Pilot, not in Production",
+      "Academy course-materials admin Storage policy is broader in Pilot",
+      "academy-course-materials bucket configuration differs from Production"
+    ]
+  },
+  "pending_decisions": [
+    "Promote lesson_progress_publication_gate to Production after explicit review/authorization.",
+    "Choose canonical certificate pass thresholds and whether latest attempt or any reviewed attempt qualifies.",
+    "Review per-user/course advisory lock added to Pilot admin_review_payment_submission.",
+    "Decide whether virtual lab resource catalogue, module covers, Markdown lesson storage and certificate revocation are launch scope.",
+    "Capture private.academy_payment_settings and private.get_bank_transfer_details in versioned schema source without banking data."
+  ],
+  "exclusions": {
+    "lab_migrations": 41,
+    "ebook_migrations": 1,
+    "temporary_qa_migrations": 6,
+    "note": "Excluded from Academy baseline. Academy virtual-lab resource catalogue is a distinct Academy feature, not lab-management schema."
+  },
+  "no_data_export": [
+    "auth.users",
+    "private.admin_users rows",
+    "private.academy_payment_settings rows",
+    "public.courses rows",
+    "public.student_profiles rows",
+    "public.enrollments rows",
+    "public.payment_submissions rows",
+    "public.assignment_submissions rows",
+    "public.assessment_attempts rows",
+    "public.academy_certificates rows",
+    "storage.objects rows/files"
+  ]
+}
