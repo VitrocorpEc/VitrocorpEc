@@ -174,7 +174,9 @@ El código de PR #11 sí consume `courses.cover_image_url`, columna que existe e
 | `public.admin_revoke_academy_certificate(...)` | No existe | Existe | Depende de adoptar el ciclo de revocación y sus tres columnas. |
 | `public.admin_list_payment_submissions()` | No existe | Existe | La copia actual de `academy.html` no la invoca; no es una dependencia mínima probada. |
 
-En ambos proyectos `public.verify_academy_certificate(text)` permite ejecución pública y enmascara el nombre. La función `private.get_bank_transfer_details(uuid)` existe en ambos y requiere autenticación/propiedad de la solicitud.
+En ambos proyectos `public.verify_academy_certificate(text)` permite ejecución pública y la definición viva enmascara el nombre del estudiante. **La migración histórica recuperada no enmascara ese nombre** y devuelve `student_name` sin transformación. Al reconstruir el baseline, preservar la versión enmascarada y no restaurar el comportamiento histórico más expositivo. La función `private.get_bank_transfer_details(uuid)` existe en ambos y requiere autenticación/propiedad de la solicitud.
+
+También se confirma el drift de emisión de certificados: el SQL histórico establece `certificate_code` con `gen_random_bytes(6)`, mientras Production usa `gen_random_bytes(16)`. El RPC histórico `admin_issue_academy_certificate` solo exige matrícula vigente, curso publicado y completar todas las sesiones publicadas; Production añadió criterios de aprobación de tareas/evaluaciones al 65%, y Pilot usa 70% para tareas, 2/3 para evaluaciones y considera la última entrega. El baseline debe adoptar una regla funcional explícita, no reemplazar silenciosamente estas versiones.
 
 ### Diferencias en políticas y Storage
 
