@@ -218,6 +218,6 @@ Por eso, **no ejecutar `supabase db push` desde esta rama contra Production**. E
 
 ### Estado del baseline
 
-Las fuentes históricas ya están versionadas, pero el baseline sigue incompleto: Production tiene `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)` sin registro histórico en el ledger; además hay divergencias en emisión de certificados, default del código de certificado, políticas de progreso y configuración Storage. El detalle está en la especificación.
+Las fuentes históricas ya están versionadas, pero el baseline sigue incompleto: Production tiene `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)` sin registro histórico en el ledger. El DDL, sin la fila bancaria, está capturado para revisión en [ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql](../reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql); **no es una migración y no se ha ejecutado**. También hay divergencias en emisión y verificación de certificados, default del código de certificado, políticas de progreso y configuración Storage. El detalle está en la especificación.
 
 No existe aún `supabase/config.toml` en esta rama. La configuración de CLI y el destino remoto deben definirse explícitamente antes de validar o ejecutar comandos de migración. No hubo DDL aplicado, cambios de datos, `migration repair`, `db push`, merge ni despliegue durante esta recuperación.
