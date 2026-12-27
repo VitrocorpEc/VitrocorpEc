@@ -116,16 +116,54 @@ No forma parte del modelo Academy.
 | `20261223023648` | `subculture_quantity_transfer` |
 | `20261223223605` | `recipe_obsolete_lifecycle` |
 
-### Tres entradas con procedencia pendiente
+### Resultado del cotejo objeto por objeto — 27/12/2026
 
-Se revisaron los comentarios iniciales de tres sentencias y sus objetos en el catálogo PostgreSQL:
+Se consultó directamente el catálogo PostgreSQL de Production y se compararon los cuerpos de las funciones vivas con los cuerpos almacenados en las tres sentencias del ledger. También se verificaron triggers, restricción, tabla de auditoría, RLS, política, índice y privilegios relevantes.
 
-1. `20261223023646_lab_management_integrity_workflows`: el encabezado dice “NOT been applied to Supabase”, pero el catálogo actual contiene las funciones, triggers y constraint principales enumerados en la sentencia (incluye `private.lab_enforce_batch_lineage()` y el trigger `lab_production_batches_lineage_guard`). El comentario y el esquema vivo no concuerdan como evidencia de procedencia.
-2. `20261223023648_subculture_quantity_transfer`: el encabezado dice que está pensada para una rama aislada. El catálogo contiene tanto `create_subculture_batch(uuid,timestamptz,numeric,text,numeric,text,text)` como una sobrecarga de seis argumentos, mientras que el SQL guardado incluye un `DROP FUNCTION` para la firma antigua y una creación con siete argumentos. Esto requiere comparar las definiciones completas; la presencia del registro no prueba que la parte DROP se haya ejecutado.
-3. `20261223223605_recipe_obsolete_lifecycle`: el comentario dice “no aplicado a ninguna base”, pero Production contiene la constraint `lab_media_recipes_approval_metadata_check` con condición para `obsolete` y la RPC `public.mark_lab_media_recipe_obsolete`, además de funciones de protección relacionadas. Debe compararse el cuerpo real de cada función y trigger para establecer si deriva de esta sentencia o de otra aplicación independiente.
+#### 1. `20261223023646_lab_management_integrity_workflows`
 
-**Conclusión:** las filas del ledger, los comentarios de los archivos y el estado vivo deben cotejarse objeto por objeto. No marcar estas tres entradas como definitivamente aplicadas o no aplicadas, no reejecutarlas, no repararlas y no incluirlas en un replay hasta cerrar esta comparación.
+El encabezado archivado dice que la migración no fue aplicada. Sin embargo, los efectos principales están presentes:
 
+- Coincidencia exacta del cuerpo SQL para `private.lab_enforce_batch_lineage()`, `public.create_lab_media_recipe(...)`, `public.request_lab_media_recipe_review(...)`, `public.review_lab_media_recipe(...)` y `private.lab_audit_quality_record_changes()`.
+- Están presentes los seis triggers declarados por la sentencia: genealogía de lotes, revisión de recetas, auditoría de calidad, inmutabilidad de recetas aprobadas, inmutabilidad de componentes y protección contra eliminación.
+- Existe `public.lab_quality_record_history`, con RLS habilitado, política SELECT limitada a owner/admin/technician/viewer e índice `lab_quality_record_history_lookup_idx`. La tabla tiene 0 filas en el momento de la consulta.
+- Existen las columnas `approved_by` y `approved_at` en recetas.
+- Las cuatro funciones originales de protección del ciclo de recetas ya no conservan el cuerpo inicial de esta sentencia: fueron sustituidas por la evolución posterior de `recipe_obsolete_lifecycle`. Sus definiciones actuales coinciden con esa sentencia posterior.
+
+**Resultado:** los objetos principales de esta migración están corroborados en el esquema vivo. No se puede concluir por el catálogo si el DDL se ejecutó por esta entrada del ledger o por otra vía.
+
+#### 2. `20261223023648_subculture_quantity_transfer`
+
+Las dos sobrecargas presentes de `public.create_subculture_batch` coinciden exactamente con los cuerpos archivados:
+
+- Firma de siete argumentos: incluye `p_conversion_factor` y realiza la transferencia con conversión.
+- Firma de seis argumentos: el propio SQL la vuelve a crear después del `DROP FUNCTION` inicial como adaptador de compatibilidad. Rechaza cambios de unidad y llama a la firma nueva con factor 1.
+
+Ambas firmas permiten ejecución a `authenticated` y no a `anon`.
+
+**Resultado:** la presencia simultánea de las dos firmas es intencional según el SQL; no es evidencia de una ejecución parcial ni una contradicción. El comentario que limita el uso a una rama aislada sigue siendo una advertencia de procedencia, no una descripción fiable del estado actual.
+
+#### 3. `20261223223605_recipe_obsolete_lifecycle`
+
+Los cinco cuerpos de función de la sentencia coinciden exactamente con las definiciones vivas:
+
+- `private.lab_guard_media_recipe_review_fields()`
+- `private.lab_prevent_approved_media_recipe_changes()`
+- `private.lab_prevent_approved_media_component_changes()`
+- `private.lab_prevent_approved_media_recipe_delete()`
+- `public.mark_lab_media_recipe_obsolete(uuid)`
+
+La restricción `lab_media_recipes_approval_metadata_check` permite `obsolete` como estado terminal conservando los datos de aprobación. También están presentes los triggers de revisión, inmutabilidad de receta, inmutabilidad de componentes y protección contra eliminación.
+
+**Resultado:** el ciclo de obsolescencia está efectivamente representado en Production y sus objetos verificados coinciden con el SQL archivado. El comentario “no aplicado a ninguna base” contradice el esquema vivo.
+
+### Dictamen actualizado de procedencia
+
+- **Cotejo del estado de objetos: cerrado para los tres registros.** No queda pendiente la comprobación objeto por objeto que originó esta alerta.
+- **Vía histórica exacta de aplicación: no demostrable solo con el catálogo.** Las coincidencias prueban que el estado efectivo está presente, no si se ejecutó mediante la migración registrada, SQL manual u otra automatización.
+- Los tres registros deben tratarse como **efectos presentes en Production**, no como migraciones pendientes de ejecutar.
+- No reejecutar, reparar ni eliminar las entradas del ledger. La corrección de comentarios o de trazabilidad histórica requiere evidencia externa de despliegue (PR, CI, historial de cambios o registro operativo).
+- Este cierre no convierte el historial global de Production en un baseline reproducible ni autoriza `db push`, merge o despliegue.
 ## 6. Comparación con Pilot
 
 Pilot registra cuatro migraciones:
