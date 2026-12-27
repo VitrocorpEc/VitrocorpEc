@@ -198,3 +198,26 @@ El inventario de los 66 registros de Production, clasificados por dominio, está
 Las tres migraciones revisadas —integridad de lotes/formulaciones/calidad, transferencia de cantidades entre lotes y ciclo de obsolescencia de formulaciones— son **funcionalidad del sistema de laboratorio, no de Academy**. Sus objetos están presentes en Production y las definiciones comprobadas coinciden con el SQL archivado o su evolución posterior. La vía histórica exacta de aplicación no se puede demostrar solo con el catálogo. Estos registros quedan fuera del baseline y de los bloqueos de lanzamiento Academy; no reejecutar ni reparar esas entradas.
 
 El manifiesto es una auditoría global, no una cadena de replay. Para Academy, el siguiente trabajo es identificar sus dependencias compartidas reales, en particular las de autenticación y autorización. La reconciliación de todo el backend Lab solo será necesaria si el repositorio pasa a gobernar también ese dominio. No ejecutar `db push` ni promover cambios hasta validar el baseline académico.
+
+## Baseline Academy — alcance y fuentes históricas recuperadas
+
+La especificación delimitada del baseline está en [ACADEMY-BASELINE-SPEC.md](../ACADEMY-BASELINE-SPEC.md); su inventario automático está en [ACADEMY-BASELINE-MANIFEST.json](../ACADEMY-BASELINE-MANIFEST.json).
+
+### Recuperación de fuentes — 27/12/2026
+
+Se recuperaron desde `supabase_migrations.schema_migrations` de Production y se añadieron a esta carpeta **14 migraciones Academy y 2 dependencias compartidas**. Las 16 versiones se compararon contra el SQL almacenado: 15 coinciden exactamente; `20261120223304_secure_single_admin_access.sql` se sanitizó para retirar el INSERT que otorgaba administración a un UUID Auth fijo. El administrador se provisionará por separado. No quedó ningún UUID de usuario en esa migración.
+
+La migración global `20261121071603_revoke_client_truncate_on_public_tables` se mantiene fuera del baseline Academy porque afecta todo el esquema `public`. También permanecen excluidas las seis migraciones de QA temporal, la de ebooks y las 41 del dominio Lab/otros.
+
+### Dos migraciones que requieren especial atención
+
+- `20261227230721_harden_course_select_policy_require_published_active_enrollment.sql` está aplicada y registrada en Production y Pilot.
+- `20261223181241_lesson_progress_publication_gate.sql` está aplicada en Pilot, pero no en Production. El archivo permanece en la rama porque forma parte de PR #11; no autoriza a aplicarla en Production.
+
+Por eso, **no ejecutar `supabase db push` desde esta rama contra Production**. El directorio contiene una migración que Production aún no registra y su aplicación necesita una decisión independiente.
+
+### Estado del baseline
+
+Las fuentes históricas ya están versionadas, pero el baseline sigue incompleto: Production tiene `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)` sin registro histórico en el ledger; además hay divergencias en emisión de certificados, default del código de certificado, políticas de progreso y configuración Storage. El detalle está en la especificación.
+
+No existe aún `supabase/config.toml` en esta rama. La configuración de CLI y el destino remoto deben definirse explícitamente antes de validar o ejecutar comandos de migración. No hubo DDL aplicado, cambios de datos, `migration repair`, `db push`, merge ni despliegue durante esta recuperación.
