@@ -189,3 +189,10 @@ El archivo `20261223181241_lesson_progress_publication_gate.sql` ya existente en
 - Este branch parte del head de PR #11 para conservar el aula integrada. No modifica `main`, no fusiona PR #11 y no despliega Vercel.
 
 Fuentes: [Supabase — Deploy database migrations](https://supabase.com/docs/guides/deployment/database-migrations) · [Supabase CLI — migration repair](https://supabase.com/docs/reference/cli/supabase-migration-repair).
+
+
+## Inventario del historial compartido de Production
+
+El inventario de los 66 registros de Production, clasificados por dominio y con tres entradas de laboratorio señaladas para reconciliación por objeto, está en [PRODUCTION-LEDGER-INVENTORY.md](./PRODUCTION-LEDGER-INVENTORY.md).
+
+Ese documento es un manifiesto de auditoría, no una cadena de replay ni una autorización para ejecutar migraciones. El ledger, los comentarios fuente y el catálogo vivo deben compararse antes de cualquier reparación o despliegue.
