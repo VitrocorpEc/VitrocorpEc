@@ -213,7 +213,7 @@
     "Choose canonical certificate pass thresholds and whether latest attempt or any reviewed attempt qualifies.",
     "Review per-user/course advisory lock added to Pilot admin_review_payment_submission.",
     "Decide whether virtual lab resource catalogue, module covers, Markdown lesson storage and certificate revocation are launch scope.",
-    "Capture private.academy_payment_settings and private.get_bank_transfer_details in versioned schema source without banking data.",
+    "Review and validate the existing candidate for private.academy_payment_settings and private.get_bank_transfer_details(uuid), then convert it to a timestamped migration using the approved CLI workflow.",
     "Recover the current Production DDL for private.academy_payment_settings and private.get_bank_transfer_details(uuid), which are absent from the Production migration ledger.",
     "Confirm the current Production certificate_code default and reconcile it with the historical migration before claiming replay equivalence.",
     "Create and validate a local/Restore-Test baseline only after the out-of-ledger objects and function drift are resolved; no local command was run during this work."
@@ -280,11 +280,13 @@
       "object": "private.academy_payment_settings",
       "production_rows": 1,
       "pilot_rows": 0,
-      "required_action": "Capture table DDL and grants without exporting row data; provision the banking values separately."
+      "required_action": "Review and validate the captured DDL candidate; provision the bank settings row separately and never export its values.",
+      "candidate_file": "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql"
     },
     {
       "object": "private.get_bank_transfer_details(uuid)",
-      "required_action": "Capture exact function source, ACL and search_path; its body reads private bank settings only for the authenticated owner of a pending/under_review bank-transfer payment."
+      "required_action": "Review and validate the captured function, ACL and search_path in the same candidate file before converting it to a timestamped migration.",
+      "candidate_file": "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql"
     }
   ],
   "production_drift": {
