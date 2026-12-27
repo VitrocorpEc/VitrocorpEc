@@ -176,7 +176,7 @@ El código de PR #11 sí consume `courses.cover_image_url`, columna que existe e
 
 En ambos proyectos `public.verify_academy_certificate(text)` permite ejecución pública y la definición viva enmascara el nombre del estudiante. **La migración histórica recuperada no enmascara ese nombre** y devuelve `student_name` sin transformación. Al reconstruir el baseline, preservar la versión enmascarada y no restaurar el comportamiento histórico más expositivo. La función `private.get_bank_transfer_details(uuid)` existe en ambos y requiere autenticación/propiedad de la solicitud.
 
-También se confirma el drift de emisión de certificados: el SQL histórico establece `certificate_code` con `gen_random_bytes(6)`, mientras Production usa `gen_random_bytes(16)`. El RPC histórico `admin_issue_academy_certificate` solo exige matrícula vigente, curso publicado y completar todas las sesiones publicadas; Production añadió criterios de aprobación de tareas/evaluaciones al 65%, y Pilot usa 70% para tareas, 2/3 para evaluaciones y considera la última entrega. El baseline debe adoptar una regla funcional explícita, no reemplazar silenciosamente estas versiones.
+También se confirma el drift de emisión de certificados: el SQL histórico establece `certificate_code` con `gen_random_bytes(6)`, pero los catálogos vivos de Production y Pilot usan actualmente `gen_random_bytes(16)`. Para reproducir el entorno de lanzamiento, el baseline técnico conservará 16 bytes. El RPC histórico `admin_issue_academy_certificate` solo exige matrícula vigente, curso publicado y completar todas las sesiones publicadas. La función viva de Production añade aprobación de todas las tareas/evaluaciones publicadas con umbral del 65% y acepta cualquier entrega calificada que cumpla el umbral; Pilot exige 70% en la última entrega de cada tarea y 2/3 en evaluaciones. Como Production es la referencia de compatibilidad, el baseline inicial reproducirá su función del 65%; cualquier cambio futuro al umbral o a la regla de última entrega será una decisión de política académica separada, no una sustitución silenciosa por la versión de Pilot.
 
 ### Diferencias en políticas y Storage
 
@@ -189,7 +189,7 @@ También se confirma el drift de emisión de certificados: el SQL histórico est
 
 1. **Completado:** recuperar/versionar los 14 SQL históricos Academy y las dos dependencias compartidas; eliminar del archivo portable el INSERT de administrador con UUID fijo. Mantener la migración global TRUNCATE fuera del baseline Academy.
 2. **Candidato capturado, pendiente de validación:** `supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql` contiene el DDL de `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)` sin datos bancarios. Revisarlo, validarlo localmente y convertirlo en una migración con timestamp usando el flujo CLI aprobado; el candidato no se ha ejecutado.
-3. Resolver la divergencia de `admin_issue_academy_certificate` y el default de `academy_certificates.certificate_code` antes de declarar que el replay reproduce Production.
+3. Para reproducir Production, conservar su `admin_issue_academy_certificate` vivo (umbral 65%) y el default vivo de 16 bytes; documentar por separado cualquier cambio futuro de la política de aprobación. No copiar la variante Pilot en el baseline inicial.
 4. Definir la promoción de `lesson_progress_publication_gate` a Production, previa revisión y autorización.
 5. Alinear la concesión de `public.is_current_user_admin()` en Pilot y revisar el hardening de concurrencia del RPC de aprobación de pagos.
 6. Decidir si recursos virtuales, covers de módulos, Markdown por sesión y revocación de certificados son parte del lanzamiento o una segunda fase.
@@ -197,3 +197,59 @@ También se confirma el drift de emisión de certificados: el SQL histórico est
 8. Mantener Storage buckets/policies como configuración explícita y verificar los límites/MIME resultantes.
 
 **No ejecutar todavía `supabase db push`, `migration repair`, ni merge/deploy.** Las fuentes históricas ya están en GitHub, pero el directorio no es aún un baseline ejecutable: faltan los objetos fuera del ledger y resolver las divergencias de funciones/columnas entre Production y Pilot. El documento y su manifiesto son una especificación auditable, no una autorización de replay. Production, Pilot, PR #11 y los datos de negocio permanecen sin cambios por este trabajo.
+
+
+## 7. Cotejo de solo lectura de los cuatro pendientes — 27/12/2026
+
+Se reconsultaron Production y Pilot mediante consultas SQL de solo lectura. Ambos proyectos están ACTIVE_HEALTHY y ejecutan PostgreSQL 17. El cotejo no modificó tablas, datos, permisos, migraciones, buckets ni objetos de Storage.
+
+### 7.1 Configuración bancaria fuera del ledger
+
+- private.academy_payment_settings existe en ambos proyectos con las mismas seis columnas, PRIMARY KEY (setting_key), CHECK (setting_key = bank_transfer) y RLS habilitado.
+- authenticated tiene USAGE sobre el esquema private, pero no CREATE; anon no tiene CREATE. La tabla no concede privilegios directos a clientes: los grants de tabla visibles pertenecen solo a postgres.
+- private.get_bank_transfer_details(uuid) pertenece a postgres, es SECURITY DEFINER, permite EXECUTE a authenticated y lo niega a anon. Comprueba auth.uid(), propiedad de la solicitud, método bank_transfer y estado pending/under_review antes de devolver los datos bancarios.
+- El candidato de reconciliation reproduce el DDL y la definición viva de Production, sin exportar la fila bancaria. No está validado por replay en Restore-Test.
+- Pilot presenta una diferencia de integridad de texto: sus mensajes de error guardan ?? en lugar de caracteres acentuados (por ejemplo, sesi??n y a??n). La lógica de autorización/datos consultada coincide en lo sustancial, pero la función no tiene hash ni texto idéntico a Production. No sobrescribir Pilot silenciosamente con el candidato de Production; corregir y validar esa codificación por separado.
+
+### 7.2 Certificados: baseline técnico y extensión Pilot
+
+- El default vivo de certificate_code es gen_random_bytes(16) tanto en Production como en Pilot; la migración histórica original decía 6 bytes. Para un replay fiel del entorno de lanzamiento se conserva el default vivo de 16 bytes.
+- La función de emisión de Production requiere matrícula vigente, curso publicado, completar todas las sesiones publicadas y aprobar tareas/evaluaciones publicadas con al menos 65%. Para tareas acepta una entrega revisada que cumpla el umbral, aunque exista otra posterior.
+- Pilot usa 70% para la última entrega de cada tarea y 2/3 para evaluaciones. Production es la referencia técnica del primer baseline; la política de aprobación se registra como criterio funcional que puede revisarse antes de emitir certificados reales.
+- verify_academy_certificate(text) está expuesta para verificación pública en ambos proyectos y enmascara cada palabra del nombre del estudiante (inicial + ***). Conservar esta protección; no restaurar la función histórica que exponía el nombre completo.
+- Las columnas revoked_at, revoked_by, revocation_reason y admin_revoke_academy_certificate(...) solo existen en Pilot. Se clasifican como extensión de ciclo de vida de certificados, fuera del baseline mínimo compatible con Production.
+
+### 7.3 Progreso y gate de publicación
+
+- Production conserva cuatro políticas RLS de lesson_progress, pero sus políticas INSERT/UPDATE solo comprueban propietario y matrícula activa/vigente; no validan publicación de curso, módulo y lección. No hay trigger de identidad sobre esa tabla.
+- Pilot mantiene cuatro políticas, pero las reglas INSERT/UPDATE también exigen curso, módulo y lección publicados. Tiene además academy_lesson_progress_identity_guard como BEFORE UPDATE para proteger id, user_id, lesson_id y created_at.
+- Esto confirma que 20261223181241_lesson_progress_publication_gate.sql está aplicado solo en Pilot. Se mantiene fuera del baseline fiel a Production y como hardening separado para promoción controlada, posterior a Restore-Test y a autorización explícita para Production.
+
+### 7.4 Storage y políticas
+
+Configuración viva de los buckets principales:
+
+| Bucket | Production | Pilot |
+| --- | --- | --- |
+| academy-payment-proofs | Privado, 5 MiB, PDF/JPEG/PNG/WEBP | Igual |
+| academy-assignment-submissions | Privado, 10 MiB, PDF/JPEG/PNG/WEBP | Igual |
+| academy-course-materials | Privado, 50 MiB, PDF/Markdown/texto | Privado, 10 MiB, sin MIME allowlist |
+
+- Production tiene 8 políticas Academy identificadas en storage.objects; Pilot tiene 10.
+- La política de administración de academy-course-materials en Production requiere administrador y que el primer segmento de la ruta sea un ID de curso existente. La política de Pilot solo requiere administrador y bucket, sin validar que la ruta corresponda a un curso existente. La condición de Production es la referencia segura.
+- Pilot tiene un cuarto bucket academy-course-covers, público, de 5 MiB y solo imágenes; Production no lo tiene. Se considera extensión opcional, no necesaria para el baseline mínimo.
+- El baseline debe versionar expresamente los tres buckets privados, sus límites/MIME y las políticas de Production. No copiar objetos ni archivos de usuarios.
+
+### 7.5 Dependencias compartidas y pagos
+
+- public.is_current_user_admin() tiene el mismo cuerpo lógico en los dos proyectos (select private.is_admin()), pero Production niega EXECUTE a anon; Pilot lo concede a anon y service_role. Para paridad, Pilot debe retirar la concesión adicional a anon antes de promover la aplicación.
+- public.admin_review_payment_submission(...) de Production no contiene bloqueo advisory por usuario/curso. Pilot sí serializa aprobaciones con pg_advisory_xact_lock antes de comprobar matrículas activas. Es una mejora de concurrencia candidata; no se repitió el E2E de pago ya cerrado y no se promovió el cambio.
+- academy_virtual_lab_resources es una extensión didáctica de Academy exclusiva de Pilot; no es una tabla del sistema de gestión del laboratorio. Se mantiene fuera del baseline mínimo mientras la versión de lanzamiento no la consuma.
+
+### Resultado y límites
+
+El cotejo está completo a nivel de catálogo, funciones, permisos, políticas RLS y configuración de buckets. Se ha identificado qué versión debe reproducir el baseline fiel a Production y qué diferencias quedan como hardening o extensiones.
+
+El baseline ejecutable aún no está cerrado: el candidato bancario requiere validación de replay en Restore-Test; las migraciones históricas deben ordenarse y validarse en una base vacía; Storage debe empaquetarse como configuración reproducible; y debe validarse que el replay respete políticas y funciones vivas sin datos reales. No ejecutar db push, migration repair, merge, deploy ni cambios en Production como consecuencia de este cotejo.
+
+La documentación actual de Supabase CLI v3 indica que los comandos DB apuntan a local por defecto y requieren --remote para destinos alojados; los cambios alojados piden confirmación. Cualquier futura instrucción debe fijar el destino de forma explícita. Referencias: [CLI v3](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3) y [database migrations](https://supabase.com/docs/guides/local-development/database-migrations).
