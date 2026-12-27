@@ -1,0 +1,19 @@
+# CONFIGURATION FRAGMENT ONLY — NOT A complete supabase/config.toml.
+# Captured from Production on 2026-12-27 for review and local baseline replay.
+# This file is under supabase/reconciliation/ and is NOT auto-loaded by the CLI.
+# Do not use it to mutate an existing hosted project without explicit approval.
+
+[storage.buckets.academy-payment-proofs]
+public = false
+file_size_limit = "5MiB"
+allowed_mime_types = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
+
+[storage.buckets.academy-assignment-submissions]
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
+
+[storage.buckets.academy-course-materials]
+public = false
+file_size_limit = "50MiB"
+allowed_mime_types = ["application/pdf", "text/markdown", "text/plain"]
