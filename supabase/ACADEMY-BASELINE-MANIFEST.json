@@ -287,8 +287,8 @@
   ],
   "production_drift": {
     "public.academy_certificates.certificate_code_default": {
-      "historical_migration": "VC- plus gen_random_bytes(6)",
-      "production_live": "VC- plus gen_random_bytes(16)",
+      "historical_migration": "('VC-' || upper(encode(gen_random_bytes(6),'hex')))",
+      "production_live": "('VC-'::text || upper(encode(gen_random_bytes(16), 'hex'::text)))",
       "status": "unresolved"
     },
     "public.admin_issue_academy_certificate(uuid,uuid,text)": {
@@ -305,6 +305,12 @@
     "private.get_bank_transfer_details(uuid)": {
       "source": "Production catalog only; not represented in the 66 migration records; used by academy.html",
       "status": "DDL/ACL/search_path capture required"
+    },
+    "public.verify_academy_certificate(text)": {
+      "historical_migration": "Returns full student_name directly.",
+      "production_live": "Public verification RPC returns a masked student name; Pilot is also masked.",
+      "anon_execute": true,
+      "treatment": "Preserve masking in any baseline reconstruction; do not replay the historical unmasked function body as the final state."
     }
   }
 }
