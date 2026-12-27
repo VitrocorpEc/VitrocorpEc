@@ -183,8 +183,8 @@ El archivo `20261223181241_lesson_progress_publication_gate.sql` ya existente en
 
 ### Límites de sincronización
 
-- Esta carpeta todavía no constituye el historial completo ni un baseline reproducible del backend compartido de VitroCorp.
-- Production contiene migraciones de Academy, seguridad compartida, QA temporal, ebooks y laboratorio/otros dominios. No copiar/reproducir esas migraciones indiscriminadamente en un proyecto dedicado a Academy.
+- Esta carpeta todavía no constituye el historial completo del backend global. El baseline que se está preparando tiene alcance exclusivo de Academy; no necesita incorporar los dominios de laboratorio, ebooks ni QA temporal.
+- Production contiene migraciones de Academy, seguridad compartida, QA temporal, ebooks y laboratorio/otros dominios. Para un baseline de Academy, excluir los 41 registros de laboratorio/otros dominios, el catálogo de ebooks y los accesos temporales de QA; revisar solo las dependencias de seguridad/autorización que se demuestren necesarias.
 - No ejecutar `supabase db push` ni automatizar promoción de migraciones mientras no se establezca un baseline completo y sus dependencias.
 - Este branch parte del head de PR #11 para conservar el aula integrada. No modifica `main`, no fusiona PR #11 y no despliega Vercel.
 
@@ -193,6 +193,8 @@ Fuentes: [Supabase — Deploy database migrations](https://supabase.com/docs/gui
 
 ## Inventario del historial compartido de Production
 
-El inventario de los 66 registros de Production, clasificados por dominio, está en [PRODUCTION-LEDGER-INVENTORY.md](./PRODUCTION-LEDGER-INVENTORY.md). El cotejo objeto por objeto de las tres entradas ambiguas de laboratorio se completó el 27/12/2026: los efectos principales están presentes en el catálogo vivo y las funciones comprobadas coinciden con el SQL archivado o su evolución posterior. La vía histórica exacta de aplicación no queda demostrada solo con el catálogo.
+El inventario de los 66 registros de Production, clasificados por dominio, está en [PRODUCTION-LEDGER-INVENTORY.md](./PRODUCTION-LEDGER-INVENTORY.md). Allí se identifican 41 registros de laboratorio/otros dominios, separados de las 15 migraciones Academy y de las 3 de seguridad compartida.
 
-Ese documento es un manifiesto de auditoría, no una cadena de replay ni una autorización para ejecutar migraciones. No reejecutar ni reparar esas tres entradas. El historial global y las dependencias compartidas aún deben reconciliarse antes de cualquier `db push` o despliegue.
+Las tres migraciones revisadas —integridad de lotes/formulaciones/calidad, transferencia de cantidades entre lotes y ciclo de obsolescencia de formulaciones— son **funcionalidad del sistema de laboratorio, no de Academy**. Sus objetos están presentes en Production y las definiciones comprobadas coinciden con el SQL archivado o su evolución posterior. La vía histórica exacta de aplicación no se puede demostrar solo con el catálogo. Estos registros quedan fuera del baseline y de los bloqueos de lanzamiento Academy; no reejecutar ni reparar esas entradas.
+
+El manifiesto es una auditoría global, no una cadena de replay. Para Academy, el siguiente trabajo es identificar sus dependencias compartidas reales, en particular las de autenticación y autorización. La reconciliación de todo el backend Lab solo será necesaria si el repositorio pasa a gobernar también ese dominio. No ejecutar `db push` ni promover cambios hasta validar el baseline académico.
