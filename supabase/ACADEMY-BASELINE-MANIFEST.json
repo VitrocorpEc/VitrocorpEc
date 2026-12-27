@@ -8,7 +8,9 @@
     "executable_baseline_complete": false,
     "production_ddl_written": false,
     "source_history_files_recovered": true,
-    "source_history_files_verified": 16
+    "source_history_files_verified": 16,
+    "out_of_ledger_candidate_captured": true,
+    "out_of_ledger_candidate_validated": false
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -312,5 +314,16 @@
       "anon_execute": true,
       "treatment": "Preserve masking in any baseline reconstruction; do not replay the historical unmasked function body as the final state."
     }
+  },
+  "out_of_ledger_candidate_file": {
+    "path": "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql",
+    "objects": [
+      "private.academy_payment_settings",
+      "private.get_bank_transfer_details(uuid)"
+    ],
+    "contains_bank_data": false,
+    "kind": "review-only SQL capture; not a timestamped migration",
+    "executed": false,
+    "next_step": "Review, validate in Restore-Test/local, then create a proper versioned migration via the approved Supabase CLI workflow."
   }
 }
