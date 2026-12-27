@@ -7,7 +7,9 @@ Corte de auditoría: 27/12/2026. Proyectos consultados en solo lectura:
 
 ## Estado del trabajo
 
-**Alcance e inventario del baseline: definidos. Baseline SQL reproducible: todavía no cerrado.**
+**Alcance del baseline: definido. Fuentes históricas: recuperadas y versionadas. Baseline SQL reproducible: todavía no cerrado.**
+
+Se recuperaron 14 migraciones Academy y 2 dependencias compartidas desde el ledger de Production y se compararon con las sentencias guardadas: las 16 versiones quedaron verificadas; la migración de seguridad de administrador se sanitizó para no sembrar un UUID de usuario fijo. La carpeta ahora contiene además el gate de progreso (Pilot solamente) y el hardening de visibilidad de cursos.
 
 Este documento identifica los objetos de Academy y sus dependencias. No es una migración ejecutable, no incluye datos de estudiantes ni de pagos y no autoriza `db push`.
 
@@ -126,6 +128,20 @@ Production tiene 15 registros Academy. Esta es la cadena que debe recuperarse de
 
 La rama de GitHub ya incluye la migración `20261227230721`; las fuentes históricas anteriores no estaban versionadas en el repositorio base. La migración `20261223181241_lesson_progress_publication_gate.sql` de PR #11 es otra pieza: está aplicada y validada en Pilot, pero **no está aplicada en Production**.
 
+### Fuentes históricas recuperadas a GitHub — 27/12/2026
+
+Se versionaron en `supabase/migrations/`:
+
+- 14 archivos de migración Academy desde el ledger Production, con comparación exacta del contenido de sus sentencias almacenadas.
+- 2 dependencias de seguridad compartida: `secure_single_admin_access` y `add_authenticated_admin_status_check`.
+- La migración `secure_single_admin_access` se modificó intencionalmente para eliminar el INSERT de una identidad Auth fija. La membresía administrativa se provisiona aparte, cuando la cuenta exista. No queda UUID de usuario fijo en el archivo.
+- La migración global `revoke_client_truncate_on_public_tables` no se incorporó porque afecta permisos de todas las tablas `public`, no solo Academy.
+
+Los 16 archivos recuperados pasaron una comparación de contenido contra las sentencias del ledger; 15 son idénticos y el de seguridad compartida solo difiere en la eliminación documentada del seed administrativo. El SQL no se aplicó a ninguna base.
+
+**Advertencia de promoción:** la carpeta también contiene `20261223181241_lesson_progress_publication_gate.sql`, aún pendiente en Production. Por tanto, el directorio completo no debe enviarse mediante `db push` a Production hasta resolver y autorizar expresamente esa migración y completar los objetos fuera de ledger.
+
+
 ### Dependencias compartidas del historial
 
 - `20261120223304 secure_single_admin_access`: necesaria para `private.admin_users`, `private.is_admin()` y las políticas de administración. Su inserción de un UUID de usuario específico debe separarse del baseline portable.
@@ -169,7 +185,7 @@ En ambos proyectos `public.verify_academy_certificate(text)` permite ejecución 
 
 ## 6. Criterios para cerrar el baseline ejecutable
 
-1. Recuperar/versionar los SQL históricos de Academy y las dos dependencias compartidas, eliminando del bootstrap el INSERT de administrador específico.
+1. **Completado:** recuperar/versionar los 14 SQL históricos Academy y las dos dependencias compartidas; eliminar del archivo portable el INSERT de administrador con UUID fijo. Mantener la migración global TRUNCATE fuera del baseline Academy.
 2. Capturar los objetos actuales de Production que no están en el ledger, en particular `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)`, sin exportar su fila bancaria.
 3. Resolver la divergencia de `admin_issue_academy_certificate` y el default de `academy_certificates.certificate_code` antes de declarar que el replay reproduce Production.
 4. Definir la promoción de `lesson_progress_publication_gate` a Production, previa revisión y autorización.
@@ -178,4 +194,4 @@ En ambos proyectos `public.verify_academy_certificate(text)` permite ejecución 
 7. Validar la secuencia completa en Restore-Test/local y comprobar que reconstruye el esquema previsto, sin copiar datos de usuarios, pagos, matrículas o certificados.
 8. Mantener Storage buckets/policies como configuración explícita y verificar los límites/MIME resultantes.
 
-**No ejecutar todavía `supabase db push`, `migration repair`, ni merge/deploy.** El documento y su manifiesto son una especificación auditable, no un archivo de migración. Production, Pilot, PR #11 y los datos de negocio permanecen sin cambios por este trabajo.
+**No ejecutar todavía `supabase db push`, `migration repair`, ni merge/deploy.** Las fuentes históricas ya están en GitHub, pero el directorio no es aún un baseline ejecutable: faltan los objetos fuera del ledger y resolver las divergencias de funciones/columnas entre Production y Pilot. El documento y su manifiesto son una especificación auditable, no una autorización de replay. Production, Pilot, PR #11 y los datos de negocio permanecen sin cambios por este trabajo.
