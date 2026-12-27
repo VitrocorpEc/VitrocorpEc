@@ -6,7 +6,9 @@
     "object_scope_defined": true,
     "production_schema_reconciled": false,
     "executable_baseline_complete": false,
-    "production_ddl_written": false
+    "production_ddl_written": false,
+    "source_history_files_recovered": true,
+    "source_history_files_verified": 16
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -209,7 +211,10 @@
     "Choose canonical certificate pass thresholds and whether latest attempt or any reviewed attempt qualifies.",
     "Review per-user/course advisory lock added to Pilot admin_review_payment_submission.",
     "Decide whether virtual lab resource catalogue, module covers, Markdown lesson storage and certificate revocation are launch scope.",
-    "Capture private.academy_payment_settings and private.get_bank_transfer_details in versioned schema source without banking data."
+    "Capture private.academy_payment_settings and private.get_bank_transfer_details in versioned schema source without banking data.",
+    "Recover the current Production DDL for private.academy_payment_settings and private.get_bank_transfer_details(uuid), which are absent from the Production migration ledger.",
+    "Confirm the current Production certificate_code default and reconcile it with the historical migration before claiming replay equivalence.",
+    "Create and validate a local/Restore-Test baseline only after the out-of-ledger objects and function drift are resolved; no local command was run during this work."
   ],
   "exclusions": {
     "lab_migrations": 41,
@@ -229,5 +234,45 @@
     "public.assessment_attempts rows",
     "public.academy_certificates rows",
     "storage.objects rows/files"
+  ],
+  "source_recovery": {
+    "production_academy_history_files_recovered": 14,
+    "shared_security_dependency_files_recovered": 2,
+    "exact_statement_matches": 15,
+    "intentionally_sanitized_files": [
+      {
+        "file": "20261120223304_secure_single_admin_access.sql",
+        "change": "Removed the INSERT that seeded a fixed auth.users UUID into private.admin_users; replaced it with comments that admin membership is provisioned separately.",
+        "reason": "A portable schema migration must not grant administrator access to a hard-coded account.",
+        "remaining_user_uuid_literals": 0
+      }
+    ],
+    "production_only_versions_already_present_in_branch": [
+      "20261227230721"
+    ],
+    "pilot_only_pending_production": [
+      "20261223181241"
+    ],
+    "global_migration_excluded": [
+      "20261121071603_revoke_client_truncate_on_public_tables"
+    ],
+    "verified_against": "Production supabase_migrations.schema_migrations.statements",
+    "ddl_applied_by_this_recovery": false
+  },
+  "repository_state": {
+    "config_toml_present": false,
+    "config_toml_note": "No supabase/config.toml has been added; project CLI configuration and target mapping remain an explicit setup decision."
+  },
+  "out_of_ledger_objects": [
+    {
+      "object": "private.academy_payment_settings",
+      "production_rows": 1,
+      "pilot_rows": 0,
+      "required_action": "Capture table DDL and grants without exporting row data; provision the banking values separately."
+    },
+    {
+      "object": "private.get_bank_transfer_details(uuid)",
+      "required_action": "Capture exact function source, ACL and search_path; its body reads private bank settings only for the authenticated owner of a pending/under_review bank-transfer payment."
+    }
   ]
 }
