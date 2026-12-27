@@ -157,25 +157,25 @@ Esta migración contiene la sentencia aplicada y verificada en los dos proyectos
 | Proyecto | Versión | Nombre | Estado |
 | --- | --- | --- | --- |
 | Production `saxwbaiebvqfltumuqqo` | `20261227230721` | `harden_course_select_policy_require_published_active_enrollment` | Aplicada |
-| Pilot `pbhqkrwqujkpbawclhfs` | `20261227230651` | `harden_course_select_policy_require_published_active_enrollment` | Aplicada |
+| Pilot `pbhqkrwqujkpbawclhfs` | `20261227230721` | `harden_course_select_policy_require_published_active_enrollment` | Aplicada; versión normalizada en el ledger |
 
 Ambos ledgers contienen una sentencia de 548 bytes y la misma huella SHA-256 de la sentencia:
 
 `a9402b953d4869031849da10f7c180af951eba2cac16268c054270f87038b3b5`.
 
-El archivo usa `20261227230721` como versión canónica porque ya es la versión registrada en Production. Pilot necesita normalizar únicamente su historial para que el mismo archivo represente el estado aplicado.
+El archivo usa `20261227230721` como versión canónica, registrada ahora en Production y Pilot. El ledger de Pilot fue normalizado el 27/12/2026 cambiando solo `version` de `20261227230651` a `20261227230721`; la sentencia y el resto de metadatos se conservaron intactos. Se verificó posteriormente mediante `list_migrations` y comparación de hash. La operación se hizo en una transacción SQL directa porque el conector no expone el subcomando CLI `migration repair`; no se volvió a ejecutar el DDL.
 
-### Normalización pendiente del historial Pilot (solo ledger; NO ejecutar todavía)
+### Normalización del historial Pilot (solo ledger; completada 27/12/2026)
 
-Supabase CLI documenta `migration repair` con los estados `applied` y `reverted`: `reverted` retira el registro de una versión y `applied` registra una versión como aplicada sin ejecutar su SQL. El procedimiento propuesto, después de revisar este branch y confirmar el archivo, es:
+El conector de esta sesión no expone el subcomando CLI `supabase migration repair`. Se normalizó el ledger de Pilot mediante una única transacción SQL con guardas: exigir una fila antigua exacta y ausencia de la versión canónica, actualizar solo `version`, y abortar si el número de filas no era exactamente uno. No se reejecutó el DDL.
 
-```bash
-supabase migration repair 20261227230651 --status reverted --remote=pbhqkrwqujkpbawclhfs
-supabase migration repair 20261227230721 --status applied --remote=pbhqkrwqujkpbawclhfs
-supabase migration list --remote=pbhqkrwqujkpbawclhfs
-```
+Comprobación posterior:
+- Production y Pilot muestran una sola fila con versión `20261227230721`.
+- Cada fila conserva 1 sentencia / 548 bytes.
+- Huella SHA-256 en ambos: `a9402b953d4869031849da10f7c180af951eba2cac16268c054270f87038b3b5`.
+- La versión antigua `20261227230651` ya no aparece en `list_migrations` de Pilot.
 
-Estas órdenes no se han ejecutado. Antes de ejecutarlas, comprobar que la migración canónica existe localmente y comparar el SQL del archivo con la sentencia almacenada en ambos ledgers. La reparación modifica solo el historial de migraciones; no sustituye la validación posterior del esquema/políticas.
+La reparación de historial no certifica por sí sola que el esquema completo de Production y Pilot sea idéntico.
 
 ### Migración del gate de progreso
 
