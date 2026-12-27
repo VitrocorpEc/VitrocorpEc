@@ -142,3 +142,50 @@ Pruebas realizadas exclusivamente en `supabase_db_VitroCorp-Restore-Test`, desde
 
 ### Dictamen y alcance
 Causa raíz identificada, corrección aplicada y escenario de múltiples asignaciones validado localmente. Sin cambios en Production, Pilot o GitHub remoto; sin commit, push, merge ni deploy. PR #11 permanece abierto en draft.
+
+
+## Hardening de visibilidad de cursos — 27/12/2026
+
+Archivo canónico:
+
+`20261227230721_harden_course_select_policy_require_published_active_enrollment.sql`
+
+Esta migración contiene la sentencia aplicada y verificada en los dos proyectos. Exige que un estudiante solo pueda leer un curso por matrícula cuando el curso está publicado y la matrícula pertenece al usuario autenticado, está activa, ya comenzó y no ha vencido. Conserva las políticas de administración y el catálogo público de cursos publicados.
+
+### Registro remoto confirmado
+
+| Proyecto | Versión | Nombre | Estado |
+| --- | --- | --- | --- |
+| Production `saxwbaiebvqfltumuqqo` | `20261227230721` | `harden_course_select_policy_require_published_active_enrollment` | Aplicada |
+| Pilot `pbhqkrwqujkpbawclhfs` | `20261227230651` | `harden_course_select_policy_require_published_active_enrollment` | Aplicada |
+
+Ambos ledgers contienen una sentencia de 548 bytes y la misma huella SHA-256 de la sentencia:
+
+`a9402b953d4869031849da10f7c180af951eba2cac16268c054270f87038b3b5`.
+
+El archivo usa `20261227230721` como versión canónica porque ya es la versión registrada en Production. Pilot necesita normalizar únicamente su historial para que el mismo archivo represente el estado aplicado.
+
+### Normalización pendiente del historial Pilot (solo ledger; NO ejecutar todavía)
+
+Supabase CLI documenta `migration repair` con los estados `applied` y `reverted`: `reverted` retira el registro de una versión y `applied` registra una versión como aplicada sin ejecutar su SQL. El procedimiento propuesto, después de revisar este branch y confirmar el archivo, es:
+
+```bash
+supabase migration repair 20261227230651 --status reverted --remote=pbhqkrwqujkpbawclhfs
+supabase migration repair 20261227230721 --status applied --remote=pbhqkrwqujkpbawclhfs
+supabase migration list --remote=pbhqkrwqujkpbawclhfs
+```
+
+Estas órdenes no se han ejecutado. Antes de ejecutarlas, comprobar que la migración canónica existe localmente y comparar el SQL del archivo con la sentencia almacenada en ambos ledgers. La reparación modifica solo el historial de migraciones; no sustituye la validación posterior del esquema/políticas.
+
+### Migración del gate de progreso
+
+El archivo `20261223181241_lesson_progress_publication_gate.sql` ya existente en PR #11 permanece registrado como aplicado en Pilot (`20261223181241`) y no está registrado en Production. No marcarlo como aplicado en Production por reparación de historial: allí requiere una evaluación técnica y autorización de aplicación independiente.
+
+### Límites de sincronización
+
+- Esta carpeta todavía no constituye el historial completo ni un baseline reproducible del backend compartido de VitroCorp.
+- Production contiene migraciones de Academy, seguridad compartida, QA temporal, ebooks y laboratorio/otros dominios. No copiar/reproducir esas migraciones indiscriminadamente en un proyecto dedicado a Academy.
+- No ejecutar `supabase db push` ni automatizar promoción de migraciones mientras no se establezca un baseline completo y sus dependencias.
+- Este branch parte del head de PR #11 para conservar el aula integrada. No modifica `main`, no fusiona PR #11 y no despliega Vercel.
+
+Fuentes: [Supabase — Deploy database migrations](https://supabase.com/docs/guides/deployment/database-migrations) · [Supabase CLI — migration repair](https://supabase.com/docs/reference/cli/supabase-migration-repair).
