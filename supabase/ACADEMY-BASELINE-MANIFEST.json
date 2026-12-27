@@ -247,9 +247,6 @@
         "remaining_user_uuid_literals": 0
       }
     ],
-    "production_only_versions_already_present_in_branch": [
-      "20261227230721"
-    ],
     "pilot_only_pending_production": [
       "20261223181241"
     ],
@@ -257,7 +254,20 @@
       "20261121071603_revoke_client_truncate_on_public_tables"
     ],
     "verified_against": "Production supabase_migrations.schema_migrations.statements",
-    "ddl_applied_by_this_recovery": false
+    "ddl_applied_by_this_recovery": false,
+    "versions_already_in_both_projects": [
+      "20261227230721"
+    ],
+    "branch_current_migration_files": 18,
+    "branch_current_file_composition": {
+      "recovered_production_sources": 16,
+      "preexisting_course_progress_gate": [
+        "20261223181241"
+      ],
+      "preexisting_course_visibility_hardening": [
+        "20261227230721"
+      ]
+    }
   },
   "repository_state": {
     "config_toml_present": false,
@@ -274,5 +284,27 @@
       "object": "private.get_bank_transfer_details(uuid)",
       "required_action": "Capture exact function source, ACL and search_path; its body reads private bank settings only for the authenticated owner of a pending/under_review bank-transfer payment."
     }
-  ]
+  ],
+  "production_drift": {
+    "public.academy_certificates.certificate_code_default": {
+      "historical_migration": "VC- plus gen_random_bytes(6)",
+      "production_live": "VC- plus gen_random_bytes(16)",
+      "status": "unresolved"
+    },
+    "public.admin_issue_academy_certificate(uuid,uuid,text)": {
+      "historical_migration": "Requires active enrollment, published course, completion of every published lesson; no historical assignment/evaluation threshold.",
+      "production_live": "Requires all published lessons completed and published assignments/evaluations reviewed at >=65%.",
+      "status": "unresolved"
+    },
+    "private.academy_payment_settings": {
+      "source": "Production catalog only; not represented in the 66 migration records",
+      "rows_in_production": 1,
+      "rows_in_pilot": 0,
+      "status": "DDL capture required; never export row values"
+    },
+    "private.get_bank_transfer_details(uuid)": {
+      "source": "Production catalog only; not represented in the 66 migration records; used by academy.html",
+      "status": "DDL/ACL/search_path capture required"
+    }
+  }
 }
