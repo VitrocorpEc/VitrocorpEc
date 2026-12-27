@@ -1,0 +1,181 @@
+# VitroCorp Academy — baseline de esquema delimitado
+
+Corte de auditoría: 27/12/2026. Proyectos consultados en solo lectura:
+
+- Production: `vitrocorp-ec` (`saxwbaiebvqfltumuqqo`).
+- Pilot: `vitrocorp-academy-pilot` (`pbhqkrwqujkpbawclhfs`).
+
+## Estado del trabajo
+
+**Alcance e inventario del baseline: definidos. Baseline SQL reproducible: todavía no cerrado.**
+
+Este documento identifica los objetos de Academy y sus dependencias. No es una migración ejecutable, no incluye datos de estudiantes ni de pagos y no autoriza `db push`.
+
+### Regla de autoridad
+
+Se toma el catálogo vivo de **Production como referencia inicial de compatibilidad** porque es el destino de lanzamiento y contiene los flujos de pago manual que ya fueron aceptados. Pilot se trata como entorno de validación y como fuente de funcionalidades candidatas; sus objetos adicionales no se incorporan automáticamente.
+
+## 1. Por qué no sirve un dump general de esquemas
+
+En Production existen 57 tablas en `public`; Pilot tiene 15. Production comparte ese esquema con el sistema del laboratorio, ebooks y otros módulos. Los esquemas `public` y `private` no son exclusivos de Academy.
+
+Por tanto, una exportación genérica de `public`/ `private` no es un baseline Academy: incluiría objetos ajenos. El filtro `--schema` del CLI selecciona esquemas completos, no una lista de tablas de producto. El flujo correcto es trabajar con la lista explícita de objetos de este documento y sus dependencias.
+
+La documentación actual de Supabase explica que `db schema declarative generate --remote` exporta objetos del esquema seleccionado; que `sync` compara archivos declarativos contra el historial de migraciones y no contra cambios directos del catálogo; y que los buckets de Storage son filas de datos, no objetos de esquema capturados por el diff. Además, CLI v3 cambió el destino predeterminado de los comandos DB a local: se debe especificar `--remote` cuando corresponda y no ejecutar cambios alojados sin consentimiento.
+
+Referencias:
+- [Declarative database schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)
+- [Diff engines: pg-delta and migra](https://supabase.com/docs/guides/local-development/diff-engines)
+- [Migrating to Supabase CLI v3](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3)
+- [Breaking change: CLI v3 is local by default](https://supabase.com/changelog/supabase-cli-v3)
+
+## 2. Inventario de objetos Academy presentes en Production
+
+### Tablas públicas
+
+1. `public.courses`
+2. `public.course_modules`
+3. `public.course_lessons`
+4. `public.student_profiles`
+5. `public.enrollments`
+6. `public.lesson_progress`
+7. `public.payment_submissions`
+8. `public.lesson_assignments`
+9. `public.lesson_assessments`
+10. `public.assessment_questions`
+11. `public.assessment_answer_keys`
+12. `public.assessment_attempts`
+13. `public.assignment_submissions`
+14. `public.academy_certificates`
+
+Las 14 tablas anteriores tienen RLS habilitado en Production.
+
+### Tablas privadas Academy
+
+- `private.enrollment_admin_actions`: historial de activación, revocación y extensión de matrículas.
+- `private.academy_payment_settings`: configuración bancaria privada. La tabla existe en Production y tiene una fila, pero **no aparece en ninguna de las 66 sentencias guardadas en el ledger de Production**. Es una deriva de origen que debe capturarse explícitamente en el baseline.
+- `private.academy_payment_settings` tiene RLS habilitado y no concede SELECT directo a `anon` ni a `authenticated`. La app obtiene los datos de una solicitud propia mediante `private.get_bank_transfer_details(uuid)`, función `SECURITY DEFINER` con verificación de `auth.uid()` y estado de pago.
+
+No exportar ni versionar el contenido bancario de `academy_payment_settings`. El baseline debe crear la estructura vacía; los valores se provisionan por una operación administrativa separada.
+
+### Funciones y dependencias de seguridad
+
+Dependencias compartidas obligatorias:
+
+- `private.admin_users` (tabla compartida de autorización de administradores).
+- `private.is_admin()` (helper usado por políticas y RPC de administración).
+- `public.is_current_user_admin()` (comprobación usada por la aplicación).
+- Esquemas gestionados por Supabase: `auth` y `storage`.
+- Funciones gestionadas usadas por Academy: `auth.uid()`, `storage.foldername()` y `storage.filename()`.
+- Extensión `pgcrypto` para generación de identificadores/códigos.
+
+Funciones Academy verificadas en Production, además de las anteriores:
+
+- `private.get_bank_transfer_details(uuid)`
+- `private.admin_manage_enrollment(uuid,text,integer,text)`
+- `private.admin_list_enrollments()`
+- `private.admin_list_enrollment_actions()`
+- `public.create_bank_transfer_payment(uuid)`
+- `public.attach_bank_transfer_proof(uuid,text,text)`
+- `public.admin_review_payment_submission(uuid,boolean,text)`
+- `public.admin_manage_enrollment(uuid,text,integer,text)`
+- `public.admin_list_enrollments()`
+- `public.admin_list_enrollment_actions()`
+- `public.admin_issue_academy_certificate(uuid,uuid,text)`
+- `public.verify_academy_certificate(text)`
+
+`public.verify_academy_certificate(text)` está expuesta intencionalmente para verificación pública; la implementación actual devuelve el nombre del estudiante enmascarado. Las demás RPC administrativas/de pago revisadas niegan ejecución a `anon` y permiten la invocación autenticada con validación interna.
+
+La fila de `private.admin_users` que identifica al administrador es dato operativo, no parte del DDL. El SQL histórico `secure_single_admin_access` contiene un INSERT con un UUID de usuario concreto. El baseline portátil debe excluir ese INSERT: crear tabla/helper/políticas no debe otorgar automáticamente privilegios de administrador a una cuenta fija.
+
+## 3. Almacenamiento Academy en Production
+
+Buckets actuales, privados:
+
+| Bucket | Tamaño máximo | MIME permitidos |
+| --- | ---: | --- |
+| `academy-payment-proofs` | 5 MiB | PDF, JPEG, PNG, WEBP |
+| `academy-assignment-submissions` | 10 MiB | PDF, JPEG, PNG, WEBP |
+| `academy-course-materials` | 50 MiB | PDF, text/markdown, text/plain |
+
+Production tiene 8 políticas relacionadas con Academy en `storage.objects`. Se debe conservar el control por propietario/matrícula/admin y la ruta de carpeta que valida los objetos de cada curso/usuario.
+
+Los buckets son configuración almacenada en `storage.buckets`; no se debe suponer que un diff de esquema los recreará. Versionar su configuración de forma explícita, sin copiar objetos ni archivos de estudiantes.
+
+## 4. Migraciones históricas Academy en Production
+
+Production tiene 15 registros Academy. Esta es la cadena que debe recuperarse desde el ledger y cotejarse con el catálogo antes de declarar el baseline reproducible:
+
+| Versión | Nombre |
+| --- | --- |
+| `20261120201344` | `create_academy_courses` |
+| `20261120201352` | `restrict_course_catalog_permissions` |
+| `20261120201503` | `create_student_profiles_and_enrollments` |
+| `20261120223354` | `grant_course_write_operations_to_authenticated` |
+| `20261121015136` | `create_lesson_progress_with_student_rls` |
+| `20261121022104` | `academy_payment_submissions_foundation` |
+| `20261121022338` | `secure_bank_transfer_payment_workflow` |
+| `20261121033032` | `admin_enrollment_controls_and_audit` |
+| `20261121034529` | `admin_enrollment_action_history` |
+| `20261121043457` | `academy_assignments_and_assessments` |
+| `20261121043823` | `secure_assignment_submission_paths` |
+| `20261121063345` | `academy_certificates_and_public_verification` |
+| `20261121063409` | `admin_issue_course_completion_certificates` |
+| `20261123212908` | `create_private_academy_course_materials_bucket` |
+| `20261227230721` | `harden_course_select_policy_require_published_active_enrollment` |
+
+La rama de GitHub ya incluye la migración `20261227230721`; las fuentes históricas anteriores no estaban versionadas en el repositorio base. La migración `20261223181241_lesson_progress_publication_gate.sql` de PR #11 es otra pieza: está aplicada y validada en Pilot, pero **no está aplicada en Production**.
+
+### Dependencias compartidas del historial
+
+- `20261120223304 secure_single_admin_access`: necesaria para `private.admin_users`, `private.is_admin()` y las políticas de administración. Su inserción de un UUID de usuario específico debe separarse del baseline portable.
+- `20261120223316 add_authenticated_admin_status_check`: necesaria para `public.is_current_user_admin()`.
+- `20261121071603 revoke_client_truncate_on_public_tables`: endurecimiento global que afecta todas las tablas de `public`, no solo Academy. Mantenerlo en el inventario compartido, fuera de la cadena específica Academy.
+
+No incluir las 6 migraciones temporales de QA, la migración de ebooks ni las 41 migraciones de laboratorio/otros dominios en el baseline de Academy.
+
+## 5. Diferencias Production/Pilot que impiden tratar Pilot como espejo
+
+### Objetos adicionales de Pilot
+
+- `public.academy_virtual_lab_resources`, con trigger de validación, helper y cuatro políticas RLS.
+- `course_modules.cover_image_url`.
+- `course_lessons.markdown_storage_path`.
+- `academy_certificates.revoked_at`, `revoked_by` y `revocation_reason`.
+- Bucket público `academy-course-covers` y una política Storage asociada.
+
+`academy_virtual_lab_resources` es una función de **VitroCorp Academy** (catálogo de recursos didácticos), no del sistema de gestión de lotes/formulaciones del laboratorio. Sin embargo, el `academy.html` de PR #11 no consulta esa tabla ni las columnas adicionales de módulo/lección. Por ello se clasifican como extensión Academy de Pilot, pendiente de decidir si se adopta para el lanzamiento inicial; no entran automáticamente en el baseline mínimo.
+
+El código de PR #11 sí consume `courses.cover_image_url`, columna que existe en ambos proyectos.
+
+### Diferencias de funciones
+
+| Función | Production | Pilot | Tratamiento |
+| --- | --- | --- | --- |
+| `public.is_current_user_admin()` | `anon` no puede ejecutar | `anon` sí puede ejecutar | Corregir la concesión de Pilot para alinearla con el SQL de origen antes de promover. |
+| `public.admin_review_payment_submission(...)` | Sin advisory lock por usuario/curso | Incluye advisory lock | Revisar promoción del hardening de concurrencia. No reejecutar el E2E de pago ya cerrado. |
+| `public.admin_issue_academy_certificate(...)` | Criterio de 65% en tareas/evaluaciones y lógica de intentos históricos | 70% en tareas, 2/3 en evaluaciones y última entrega | Decisión funcional pendiente; no mezclar versiones sin aprobación del criterio de certificado. |
+| `public.admin_revoke_academy_certificate(...)` | No existe | Existe | Depende de adoptar el ciclo de revocación y sus tres columnas. |
+| `public.admin_list_payment_submissions()` | No existe | Existe | La copia actual de `academy.html` no la invoca; no es una dependencia mínima probada. |
+
+En ambos proyectos `public.verify_academy_certificate(text)` permite ejecución pública y enmascara el nombre. La función `private.get_bank_transfer_details(uuid)` existe en ambos y requiere autenticación/propiedad de la solicitud.
+
+### Diferencias en políticas y Storage
+
+- El gate de progreso de `lesson_progress` está en Pilot: exige curso, módulo y lección publicados, además de matrícula vigente. Production conserva las políticas antiguas sin esas tres comprobaciones de publicación. La migración `20261223181241` debe ser evaluada para promoción controlada; no se marcó como aplicada en Production.
+- La política de administración del bucket `academy-course-materials` difiere. En Production limita la ruta a un ID de curso existente; en Pilot la condición es más amplia. Mantener la condición más específica de Production salvo revisión formal.
+- `academy-course-materials` tiene 50 MiB y MIME permitidos en Production, frente a 10 MiB y MIME sin restricción configurada en Pilot.
+- El bucket `academy-course-covers` solo existe en Pilot; se clasifica como extensión opcional mientras no exista uso confirmado en el código de lanzamiento.
+
+## 6. Criterios para cerrar el baseline ejecutable
+
+1. Recuperar/versionar los SQL históricos de Academy y las dos dependencias compartidas, eliminando del bootstrap el INSERT de administrador específico.
+2. Capturar los objetos actuales de Production que no están en el ledger, en particular `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)`, sin exportar su fila bancaria.
+3. Resolver la divergencia de `admin_issue_academy_certificate` y el default de `academy_certificates.certificate_code` antes de declarar que el replay reproduce Production.
+4. Definir la promoción de `lesson_progress_publication_gate` a Production, previa revisión y autorización.
+5. Alinear la concesión de `public.is_current_user_admin()` en Pilot y revisar el hardening de concurrencia del RPC de aprobación de pagos.
+6. Decidir si recursos virtuales, covers de módulos, Markdown por sesión y revocación de certificados son parte del lanzamiento o una segunda fase.
+7. Validar la secuencia completa en Restore-Test/local y comprobar que reconstruye el esquema previsto, sin copiar datos de usuarios, pagos, matrículas o certificados.
+8. Mantener Storage buckets/policies como configuración explícita y verificar los límites/MIME resultantes.
+
+**No ejecutar todavía `supabase db push`, `migration repair`, ni merge/deploy.** El documento y su manifiesto son una especificación auditable, no un archivo de migración. Production, Pilot, PR #11 y los datos de negocio permanecen sin cambios por este trabajo.
