@@ -12,7 +12,7 @@ El ledger remoto contiene **66 registros** con 1 sentencia almacenada por fila y
 | Seguridad compartida | 3 | Revisar como base común, no asumir que son exclusivas de Academy. |
 | QA temporal | 6 | Mantener como evidencia histórica; no reproducir en un bootstrap limpio. |
 | Catálogo de ebooks | 1 | Dominio separado de Academy. |
-| Laboratorio / otros dominios | 41 | Dominio compartido; no mezclar ni excluir de un baseline general sin plan del backend completo. |
+| Laboratorio / otros dominios (no Academy) | 41 | Excluir del baseline de Academy. Mantener separados; solo entran en una reconciliación global si el repositorio pasa a gestionar esos dominios. |
 | **Total** | **66** | |
 
 > Importante: la existencia de una fila en `supabase_migrations.schema_migrations` prueba que hay un registro de historial y conserva su SQL, pero no demuestra por sí sola que el esquema vivo siga coincidiendo exactamente con el efecto de esa sentencia. Debe contrastarse con el catálogo PostgreSQL antes de reejecutar, reparar o automatizar.
@@ -116,54 +116,30 @@ No forma parte del modelo Academy.
 | `20261223023648` | `subculture_quantity_transfer` |
 | `20261223223605` | `recipe_obsolete_lifecycle` |
 
-### Resultado del cotejo objeto por objeto — 27/12/2026
+### Alcance de las tres migraciones de laboratorio — fuera de Academy
 
-Se consultó directamente el catálogo PostgreSQL de Production y se compararon los cuerpos de las funciones vivas con los cuerpos almacenados en las tres sentencias del ledger. También se verificaron triggers, restricción, tabla de auditoría, RLS, política, índice y privilegios relevantes.
+Los tres registros siguientes pertenecen funcionalmente al dominio de gestión del laboratorio. **No implementan capacidades de Academy, no forman parte de su baseline y no son bloqueos para habilitar cursos.** Se conservaron en este manifiesto solo porque pertenecen al inventario global de Production.
 
 #### 1. `20261223023646_lab_management_integrity_workflows`
 
-El encabezado archivado dice que la migración no fue aplicada. Sin embargo, los efectos principales están presentes:
-
-- Coincidencia exacta del cuerpo SQL para `private.lab_enforce_batch_lineage()`, `public.create_lab_media_recipe(...)`, `public.request_lab_media_recipe_review(...)`, `public.review_lab_media_recipe(...)` y `private.lab_audit_quality_record_changes()`.
-- Están presentes los seis triggers declarados por la sentencia: genealogía de lotes, revisión de recetas, auditoría de calidad, inmutabilidad de recetas aprobadas, inmutabilidad de componentes y protección contra eliminación.
-- Existe `public.lab_quality_record_history`, con RLS habilitado, política SELECT limitada a owner/admin/technician/viewer e índice `lab_quality_record_history_lookup_idx`. La tabla tiene 0 filas en el momento de la consulta.
-- Existen las columnas `approved_by` y `approved_at` en recetas.
-- Las cuatro funciones originales de protección del ciclo de recetas ya no conservan el cuerpo inicial de esta sentencia: fueron sustituidas por la evolución posterior de `recipe_obsolete_lifecycle`. Sus definiciones actuales coinciden con esa sentencia posterior.
-
-**Resultado:** los objetos principales de esta migración están corroborados en el esquema vivo. No se puede concluir por el catálogo si el DDL se ejecutó por esta entrada del ledger o por otra vía.
+Corresponde a integridad de lotes, formulaciones de medios y auditoría de registros de calidad. En Production están presentes las funciones, triggers, tabla de historial, política RLS e índice descritos en su SQL. Las funciones de protección de recetas evolucionaron posteriormente con el ciclo de obsolescencia.
 
 #### 2. `20261223023648_subculture_quantity_transfer`
 
-Las dos sobrecargas presentes de `public.create_subculture_batch` coinciden exactamente con los cuerpos archivados:
-
-- Firma de siete argumentos: incluye `p_conversion_factor` y realiza la transferencia con conversión.
-- Firma de seis argumentos: el propio SQL la vuelve a crear después del `DROP FUNCTION` inicial como adaptador de compatibilidad. Rechaza cambios de unidad y llama a la firma nueva con factor 1.
-
-Ambas firmas permiten ejecución a `authenticated` y no a `anon`.
-
-**Resultado:** la presencia simultánea de las dos firmas es intencional según el SQL; no es evidencia de una ejecución parcial ni una contradicción. El comentario que limita el uso a una rama aislada sigue siendo una advertencia de procedencia, no una descripción fiable del estado actual.
+Corresponde a transferencias de cantidad entre lotes de subcultivo. Las dos sobrecargas de `public.create_subculture_batch` coinciden con el SQL guardado: la firma de siete argumentos usa factor de conversión y la de seis argumentos funciona como adaptador para clientes antiguos, limitando la transferencia a unidades iguales. Ambas permiten ejecución a `authenticated` y la niegan a `anon`.
 
 #### 3. `20261223223605_recipe_obsolete_lifecycle`
 
-Los cinco cuerpos de función de la sentencia coinciden exactamente con las definiciones vivas:
+Corresponde al ciclo de vida de formulaciones del laboratorio. Las cinco funciones cotejadas coinciden en su cuerpo con el SQL guardado; también están la constraint que admite `obsolete` y los triggers de protección.
 
-- `private.lab_guard_media_recipe_review_fields()`
-- `private.lab_prevent_approved_media_recipe_changes()`
-- `private.lab_prevent_approved_media_component_changes()`
-- `private.lab_prevent_approved_media_recipe_delete()`
-- `public.mark_lab_media_recipe_obsolete(uuid)`
+### Dictamen de alcance y procedencia
 
-La restricción `lab_media_recipes_approval_metadata_check` permite `obsolete` como estado terminal conservando los datos de aprobación. También están presentes los triggers de revisión, inmutabilidad de receta, inmutabilidad de componentes y protección contra eliminación.
+- **Fuera del alcance de Academy:** estos tres registros y sus objetos pertenecen al dominio Lab. No deben copiarse a un baseline académico ni contabilizarse como requisitos de lanzamiento de Academy.
+- **Estado de objetos:** los efectos revisados están presentes en Production y las definiciones cotejadas coinciden con el SQL archivado o con su evolución posterior.
+- **Vía histórica exacta:** el catálogo por sí solo no demuestra si se aplicaron mediante esas migraciones, SQL manual u otra automatización. Esta incertidumbre histórica no crea un bloqueo para Academy.
+- No reejecutar, reparar ni eliminar las entradas del ledger.
+- Solo requieren seguimiento adicional si VitroCorp decide versionar/reconstruir también el backend del laboratorio. Para Academy basta con mantenerlas separadas.
 
-**Resultado:** el ciclo de obsolescencia está efectivamente representado en Production y sus objetos verificados coinciden con el SQL archivado. El comentario “no aplicado a ninguna base” contradice el esquema vivo.
-
-### Dictamen actualizado de procedencia
-
-- **Cotejo del estado de objetos: cerrado para los tres registros.** No queda pendiente la comprobación objeto por objeto que originó esta alerta.
-- **Vía histórica exacta de aplicación: no demostrable solo con el catálogo.** Las coincidencias prueban que el estado efectivo está presente, no si se ejecutó mediante la migración registrada, SQL manual u otra automatización.
-- Los tres registros deben tratarse como **efectos presentes en Production**, no como migraciones pendientes de ejecutar.
-- No reejecutar, reparar ni eliminar las entradas del ledger. La corrección de comentarios o de trazabilidad histórica requiere evidencia externa de despliegue (PR, CI, historial de cambios o registro operativo).
-- Este cierre no convierte el historial global de Production en un baseline reproducible ni autoriza `db push`, merge o despliegue.
 ## 6. Comparación con Pilot
 
 Pilot registra cuatro migraciones:
@@ -184,4 +160,4 @@ Pilot utiliza una base consolidada (`academy_core_schema`) que no corresponde un
 - La rama `academy/migration-reconciliation-20261227` incorpora el hardening RLS de cursos y la documentación del inventario.
 - La nueva migración de cursos usa versión canónica `20261227230721` en ambos proyectos. La sentencia guardada es idéntica, 548 bytes, SHA-256 `a9402b953d4869031849da10f7c180af951eba2cac16268c054270f87038b3b5`.
 
-**Decisión:** no ejecutar `supabase db push`, no reconstruir todo el backend usando solo migraciones Academy y no promover PR #11 todavía. Primero debe definirse si el repositorio va a ser propietario del backend completo compartido o si se va a mantener un manifiesto/baseline formal solo para Academy con dependencias externas explícitas. El inventario sirve como referencia auditable; no es un plan de replay.
+**Decisión para el alcance Academy:** construir un baseline académico únicamente con las migraciones Academy y las dependencias realmente compartidas que se identifiquen y documenten. Excluir del baseline los 41 registros de laboratorio/otros dominios (incluidos los tres revisados arriba), el catálogo de ebooks y los accesos temporales de QA. Revisar de forma puntual las tres migraciones de seguridad compartida como posibles dependencias de autenticación/administración. La reconciliación completa de los dominios Lab solo será necesaria si se decide que este repositorio también gobierne ese backend. No ejecutar `supabase db push` ni promover PR #11 hasta cerrar y validar el baseline de Academy. Este inventario es evidencia, no un plan de replay.
