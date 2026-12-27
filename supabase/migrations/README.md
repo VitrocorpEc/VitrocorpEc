@@ -4,7 +4,7 @@ Este directorio versiona las migraciones de Supabase para Academy, incluidas las
 
 ## Estado del repositorio y del historial
 
-La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni los archivos históricos de migraciones versionadas. El proyecto Supabase de Producción sí conserva un historial de migraciones aplicadas. El repositorio y el historial remoto todavía no están reconciliados; por eso **no ejecutar `supabase db push` ni asumir que un despliegue automatizado recogerá este archivo** hasta recuperar/versionar los históricos y verificar explícitamente la configuración del proyecto.
+La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni las fuentes históricas. Esta rama de reconciliación ya recuperó 16 archivos históricos (14 migraciones Academy y 2 dependencias compartidas), además de delimitar el catálogo vivo y las diferencias con Pilot. Sin embargo, el baseline reproducible todavía no está cerrado: el candidato bancario no ha pasado replay local, Storage debe versionarse como configuración y faltan verificaciones en una base vacía. Por tanto **no ejecutar `supabase db push` ni asumir que un despliegue automatizado recogerá este directorio**.
 
 ### Aplicación verificada en Recovery QA
 
@@ -220,4 +220,6 @@ Por eso, **no ejecutar `supabase db push` desde esta rama contra Production**. E
 
 Las fuentes históricas ya están versionadas, pero el baseline sigue incompleto: Production tiene `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)` sin registro histórico en el ledger. El DDL, sin la fila bancaria, está capturado para revisión en [ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql](../reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql); **no es una migración y no se ha ejecutado**. También hay divergencias en emisión y verificación de certificados, default del código de certificado, políticas de progreso y configuración Storage. El detalle está en la especificación.
 
-No existe aún `supabase/config.toml` en esta rama. La configuración de CLI y el destino remoto deben definirse explícitamente antes de validar o ejecutar comandos de migración. No hubo DDL aplicado, cambios de datos, `migration repair`, `db push`, merge ni despliegue durante esta recuperación.
+La especificación de conciliación está en [ACADEMY-BASELINE-SPEC.md](../ACADEMY-BASELINE-SPEC.md) y el estado mecánico en [ACADEMY-BASELINE-MANIFEST.json](../ACADEMY-BASELINE-MANIFEST.json). El cotejo de solo lectura confirmó diferencias de certificados, progreso, Storage y permisos Admin entre Production y Pilot; el detalle y los criterios de reproducción están documentados en la especificación. La candidata de datos bancarios coincide con el catálogo Production, pero sus mensajes en Pilot contienen texto con mojibake y no se ha ejecutado replay local.
+
+No existe aún `supabase/config.toml` en esta rama. Antes de cualquier validación local se debe definir la configuración y destino. En Supabase CLI v3 los comandos DB apuntan a local por defecto; los destinos alojados requieren `--remote` explícito y las mutaciones hospedadas solicitan confirmación. No hubo DDL/DML, `migration repair`, `db push`, merge ni despliegue durante esta recuperación.
