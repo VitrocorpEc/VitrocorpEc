@@ -10,7 +10,12 @@
     "source_history_files_recovered": true,
     "source_history_files_verified": 16,
     "out_of_ledger_candidate_captured": true,
-    "out_of_ledger_candidate_validated": false
+    "out_of_ledger_candidate_validated": false,
+    "read_only_live_catalog_rechecked": true,
+    "out_of_ledger_candidate_catalog_match_production": true,
+    "out_of_ledger_candidate_replay_tested": false,
+    "storage_environment_comparison_complete": true,
+    "pilot_security_parity_pending": true
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -327,5 +332,40 @@
     "kind": "review-only SQL capture; not a timestamped migration",
     "executed": false,
     "next_step": "Review, validate in Restore-Test/local, then create a proper versioned migration via the approved Supabase CLI workflow."
+  },
+  "read_only_validation": {
+    "captured_at": "2026-12-27",
+    "projects": {
+      "production": {
+        "ref": "saxwbaiebvqfltumuqqo",
+        "status": "ACTIVE_HEALTHY",
+        "postgres": "17",
+        "academy_buckets": 3,
+        "academy_storage_policies": 8,
+        "lesson_progress_policies": 4,
+        "lesson_progress_identity_triggers": 0
+      },
+      "pilot": {
+        "ref": "pbhqkrwqujkpbawclhfs",
+        "status": "ACTIVE_HEALTHY",
+        "postgres": "17",
+        "academy_buckets": 4,
+        "academy_storage_policies": 10,
+        "lesson_progress_policies": 4,
+        "lesson_progress_identity_triggers": 1
+      }
+    },
+    "resolved_technical_baseline": {
+      "certificate_code_default": "gen_random_bytes(16) in both live projects; historical source differs at 6 bytes; reproduce Production's 16-byte live default",
+      "certificate_issuance": "Production is compatibility baseline: 65% rule; Pilot 70% latest assignment attempt / 2-of-3 assessment rule is not copied",
+      "public_certificate_verification": "Both live functions mask student_name; preserve masking",
+      "bank_settings": "Same table columns/constraints/RLS in both; no direct client grants; candidate reproduces Production DDL but replay remains untested",
+      "private_bank_rpc": "SECURITY DEFINER; owner postgres; EXECUTE authenticated true, anon false; Pilot error-message literals contain mojibake and need separate correction",
+      "progress_gate": "Pilot only; separate hardening, not included in Production-compatible baseline",
+      "storage": "Production's three private buckets and policies are baseline; Pilot course materials settings/policy differ and academy-course-covers is a Pilot-only public extension",
+      "admin_status_rpc": "Same function body; anon EXECUTE denied in Production but granted in Pilot",
+      "payment_approval": "Pilot has per-user/course advisory lock; Production does not; candidate hardening only"
+    },
+    "safety_scope": "Read-only catalog inspection only; no database writes, no local commands, no replay, no db push, no migration repair, no merge or deployment."
   }
 }
