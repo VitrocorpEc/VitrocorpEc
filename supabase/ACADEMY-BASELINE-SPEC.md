@@ -56,7 +56,7 @@ Las 14 tablas anteriores tienen RLS habilitado en Production.
 
 - `private.enrollment_admin_actions`: historial de activación, revocación y extensión de matrículas.
 - `private.academy_payment_settings`: configuración bancaria privada. La tabla existe en Production y tiene una fila, pero **no aparece en ninguna de las 66 sentencias guardadas en el ledger de Production**. Es una deriva de origen que debe capturarse explícitamente en el baseline.
-- `private.academy_payment_settings` tiene RLS habilitado y no concede SELECT directo a `anon` ni a `authenticated`. La app obtiene los datos de una solicitud propia mediante `private.get_bank_transfer_details(uuid)`, función `SECURITY DEFINER` con verificación de `auth.uid()` y estado de pago.
+- `private.academy_payment_settings` tiene RLS habilitado y no concede SELECT directo a `anon` ni a `authenticated`. La app obtiene los datos de una solicitud propia mediante `private.get_bank_transfer_details(uuid)`, función `SECURITY DEFINER` con verificación de `auth.uid()` y estado de pago. El DDL de ambos objetos, sin la fila bancaria, está capturado para revisión en [`supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql`](reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql). Este artefacto no es una migración versionada ni se ha ejecutado.
 
 No exportar ni versionar el contenido bancario de `academy_payment_settings`. El baseline debe crear la estructura vacía; los valores se provisionan por una operación administrativa separada.
 
@@ -188,7 +188,7 @@ También se confirma el drift de emisión de certificados: el SQL histórico est
 ## 6. Criterios para cerrar el baseline ejecutable
 
 1. **Completado:** recuperar/versionar los 14 SQL históricos Academy y las dos dependencias compartidas; eliminar del archivo portable el INSERT de administrador con UUID fijo. Mantener la migración global TRUNCATE fuera del baseline Academy.
-2. Capturar los objetos actuales de Production que no están en el ledger, en particular `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)`, sin exportar su fila bancaria.
+2. **Candidato capturado, pendiente de validación:** `supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql` contiene el DDL de `private.academy_payment_settings` y `private.get_bank_transfer_details(uuid)` sin datos bancarios. Revisarlo, validarlo localmente y convertirlo en una migración con timestamp usando el flujo CLI aprobado; el candidato no se ha ejecutado.
 3. Resolver la divergencia de `admin_issue_academy_certificate` y el default de `academy_certificates.certificate_code` antes de declarar que el replay reproduce Production.
 4. Definir la promoción de `lesson_progress_publication_gate` a Production, previa revisión y autorización.
 5. Alinear la concesión de `public.is_current_user_admin()` en Pilot y revisar el hardening de concurrencia del RPC de aprobación de pagos.
