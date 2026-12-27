@@ -1,6 +1,6 @@
 # VitroCorp Academy — migraciones Supabase
 
-Este directorio versiona la migración de endurecimiento de `public.lesson_progress`.
+Este directorio versiona las migraciones de Supabase para Academy, incluidas las políticas de `public.lesson_progress` y la visibilidad de cursos inscritos.
 
 ## Estado del repositorio y del historial
 
@@ -193,6 +193,6 @@ Fuentes: [Supabase — Deploy database migrations](https://supabase.com/docs/gui
 
 ## Inventario del historial compartido de Production
 
-El inventario de los 66 registros de Production, clasificados por dominio y con tres entradas de laboratorio señaladas para reconciliación por objeto, está en [PRODUCTION-LEDGER-INVENTORY.md](./PRODUCTION-LEDGER-INVENTORY.md).
+El inventario de los 66 registros de Production, clasificados por dominio, está en [PRODUCTION-LEDGER-INVENTORY.md](./PRODUCTION-LEDGER-INVENTORY.md). El cotejo objeto por objeto de las tres entradas ambiguas de laboratorio se completó el 27/12/2026: los efectos principales están presentes en el catálogo vivo y las funciones comprobadas coinciden con el SQL archivado o su evolución posterior. La vía histórica exacta de aplicación no queda demostrada solo con el catálogo.
 
-Ese documento es un manifiesto de auditoría, no una cadena de replay ni una autorización para ejecutar migraciones. El ledger, los comentarios fuente y el catálogo vivo deben compararse antes de cualquier reparación o despliegue.
+Ese documento es un manifiesto de auditoría, no una cadena de replay ni una autorización para ejecutar migraciones. No reejecutar ni reparar esas tres entradas. El historial global y las dependencias compartidas aún deben reconciliarse antes de cualquier `db push` o despliegue.
