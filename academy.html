@@ -1542,6 +1542,242 @@
     const moduleCourseSelect = document.getElementById('module-course');
     const lessonModuleSelect = document.getElementById('lesson-module');
     const adminContentList = document.getElementById('admin-content-list');
+    const assessmentEditorPanel = document.getElementById('admin-assessment-editor');
+    const assessmentEditorForm = document.getElementById('admin-assessment-editor-form');
+    const assessmentEditorQuestions = document.getElementById('admin-assessment-questions');
+    const assessmentEditorStatus = document.getElementById('admin-assessment-editor-status');
+    let assessmentEditorLesson = null;
+
+    function addAssessmentQuestionEditor(question = {}) {
+      const card = document.createElement('fieldset');
+      card.className = 'admin-assessment-question';
+
+      const head = document.createElement('div');
+      head.className = 'admin-assessment-question-head';
+      head.append(adminText('strong', 'Pregunta'));
+
+      const remove = adminText('button', 'Quitar pregunta', 'admin-button secondary');
+      remove.type = 'button';
+      remove.addEventListener('click', () => card.remove());
+      head.append(remove);
+
+      const promptLabel = adminText('label', 'Enunciado');
+      const prompt = document.createElement('textarea');
+      prompt.required = true;
+      prompt.maxLength = 4000;
+      prompt.dataset.questionPrompt = 'true';
+      prompt.value = question.prompt || '';
+      promptLabel.append(prompt);
+
+      const typeLabel = adminText('label', 'Tipo de pregunta');
+      const type = document.createElement('select');
+      type.dataset.questionType = 'true';
+      type.append(new Option('Respuesta abierta', 'open_text'), new Option('Selección múltiple', 'multiple_choice'));
+      type.value = question.question_type === 'multiple_choice' ? 'multiple_choice' : 'open_text';
+      typeLabel.append(type);
+
+      const pointsLabel = adminText('label', 'Puntaje');
+      const points = document.createElement('input');
+      points.type = 'number';
+      points.min = '0.01';
+      points.max = '3';
+      points.step = '0.01';
+      points.required = true;
+      points.dataset.questionPoints = 'true';
+      points.value = question.points ?? 3;
+      pointsLabel.append(points);
+
+      const optionsLabel = adminText('label', 'Opciones · una por línea');
+      const options = document.createElement('textarea');
+      options.dataset.questionOptions = 'true';
+      options.placeholder = 'Opción A\nOpción B\nOpción C';
+      options.value = Array.isArray(question.options)
+        ? question.options.map(option => typeof option === 'string' ? option : String(option?.value ?? option?.label ?? '')).join('\n')
+        : '';
+      optionsLabel.append(options);
+
+      const expectedLabel = adminText('label', 'Respuesta correcta o guía de corrección');
+      const expected = document.createElement('textarea');
+      expected.required = true;
+      expected.maxLength = 4000;
+      expected.dataset.questionExpected = 'true';
+      expected.value = question.expected_answer || '';
+      expectedLabel.append(expected);
+
+      const notesLabel = adminText('label', 'Notas privadas para el docente (opcional)');
+      const notes = document.createElement('textarea');
+      notes.maxLength = 4000;
+      notes.dataset.questionNotes = 'true';
+      notes.value = question.teacher_notes || '';
+      notesLabel.append(notes);
+
+      const toggleOptions = () => {
+        optionsLabel.hidden = type.value !== 'multiple_choice';
+        expectedLabel.firstChild.textContent = type.value === 'multiple_choice'
+          ? 'Valor exacto de la opción correcta'
+          : 'Respuesta esperada o guía de corrección';
+      };
+      type.addEventListener('change', toggleOptions);
+      toggleOptions();
+
+      card.append(head, promptLabel, typeLabel, pointsLabel, optionsLabel, expectedLabel, notesLabel);
+      assessmentEditorQuestions.append(card);
+    }
+
+    async function openAssessmentEditor(lesson) {
+      if (!lesson?.id) return;
+      assessmentEditorLesson = lesson;
+      assessmentEditorPanel.hidden = false;
+      assessmentEditorStatus.textContent = 'Cargando la evaluación vigente…';
+      document.getElementById('admin-assessment-editor-lesson').textContent = 'Sesión: ' + lesson.title;
+      assessmentEditorQuestions.replaceChildren();
+
+      try {
+        const {data: assessment, error: assessmentError} = await supabase.from('lesson_assessments')
+          .select('id,title,instructions,max_score,is_published,max_attempts,passing_score,version_number,is_current')
+          .eq('lesson_id', lesson.id).eq('is_current', true).maybeSingle();
+        if (assessmentError) throw assessmentError;
+
+        let questions = [];
+        let attemptCount = 0;
+        if (assessment) {
+          const {data: questionRows, error: questionsError} = await supabase.from('assessment_questions')
+            .select('id,prompt,question_type,options,points,sort_order')
+            .eq('assessment_id', assessment.id).order('sort_order', {ascending: true});
+          if (questionsError) throw questionsError;
+          questions = questionRows || [];
+
+          const questionIds = questions.map(question => question.id);
+          if (questionIds.length) {
+            const {data: answerKeys, error: answerKeysError} = await supabase.from('assessment_answer_keys')
+              .select('question_id,expected_answer,teacher_notes').in('question_id', questionIds);
+            if (answerKeysError) throw answerKeysError;
+            const keyByQuestion = new Map((answerKeys || []).map(key => [key.question_id, key]));
+            questions = questions.map(question => ({
+              ...question,
+              expected_answer: keyByQuestion.get(question.id)?.expected_answer || '',
+              teacher_notes: keyByQuestion.get(question.id)?.teacher_notes || ''
+            }));
+          }
+
+          const {count, error: attemptsError} = await supabase.from('assessment_attempts')
+            .select('id', {count: 'exact', head: true}).eq('assessment_id', assessment.id);
+          if (attemptsError) throw attemptsError;
+          attemptCount = count || 0;
+        }
+
+        document.getElementById('admin-assessment-id').value = assessment?.id || '';
+        document.getElementById('admin-assessment-title').value = assessment?.title || ('Evaluación · ' + lesson.title);
+        document.getElementById('admin-assessment-instructions').value = assessment?.instructions || 'Responde las preguntas. La evaluación se califica sobre 3 puntos.';
+        document.getElementById('admin-assessment-max-attempts').value = assessment?.max_attempts ?? 1;
+        document.getElementById('admin-assessment-passing-score').value = assessment?.passing_score ?? 2;
+        document.getElementById('admin-assessment-published').checked = assessment?.is_published === true;
+
+        if (!questions.length) {
+          addAssessmentQuestionEditor({question_type: 'open_text', points: 3});
+        } else {
+          questions.forEach(addAssessmentQuestionEditor);
+        }
+
+        if (!assessment) {
+          assessmentEditorStatus.textContent = 'Nueva evaluación · versión inicial 1. Se creará como borrador hasta que marques Publicar.';
+        } else if (attemptCount > 0) {
+          assessmentEditorStatus.textContent = 'Versión ' + assessment.version_number + ' · ' + attemptCount + ' intento(s) registrados. Guardar creará una nueva versión y conservará intactos esta versión y su historial.';
+        } else {
+          assessmentEditorStatus.textContent = 'Versión ' + assessment.version_number + ' · sin intentos registrados. Puedes actualizar esta versión sin generar historial adicional.';
+        }
+        assessmentEditorPanel.scrollIntoView({behavior: 'smooth', block: 'start'});
+      } catch (error) {
+        assessmentEditorStatus.textContent = 'No se pudo cargar la evaluación: ' + (error.message || 'error desconocido');
+        showAdminMessage(error.message || 'No se pudo cargar la evaluación.', 'error');
+      }
+    }
+
+    document.getElementById('admin-assessment-add-question').addEventListener('click', () => {
+      addAssessmentQuestionEditor({question_type: 'open_text', points: 1});
+    });
+    document.getElementById('admin-assessment-editor-close').addEventListener('click', () => {
+      assessmentEditorPanel.hidden = true;
+      assessmentEditorLesson = null;
+    });
+
+    assessmentEditorForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const saveButton = document.getElementById('admin-assessment-save');
+      saveButton.disabled = true;
+      assessmentEditorStatus.textContent = 'Validando y guardando la evaluación…';
+
+      try {
+        if (!assessmentEditorLesson) throw new Error('Selecciona una sesión antes de guardar.');
+        const maxAttempts = Number(document.getElementById('admin-assessment-max-attempts').value);
+        const passingScore = Number(document.getElementById('admin-assessment-passing-score').value);
+        if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 20) {
+          throw new Error('Los intentos permitidos deben ser un número entero entre 1 y 20.');
+        }
+        if (!Number.isFinite(passingScore) || passingScore < 2 || passingScore > 3) {
+          throw new Error('La nota mínima debe estar entre 2 y 3 puntos.');
+        }
+
+        const rows = [...assessmentEditorQuestions.querySelectorAll('.admin-assessment-question')];
+        if (!rows.length || rows.length > 50) throw new Error('La evaluación debe contener entre 1 y 50 preguntas.');
+
+        const questions = rows.map((row, index) => {
+          const prompt = row.querySelector('[data-question-prompt]').value.trim();
+          const questionType = row.querySelector('[data-question-type]').value;
+          const points = Number(row.querySelector('[data-question-points]').value);
+          const expectedAnswer = row.querySelector('[data-question-expected]').value.trim();
+          const teacherNotes = row.querySelector('[data-question-notes]').value.trim();
+          if (!prompt) throw new Error('Completa el enunciado de la pregunta ' + (index + 1) + '.');
+          if (!Number.isFinite(points) || points <= 0) throw new Error('La pregunta ' + (index + 1) + ' debe tener un puntaje positivo.');
+          if (!expectedAnswer) throw new Error('Completa la respuesta esperada o guía docente de la pregunta ' + (index + 1) + '.');
+
+          const question = {
+            prompt,
+            question_type: questionType,
+            points,
+            expected_answer: expectedAnswer,
+            teacher_notes: teacherNotes || null
+          };
+          if (questionType === 'multiple_choice') {
+            const options = row.querySelector('[data-question-options]').value.split('\n').map(option => option.trim()).filter(Boolean);
+            if (options.length < 2 || new Set(options).size !== options.length) {
+              throw new Error('La pregunta ' + (index + 1) + ' necesita al menos dos opciones diferentes.');
+            }
+            if (!options.includes(expectedAnswer)) {
+              throw new Error('La respuesta correcta de la pregunta ' + (index + 1) + ' debe coincidir exactamente con una opción.');
+            }
+            question.options = options;
+          }
+          return question;
+        });
+
+        const total = questions.reduce((sum, question) => sum + question.points, 0);
+        if (Math.abs(total - 3) > 0.0001) {
+          throw new Error('El puntaje de todas las preguntas debe sumar exactamente 3 puntos. Total actual: ' + total.toFixed(2) + '.');
+        }
+
+        const {data, error} = await supabase.rpc('admin_save_academy_assessment', {
+          p_assessment_id: document.getElementById('admin-assessment-id').value || null,
+          p_lesson_id: assessmentEditorLesson.id,
+          p_title: document.getElementById('admin-assessment-title').value.trim(),
+          p_instructions: document.getElementById('admin-assessment-instructions').value.trim(),
+          p_max_attempts: maxAttempts,
+          p_passing_score: passingScore,
+          p_is_published: document.getElementById('admin-assessment-published').checked,
+          p_questions: questions
+        });
+        if (error) throw error;
+
+        showAdminMessage('Evaluación guardada correctamente. Los intentos históricos se conservan.');
+        await openAssessmentEditor(assessmentEditorLesson);
+        await loadContentManager();
+      } catch (error) {
+        assessmentEditorStatus.textContent = error.message || 'No se pudo guardar la evaluación.';
+        showAdminMessage(error.message || 'No se pudo guardar la evaluación.', 'error');
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
 
     // Editor de los seis materiales Markdown de Bioemprendimiento en producción.
     // Cada sesión usa su ID real y una ruta canónica de Storage; no requiere cambios de esquema.
