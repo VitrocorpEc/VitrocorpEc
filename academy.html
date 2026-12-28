@@ -777,9 +777,22 @@
           const details=studentPaymentText('small',(course.short_description||'Curso de VitroCorp Academy')+' · '+new Intl.NumberFormat('es-EC',{style:'currency',currency:course.currency||'USD'}).format(Number(course.price||0))+' · Acceso: '+course.access_duration_days+' días');
           info.append(courseName,details);
           const action=document.createElement('div');action.style.display='grid';action.style.gap='6px';
-          const button=studentPaymentText('button','Iniciar pago por transferencia');button.type='button';button.className='student-payment-start';
+          const now=Date.now();
+          const activeEnrollment=!enrollmentResult.error&&(enrollmentResult.data||[]).some(enrollment=>{
+            if(enrollment.status!=='active'||enrollment.courses?.id!==course.id)return false;
+            const hasStarted=!enrollment.starts_at||new Date(enrollment.starts_at).getTime()<=now;
+            const notExpired=!enrollment.expires_at||new Date(enrollment.expires_at).getTime()>now;
+            return hasStarted&&notExpired;
+          });
+          const button=studentPaymentText('button',activeEnrollment?'Abrir aula':'Iniciar pago por transferencia');button.type='button';button.className='student-payment-start';
           const feedback=studentPaymentText('span','','student-payment-feedback');
-          button.addEventListener('click',()=>{if(window.confirm('Se creará una solicitud de transferencia por el importe indicado. ¿Deseas continuar?'))startStudentBankTransfer(course,user,button,feedback);});
+          if(activeEnrollment){
+            button.addEventListener('click',()=>openStudentCourse(course.id,course.title).catch(error=>showMessage(error.message||'No se pudo abrir el aula.','error')));
+          }else if(enrollmentResult.error){
+            button.disabled=true;feedback.textContent='No pudimos verificar tu matrícula. Actualiza la página antes de iniciar un pago.';
+          }else{
+            button.addEventListener('click',()=>{if(window.confirm('Se creará una solicitud de transferencia por el importe indicado. ¿Deseas continuar?'))startStudentBankTransfer(course,user,button,feedback);});
+          }
           action.append(button,feedback);item.append(info,action);availableCourses.append(item);
         });
       }
