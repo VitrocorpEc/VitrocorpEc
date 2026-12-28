@@ -71,28 +71,29 @@ Dependencias compartidas obligatorias:
 - Funciones gestionadas usadas por Academy: `auth.uid()`, `storage.foldername()` y `storage.filename()`.
 - Extensión `pgcrypto` para generación de identificadores/códigos.
 
-Funciones Academy verificadas en Production, además de las anteriores:
+Funciones Academy verificadas en Production, además de las dependencias anteriores:
 
-- `private.get_bank_transfer_details(uuid)`
-- `private.admin_manage_enrollment(uuid,text,integer,text)`
-- `private.admin_list_enrollments()`
-- `private.admin_list_enrollment_actions()`
-- `public.create_bank_transfer_payment(uuid)`
-- `public.attach_bank_transfer_proof(uuid,text,text)`
-- `public.admin_review_payment_submission(uuid,boolean,text)`
-- `public.admin_manage_enrollment(uuid,text,integer,text)`
-- `public.admin_list_enrollments()`
+- \`private.get_bank_transfer_details(uuid)\`
+- \`private.admin_manage_enrollment(uuid,text,integer,text)\`
+- \`private.admin_list_enrollments()\`
+- \`private.admin_list_enrollment_actions()\`
+- \`public.create_bank_transfer_payment(uuid)\`
+- \`public.attach_bank_transfer_proof(uuid,text,text)\`
+- \`public.admin_review_payment_submission(uuid,boolean,text)\`
+- \`public.admin_manage_enrollment(uuid,text,integer,text)\`
+- \`public.admin_list_enrollments()\`
+- \`public.admin_list_enrollment_actions()\`
+- \`public.admin_issue_academy_certificate(uuid,uuid,text)\`
+- \`public.verify_academy_certificate(text)\`
+- \`public.get_bank_transfer_details(uuid)\`
 
-El cotejo exacto del ledger confirmó que no hay sentencias de creación para `private.admin_list_enrollments()`, `public.admin_list_enrollments()`, `private.get_bank_transfer_details(uuid)` ni `public.get_bank_transfer_details(uuid)`. Los cuatro RPCs son invocados por `academy.html`. El candidato fuera del ledger contiene sus definiciones y permisos actuales; la lista privada valida `auth.uid()` y `private.is_admin()` antes de devolver correo, nombre y datos resumen de matrícula/pago. El cuerpo de Pilot conserva la misma autorización, pero algunos mensajes de error contienen `??` en vez de tildes. No se incluyen filas ni datos personales en el candidato.
+El cotejo exacto del ledger confirmó que no hay sentencias de creación para cuatro RPCs consumidos por \`academy.html\`: \`private.admin_list_enrollments()\`, \`public.admin_list_enrollments()\`, \`private.get_bank_transfer_details(uuid)\` y \`public.get_bank_transfer_details(uuid)\`. Las cuatro definiciones se capturaron desde \`pg_get_functiondef\` de Production en \`ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql\`; sus cuerpos coinciden tras normalizar espacios y saltos de línea. También se verificó el metadato vivo: la lista privada es SECURITY DEFINER con search_path vacío y valida \`auth.uid()\` y \`private.is_admin()\`; los wrappers públicos son SECURITY INVOKER; los cuatro pertenecen a postgres, conceden EXECUTE a authenticated y lo niegan a anon. El RPC bancario privado mantiene search_path \`public, private, auth\` y valida propiedad, método y estado de pago.
 
+El cuerpo de Pilot conserva la misma autorización, pero algunos mensajes de error tienen \`??\` en vez de tildes. No copiar ni sustituir la variante Pilot automáticamente. No se incluyen filas ni datos personales en el candidato.
 
-- `public.admin_list_enrollment_actions()`
-- `public.admin_issue_academy_certificate(uuid,uuid,text)`
-- `public.verify_academy_certificate(text)`
+\`public.verify_academy_certificate(text)\` está expuesta intencionalmente para verificación pública; la implementación actual devuelve el nombre del estudiante enmascarado. Las demás RPC administrativas/de pago revisadas niegan ejecución a \`anon\` y permiten la invocación autenticada con validación interna.
 
-`public.verify_academy_certificate(text)` está expuesta intencionalmente para verificación pública; la implementación actual devuelve el nombre del estudiante enmascarado. Las demás RPC administrativas/de pago revisadas niegan ejecución a `anon` y permiten la invocación autenticada con validación interna.
-
-La fila de `private.admin_users` que identifica al administrador es dato operativo, no parte del DDL. El SQL histórico `secure_single_admin_access` contiene un INSERT con un UUID de usuario concreto. El baseline portátil debe excluir ese INSERT: crear tabla/helper/políticas no debe otorgar automáticamente privilegios de administrador a una cuenta fija.
+La fila de \`private.admin_users\` que identifica al administrador es dato operativo, no parte del DDL. El SQL histórico \`secure_single_admin_access\` contiene un INSERT con un UUID de usuario concreto. El baseline portátil debe excluir ese INSERT: crear tabla/helper/políticas no debe otorgar automáticamente privilegios de administrador a una cuenta fija.
 
 ## 3. Almacenamiento Academy en Production
 
