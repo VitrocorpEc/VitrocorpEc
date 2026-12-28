@@ -85,6 +85,8 @@ CREATE POLICY "Enrolled students view published modules"
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.course_modules TO authenticated;
+REVOKE SELECT, INSERT, UPDATE, DELETE
+  ON TABLE public.course_modules FROM anon, service_role;
 
 -- Match Production's table ACL: authenticated may manage rows through RLS,
 -- but clients must not have TRUNCATE; authenticated also has no REFERENCES/TRIGGER.
@@ -156,6 +158,8 @@ CREATE POLICY "Enrolled students view published lessons"
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.course_lessons TO authenticated;
+REVOKE SELECT, INSERT, UPDATE, DELETE
+  ON TABLE public.course_lessons FROM anon, service_role;
 
 -- Match Production's table ACL: authenticated may manage rows through RLS,
 -- but clients must not have TRUNCATE; authenticated also has no REFERENCES/TRIGGER.
