@@ -18,7 +18,11 @@
     "pilot_security_parity_pending": true,
     "storage_policy_candidate_captured": true,
     "storage_bucket_config_fragment_captured": true,
-    "storage_candidate_replay_tested": false
+    "storage_candidate_replay_tested": false,
+    "storage_policy_snapshot_only": true,
+    "storage_policy_delta_captured": true,
+    "storage_policy_delta_replay_tested": false,
+    "storage_bucket_config_reference_only": true
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -376,7 +380,19 @@
       "policy_candidate_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql",
       "bucket_config_fragment_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml",
       "replay_tested": false,
-      "applies_automatically": false
+      "applies_automatically": false,
+      "policy_snapshot_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql",
+      "policy_snapshot_executable": false,
+      "policy_delta_path": "supabase/reconciliation/ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql",
+      "policy_delta_replay_tested": false,
+      "bucket_fragment_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml",
+      "bucket_fragment_reference_only": true,
+      "buckets_already_created_by_historical_migrations": [
+        "20261121022104",
+        "20261121043457",
+        "20261123212908"
+      ],
+      "replay_note": "Use the historical migration bucket inserts. Do not load the TOML fragment alongside them; course-materials insert has no ON CONFLICT."
     }
   }
 }
