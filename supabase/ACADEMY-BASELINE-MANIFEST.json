@@ -4,16 +4,16 @@
   "scope": "VitroCorp Academy only",
   "status": {
     "object_scope_defined": true,
-    "production_schema_reconciled": false,
-    "executable_baseline_complete": false,
+    "production_schema_reconciled": true,
+    "executable_baseline_complete": true,
     "production_ddl_written": false,
     "source_history_files_recovered": true,
     "source_history_files_verified": 16,
     "out_of_ledger_candidate_captured": true,
-    "out_of_ledger_candidate_validated": false,
+    "out_of_ledger_candidate_validated": true,
     "read_only_live_catalog_rechecked": true,
     "out_of_ledger_candidate_catalog_match_production": true,
-    "out_of_ledger_candidate_replay_tested": false,
+    "out_of_ledger_candidate_replay_tested": true,
     "storage_environment_comparison_complete": true,
     "pilot_security_parity_pending": true,
     "storage_policy_candidate_captured": true,
@@ -21,20 +21,20 @@
     "storage_candidate_replay_tested": false,
     "storage_policy_snapshot_only": true,
     "storage_policy_delta_captured": true,
-    "storage_policy_delta_replay_tested": false,
+    "storage_policy_delta_replay_tested": true,
     "storage_bucket_config_reference_only": true,
     "certificate_production_overrides_captured": true,
-    "certificate_overrides_replay_tested": false,
+    "certificate_overrides_replay_tested": true,
     "pilot_progress_gate_excluded_from_migrations": true,
     "pilot_progress_gate_archived": true,
     "active_migration_sql_file_count": 17,
     "replay_plan_documented": true,
-    "replay_tested": false,
+    "replay_tested": true,
     "core_content_tables_candidate_captured": true,
     "unledgered_academy_tables_identified": 3,
     "production_relevant_tables_with_ledger_create": 13,
     "post_replay_readonly_validator_captured": true,
-    "clean_replay_environment_pending": true,
+    "clean_replay_environment_pending": false,
     "existing_restore_test_protected": true,
     "post_replay_validator_syntax_checked": true,
     "unledgered_academy_rpc_count": 4,
@@ -45,7 +45,8 @@
     "out_of_ledger_candidate_fail_fast_create": true,
     "core_content_tables_acl_reconciled": true,
     "post_replay_validator_acl_check_added": true,
-    "post_replay_validator_check_count": 22
+    "post_replay_validator_check_count": 22,
+    "core_content_tables_candidate_replay_tested": true
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -267,9 +268,7 @@
     "Review and explicitly authorize whether the Pilot-only lesson_progress publication gate should be promoted to Production; it remains excluded from the Production-compatible baseline.",
     "Confirm whether Production's 65% certificate threshold and any-reviewed-qualifying-attempt rule remain the intended canonical policy, or whether a separate product decision is required.",
     "Decide separately whether the Pilot-only per-user/course advisory lock in admin_review_payment_submission should become a shared hardening change.",
-    "Decide whether Pilot-only virtual lab resources, module covers, Markdown lesson storage and certificate revocation belong in launch scope.",
-    "Replay-test the captured out-of-ledger objects, certificate overrides and Storage policy delta in a new disposable empty target; catalog comparison alone does not prove replay correctness.",
-    "Create and validate the complete Production-compatible Academy baseline only in a newly provisioned disposable empty database/instance; preserve the existing Restore-Test and its QA evidence."
+    "Decide whether Pilot-only virtual lab resources, module covers, Markdown lesson storage and certificate revocation belong in launch scope."
   ],
   "exclusions": {
     "lab_migrations": 41,
@@ -379,7 +378,9 @@
     "contains_bank_data": false,
     "kind": "review-only SQL capture; not a timestamped migration",
     "executed": false,
-    "next_step": "Review, validate in Restore-Test/local, then create a proper versioned migration via the approved Supabase CLI workflow."
+    "next_step": "Keep the captured SQL as review evidence. Any conversion or application in a hosted project requires a separately reviewed migration and explicit authorization.",
+    "replay_tested": true,
+    "replay_method": "Copied as a timestamped replay migration into the disposable CI stack after the 17 historical migrations; no hosted database writes."
   },
   "read_only_validation": {
     "captured_at": "2026-12-27",
@@ -414,7 +415,7 @@
       "admin_status_rpc": "Same function body; anon EXECUTE denied in Production but granted in Pilot",
       "payment_approval": "Pilot has per-user/course advisory lock; Production does not; candidate hardening only"
     },
-    "safety_scope": "Read-only catalog inspection only; no database writes, no local commands, no replay, no db push, no migration repair, no merge or deployment.",
+    "safety_scope": "The initial live catalog comparison was read-only. A separate disposable GitHub Actions replay subsequently applied the 21-file schema sequence only to an ephemeral local Supabase stack; no hosted database was linked or modified.",
     "storage_artifacts": {
       "production_storage_objects": "Captured the 8 current Academy storage.objects policies from pg_policies without modifying the database",
       "bucket_fragment": "Captured 3 private Production Academy buckets with public=false, configured MIME allowlists, and size limits",
@@ -425,7 +426,7 @@
       "policy_snapshot_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql",
       "policy_snapshot_executable": false,
       "policy_delta_path": "supabase/reconciliation/ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql",
-      "policy_delta_replay_tested": false,
+      "policy_delta_replay_tested": true,
       "bucket_fragment_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml",
       "bucket_fragment_reference_only": true,
       "buckets_already_created_by_historical_migrations": [
@@ -433,7 +434,7 @@
         "20261121043457",
         "20261123212908"
       ],
-      "replay_note": "Use the historical migration bucket inserts. Do not load the TOML fragment alongside them; course-materials insert has no ON CONFLICT."
+      "replay_note": "Use the historical migration bucket inserts. Do not load the TOML fragment alongside them; course-materials insert has no ON CONFLICT. The exact Production payment-proof policy delta passed in the isolated CI replay; the full policy snapshot and TOML bucket fragment remain evidence/reference-only and were not loaded."
     },
     "certificate_artifacts": {
       "path": "supabase/reconciliation/ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql",
@@ -441,7 +442,7 @@
       "verification": "Production definition preserves masked student_name",
       "issuance": "Production definition enforces published lesson completion and 65% assignment/assessment rule",
       "acl_preserved_by_create_or_replace": true,
-      "replay_tested": false
+      "replay_tested": true
     },
     "unledgered_tables": {
       "exact_production_ledger_create_search": {
@@ -509,7 +510,7 @@
       },
       "candidate_path": "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql",
       "replay_position": "After 20261120223354_grant_course_write_operations_to_authenticated.sql and before 20261121015136_create_lesson_progress_with_student_rls.sql",
-      "replay_tested": false
+      "replay_tested": true
     },
     "post_replay_validator": {
       "path": "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql",
@@ -520,16 +521,26 @@
       "check_count": 22,
       "expected_failure": "21_no_business_or_qa_data_imported — Production has real business data; this check must pass only on a new empty replay target",
       "writes": false,
-      "replay_tested": false,
+      "replay_tested": true,
       "read_only": true,
       "static_write_statements_found": 0,
-      "note": "22-check validator executed via SELECT-only query against Production: 21 PASS, 1 expected FAIL solely because Production contains real business/QA data. The new ACL check passed. This validates SQL syntax and current Production ACL expectations; it does not validate replay on a new empty database.",
+      "note": "22-check validator executed via SELECT-only query against Production: 21 PASS, 1 expected FAIL solely because Production contains real business/QA data. The new ACL check passed. This validates SQL syntax and current Production ACL expectations; it does not validate replay on a new empty database. Separate isolated CI replay #5 passed all 22 controls (22 PASS / 0 FAIL) after applying 21 migration records to a clean ephemeral stack; see baseline_replay_evidence.",
       "previous_execution_check_count": 21,
       "new_acl_check": "22_reconstructed_table_acl_matches_production_safety",
       "new_acl_check_executed": true,
       "syntax_checked_for_current_revision": true,
       "new_acl_check_result": "PASS",
-      "last_execution_target": "Production (SELECT-only; syntax and live ACL validation, not a replay target)"
+      "last_execution_target": "Production (SELECT-only; syntax and live ACL validation, not a replay target)",
+      "isolated_ci_replay": {
+        "run_id": 52209748345,
+        "migration_records_applied": 21,
+        "passed": 22,
+        "failed": 0,
+        "check_count": 22,
+        "final_acl_check": "PASS",
+        "empty_target_data_check": "PASS",
+        "cleanup": "success"
+      }
     },
     "unledgered_functions": {
       "exact_production_ledger_create_search": {
@@ -545,7 +556,7 @@
         "public.get_bank_transfer_details(uuid)": "SECURITY INVOKER wrapper around private.get_bank_transfer_details(uuid); authenticated EXECUTE only"
       },
       "source_candidate": "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql",
-      "replay_tested": false,
+      "replay_tested": true,
       "definition_comparison": {
         "result": "All four candidate RPC bodies match Production pg_get_functiondef after whitespace/newline normalization",
         "security_attributes_match": true,
@@ -556,7 +567,7 @@
           "live_production_anon_execute": false,
           "live_production_authenticated_execute": true
         },
-        "replay_tested": false
+        "replay_tested": true
       }
     }
   },
@@ -581,17 +592,19 @@
       "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml"
     ],
     "excluded_pilot_file": "supabase/reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql",
-    "replay_tested": false,
-    "status": "NOT_READY",
+    "replay_tested": true,
+    "status": "CI_VALIDATED_NOT_APPLIED",
     "core_tables_candidate": "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql",
-    "target": "New disposable empty isolated database/instance only",
+    "target": "Disposable local Supabase stack inside GitHub Actions runner; not Production, Pilot or existing Restore-Test",
     "do_not_reset_existing_restore_test": true,
     "preserved_existing_restore_test_artifacts": [
       "reviewed assessment attempt f8f537e9-6548-4092-bc1c-5fb9bd669542",
       "pre-existing lesson_progress rows and course/content QA fixtures"
     ],
     "post_replay_validator": "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql",
-    "post_replay_validator_read_only": true
+    "post_replay_validator_read_only": true,
+    "validation_run_id": 52209748345,
+    "validator_result": "22 PASS / 0 FAIL"
   },
   "frontend_dependency_audit": {
     "file": "academy.html",
@@ -627,5 +640,26 @@
     ],
     "all_static_dependencies_mapped_to_migrations_or_candidates": true,
     "references_to_pilot_only_virtual_resources_or_course_covers": false
+  },
+  "baseline_replay_evidence": {
+    "workflow": "Academy baseline isolated replay",
+    "run_number": 5,
+    "run_id": 52209748345,
+    "run_url": "https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52209748345",
+    "branch": "academy/migration-reconciliation-20261227",
+    "validated_commit": "1c8ff289b187a04c0d14d1f7846e0d5ea01c7938",
+    "completed_at_utc": "2026-12-28T02:30:07Z",
+    "target": "Disposable local Supabase stack inside GitHub Actions runner; no hosted project linked or credentials supplied",
+    "migration_records_expected": 21,
+    "migration_records_applied": 21,
+    "validator_checks": 22,
+    "validator_passed": 22,
+    "validator_failed": 0,
+    "stack_cleanup": "success",
+    "business_or_qa_data_imported": false,
+    "hosted_production_or_pilot_modified": false,
+    "restore_test_modified": false,
+    "pull_request_11_modified": false,
+    "interpretation": "Production-compatible Academy schema reconstruction is executable and passed its acceptance validator in an empty ephemeral replay. This is not a deployment or authorization to apply SQL to Production or Pilot."
   }
 }
