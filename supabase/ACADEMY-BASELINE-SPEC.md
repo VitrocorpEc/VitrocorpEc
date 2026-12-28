@@ -82,6 +82,10 @@ Funciones Academy verificadas en Production, además de las anteriores:
 - `public.admin_review_payment_submission(uuid,boolean,text)`
 - `public.admin_manage_enrollment(uuid,text,integer,text)`
 - `public.admin_list_enrollments()`
+
+El cotejo exacto del ledger confirmó que no hay sentencias de creación para `private.admin_list_enrollments()`, `public.admin_list_enrollments()`, `private.get_bank_transfer_details(uuid)` ni `public.get_bank_transfer_details(uuid)`. Los cuatro RPCs son invocados por `academy.html`. El candidato fuera del ledger contiene sus definiciones y permisos actuales; la lista privada valida `auth.uid()` y `private.is_admin()` antes de devolver correo, nombre y datos resumen de matrícula/pago. El cuerpo de Pilot conserva la misma autorización, pero algunos mensajes de error contienen `??` en vez de tildes. No se incluyen filas ni datos personales en el candidato.
+
+
 - `public.admin_list_enrollment_actions()`
 - `public.admin_issue_academy_certificate(uuid,uuid,text)`
 - `public.verify_academy_certificate(text)`
