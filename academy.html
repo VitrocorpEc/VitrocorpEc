@@ -642,7 +642,7 @@
         .select('id,course_id,status,amount,currency,payment_reference,created_at,rejection_reason,courses(title)')
         .eq('user_id',user.id).order('created_at',{ascending:false}).limit(20);
       if(error){studentPaymentList.append(studentPaymentText('div','No pudimos consultar tus solicitudes. Intenta actualizar la página.','dash-empty'));return;}
-      if(!payments?.length){studentPaymentList.append(studentPaymentText('div','Aún no tienes solicitudes de pago. Cuando te inscribas a un curso publicado, podrás iniciar aquí tu transferencia.','dash-empty'));return;}
+      if(!payments?.length){studentPaymentList.append(studentPaymentText('div','Todavía no tienes solicitudes de pago. Para iniciar una transferencia, elige un curso publicado en “Cursos disponibles”.','dash-empty'));return;}
       for(const payment of payments){
         const card=document.createElement('article');card.className='student-payment-card';
         card.append(studentPaymentText('h3',payment.courses?.title||'Curso de VitroCorp Academy'));
@@ -740,7 +740,7 @@
       } else if (!enrollmentResult.data?.length) {
         const empty = document.createElement('div');
         empty.className = 'dash-empty';
-        empty.textContent = 'Todavía no tienes cursos matriculados. Cuando se habiliten las inscripciones, tus cursos aparecerán aquí.';
+        empty.textContent = 'Aún no tienes matrículas activas. Cuando se apruebe tu pago y se active tu matrícula, el curso aparecerá aquí.';
         myCourses.append(empty);
       } else {
         enrollmentResult.data.forEach(enrollment => {
@@ -777,7 +777,7 @@
           const details=studentPaymentText('small',(course.short_description||'Curso de VitroCorp Academy')+' · '+new Intl.NumberFormat('es-EC',{style:'currency',currency:course.currency||'USD'}).format(Number(course.price||0))+' · Acceso: '+course.access_duration_days+' días');
           info.append(courseName,details);
           const action=document.createElement('div');action.style.display='grid';action.style.gap='6px';
-          const button=studentPaymentText('button','Solicitar inscripción');button.type='button';button.className='student-payment-start';
+          const button=studentPaymentText('button','Iniciar pago por transferencia');button.type='button';button.className='student-payment-start';
           const feedback=studentPaymentText('span','','student-payment-feedback');
           button.addEventListener('click',()=>{if(window.confirm('Se creará una solicitud de transferencia por el importe indicado. ¿Deseas continuar?'))startStudentBankTransfer(course,user,button,feedback);});
           action.append(button,feedback);item.append(info,action);availableCourses.append(item);
