@@ -37,7 +37,8 @@
     "clean_replay_environment_pending": true,
     "existing_restore_test_protected": true,
     "post_replay_validator_syntax_checked": true,
-    "unledgered_academy_rpc_count": 4
+    "unledgered_academy_rpc_count": 4,
+    "unledgered_rpc_definitions_compared": true
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -510,7 +511,19 @@
         "public.get_bank_transfer_details(uuid)": "SECURITY INVOKER wrapper around private.get_bank_transfer_details(uuid); authenticated EXECUTE only"
       },
       "source_candidate": "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql",
-      "replay_tested": false
+      "replay_tested": false,
+      "definition_comparison": {
+        "result": "All four candidate RPC bodies match Production pg_get_functiondef after whitespace/newline normalization",
+        "security_attributes_match": true,
+        "search_paths_match": true,
+        "permissions": {
+          "candidate_revoke_public_anon": true,
+          "candidate_grant_authenticated": true,
+          "live_production_anon_execute": false,
+          "live_production_authenticated_execute": true
+        },
+        "replay_tested": false
+      }
     }
   },
   "pilot_gate_archive": {
