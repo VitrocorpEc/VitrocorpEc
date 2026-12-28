@@ -475,6 +475,12 @@ BEGIN
 END;
 $function$;
 
+-- The existing answer-key policy is FOR ALL and is_admin-only, but the
+-- historical baseline grants authenticated SELECT only. The SECURITY INVOKER
+-- editor needs table DML privileges; RLS keeps those writes admin-only.
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON TABLE public.assessment_answer_keys TO authenticated;
+
 REVOKE ALL ON FUNCTION public.admin_save_academy_assessment(
   uuid, uuid, text, text, integer, numeric, boolean, jsonb
 ) FROM PUBLIC, anon;
