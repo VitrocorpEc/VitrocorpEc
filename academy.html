@@ -1036,7 +1036,9 @@
       try{
         const [assignmentResult,assessmentResult]=await Promise.all([
           supabase.from('lesson_assignments').select('id,title,instructions,accepted_file_types,max_file_size_mb,max_score,rubric,is_published').eq('lesson_id',lesson.id).eq('is_published',true).order('created_at',{ascending:true}),
-          supabase.from('lesson_assessments').select('id,title,instructions,max_score,is_published').eq('lesson_id',lesson.id).maybeSingle()
+          supabase.from('lesson_assessments')
+            .select('id,title,instructions,max_score,is_published,max_attempts,passing_score,version_number,is_current')
+            .eq('lesson_id',lesson.id).eq('is_current',true).eq('is_published',true).maybeSingle()
         ]);
         if(assignmentResult.error)throw assignmentResult.error;
         if(assessmentResult.error)throw assessmentResult.error;
@@ -1104,44 +1106,70 @@
             .select('id,prompt,question_type,options,points,sort_order').eq('assessment_id',assessment.id).order('sort_order',{ascending:true});
           if(questionsResult.error)throw questionsResult.error;
           const questions=questionsResult.data||[];
-          const existing=await supabase.from('assessment_attempts')
-            .select('id,status,score,feedback,submitted_at,reviewed_at')
-            .eq('assessment_id',assessment.id).eq('user_id',studentClassroom.userId).maybeSingle();
-          if(existing.error)throw existing.error;
-          if(existing.data){
-            const reviewed=existing.data.status==='reviewed';
-            const result=classroomText('div','','student-review-result');
-            result.append(classroomText('strong',reviewed?'Resultado de tu evaluación':'Evaluación recibida'));
-            result.append(classroomText('p',reviewed?'Calificación: '+(existing.data.score??'—')+'/'+Number(assessment.max_score||3)+' puntos':'Tus respuestas están pendientes de revisión docente.',reviewed?'student-review-score':'student-review-pending'));
-            result.append(classroomText('small','Enviada: '+new Date(existing.data.submitted_at).toLocaleString('es-EC')));
-            if(reviewed&&existing.data.reviewed_at)result.append(classroomText('small','Revisada: '+new Date(existing.data.reviewed_at).toLocaleString('es-EC')));
-            result.append(classroomText('strong','Comentario del docente'));
-            result.append(classroomText('p',existing.data.feedback||(reviewed?'No se añadieron comentarios adicionales.':'Aquí aparecerá la retroalimentación cuando se revise.'),'student-review-feedback'));
-            card.append(result);
+          const attemptsResult=await supabase.from('assessment_attempts')
+            .select('id,attempt_number,status,score,feedback,submitted_at,reviewed_at')
+            .eq('assessment_id',assessment.id).eq('user_id',studentClassroom.userId)
+            .order('attempt_number',{ascending:true});
+          if(attemptsResult.error)throw attemptsResult.error;
+          const attempts=attemptsResult.data||[];
+          const latestAttempt=attempts.length?attempts[attempts.length-1]:null;
+          const maxAttempts=Math.max(1,Number(assessment.max_attempts||1));
+          const passingScore=Number(assessment.passing_score??2);
+          if(attempts.length){
+            const history=classroomText('div','','student-review-result');
+            history.append(classroomText('strong','Historial de intentos · '+attempts.length+'/'+maxAttempts));
+            attempts.forEach(attempt=>{
+              const reviewed=attempt.status==='reviewed';
+              const item=classroomText('div','','student-attempt-item');
+              item.append(classroomText('strong','Intento '+Number(attempt.attempt_number||1)+' · '+(reviewed?'Revisado':'Pendiente de revisión')));
+              item.append(classroomText('p',reviewed
+                ?'Calificación: '+(attempt.score??'—')+'/'+Number(assessment.max_score||3)+' puntos'
+                :'Tus respuestas están pendientes de revisión docente.',
+                reviewed?'student-review-score':'student-review-pending'));
+              if(attempt.submitted_at)item.append(classroomText('small','Enviado: '+new Date(attempt.submitted_at).toLocaleString('es-EC')));
+              if(reviewed&&attempt.reviewed_at)item.append(classroomText('small','Revisado: '+new Date(attempt.reviewed_at).toLocaleString('es-EC')));
+              item.append(classroomText('p',attempt.feedback||(reviewed?'No se añadieron comentarios adicionales.':'La retroalimentación aparecerá cuando el docente revise el intento.'),'student-review-feedback'));
+              history.append(item);
+            });
+            card.append(history);
+          }
+
+          const waitingForReview=Boolean(latestAttempt&&latestAttempt.status!=='reviewed');
+          const alreadyPassed=Boolean(latestAttempt&&latestAttempt.status==='reviewed'
+            &&latestAttempt.score!==null&&Number(latestAttempt.score)>=passingScore);
+          const attemptsUsed=Number(latestAttempt?.attempt_number||0);
+          const attemptsRemaining=Math.max(0,maxAttempts-attemptsUsed);
+          if(waitingForReview){
+            card.append(classroomText('p','No puedes enviar otro intento hasta que el docente revise el actual.','student-review-pending'));
+          }else if(alreadyPassed){
+            card.append(classroomText('p','Evaluación aprobada. Ya alcanzaste la nota mínima de '+passingScore.toFixed(2)+' puntos; no se permiten más intentos.','student-review-score'));
+          }else if(attemptsRemaining<=0){
+            card.append(classroomText('p','Has utilizado los '+maxAttempts+' intentos permitidos. Contacta al equipo académico si necesitas asistencia.','student-review-pending'));
+          }else if(!questions.length){
+            card.append(classroomText('p','La evaluación todavía no tiene preguntas.','learning-note'));
           }else{
-            if(!questions.length){card.append(classroomText('p','La evaluación todavía no tiene preguntas.','learning-note'));}
-            else{
-              const form=document.createElement('form');form.className='activity-card';const fields=[];
-              questions.forEach((question,index)=>{
-                const wrap=classroomText('div','','question-field');
-                wrap.append(classroomText('label',(index+1)+'. '+question.prompt));
-                const control=createStudentAnswerControl(question);wrap.append(control.element);form.append(wrap);
-                fields.push({id:question.id,getValue:control.getValue});
-              });
-              const send=classroomText('button','Enviar evaluación');send.type='submit';
-              const feedback=classroomText('p','','activity-feedback');form.append(send,feedback);
-              form.addEventListener('submit',async event=>{
-                event.preventDefault();send.disabled=true;feedback.textContent='Enviando respuestas…';
-                try{
-                  const responses=fields.map(field=>({question_id:field.id,answer:field.getValue()}));
-                  if(responses.some(item=>!item.answer))throw new Error('Completa todas las preguntas antes de enviar.');
-                  const saved=await supabase.from('assessment_attempts').insert({assessment_id:assessment.id,user_id:studentClassroom.userId,responses});
-                  if(saved.error)throw saved.error;
-                  form.replaceChildren(classroomText('p','Evaluación enviada. Quedó pendiente de revisión docente.','activity-feedback'));
-                }catch(error){feedback.textContent=error.message||'No se pudo enviar la evaluación.';send.disabled=false;}
-              });
-              card.append(form);
-            }
+            if(attemptsUsed>0)card.append(classroomText('p','Puedes realizar el intento '+(attemptsUsed+1)+' de '+maxAttempts+'. Nota mínima para aprobar: '+passingScore.toFixed(2)+' puntos.','learning-note'));
+            else card.append(classroomText('p','Intentos permitidos: '+maxAttempts+'. Nota mínima para aprobar: '+passingScore.toFixed(2)+' puntos.','learning-note'));
+            const form=document.createElement('form');form.className='activity-card';const fields=[];
+            questions.forEach((question,index)=>{
+              const wrap=classroomText('div','','question-field');
+              wrap.append(classroomText('label',(index+1)+'. '+question.prompt));
+              const control=createStudentAnswerControl(question);wrap.append(control.element);form.append(wrap);
+              fields.push({id:question.id,getValue:control.getValue});
+            });
+            const send=classroomText('button','Enviar evaluación');send.type='submit';
+            const feedback=classroomText('p','','activity-feedback');form.append(send,feedback);
+            form.addEventListener('submit',async event=>{
+              event.preventDefault();send.disabled=true;feedback.textContent='Enviando respuestas…';
+              try{
+                const responses=fields.map(field=>({question_id:field.id,answer:field.getValue()}));
+                if(responses.some(item=>!item.answer))throw new Error('Completa todas las preguntas antes de enviar.');
+                const saved=await supabase.from('assessment_attempts').insert({assessment_id:assessment.id,user_id:studentClassroom.userId,responses});
+                if(saved.error)throw saved.error;
+                form.replaceChildren(classroomText('p','Evaluación enviada. Quedó pendiente de revisión docente.','activity-feedback'));
+              }catch(error){feedback.textContent=error.message||'No se pudo enviar la evaluación.';send.disabled=false;}
+            });
+            card.append(form);
           }
           area.append(card);
         }
@@ -1327,7 +1355,7 @@
         if(adminError||isAdmin!==true)throw new Error('La sesión no tiene permisos de administración.');
         const [submissionsResult,attemptsResult,userResult]=await Promise.all([
           supabase.from('assignment_submissions').select('id,assignment_id,user_id,file_path,comment,submitted_at,status').eq('status','submitted').order('submitted_at',{ascending:true}).limit(100),
-          supabase.from('assessment_attempts').select('id,assessment_id,user_id,responses,submitted_at,status').eq('status','submitted').order('submitted_at',{ascending:true}).limit(100),
+          supabase.from('assessment_attempts').select('id,assessment_id,attempt_number,user_id,responses,submitted_at,status').eq('status','submitted').order('submitted_at',{ascending:true}).limit(100),
           supabase.auth.getUser()
         ]);
         if(submissionsResult.error)throw submissionsResult.error;
@@ -1402,7 +1430,7 @@
           if(!assessment)continue;
           const card=document.createElement('article');card.className='admin-review-card';
           card.append(adminText('strong',assessment.title));
-          card.append(adminText('div','Sesión: '+(lessonMap.get(assessment.lesson_id)||'—')+' · Estudiante: '+(profileMap.get(row.user_id)||row.user_id.slice(0,8)),'admin-review-meta'));
+          card.append(adminText('div','Sesión: '+(lessonMap.get(assessment.lesson_id)||'—')+' · Estudiante: '+(profileMap.get(row.user_id)||row.user_id.slice(0,8))+' · Intento '+Number(row.attempt_number||1),'admin-review-meta'));
           card.append(adminText('div','Enviada: '+paymentDate(row.submitted_at),'admin-review-meta'));
           const responseBlock=adminText('pre',JSON.stringify(row.responses,null,2));
           card.append(adminText('strong','Respuestas del estudiante'),responseBlock);
@@ -1863,8 +1891,8 @@
             .select('id,title,instructions,max_score,rubric,is_published')
             .eq('lesson_id',lesson.id).order('created_at',{ascending:true}),
           supabase.from('lesson_assessments')
-            .select('id,title,instructions,max_score,is_published')
-            .eq('lesson_id',lesson.id).maybeSingle()
+            .select('id,title,instructions,max_score,is_published,is_current,version_number,max_attempts,passing_score')
+            .eq('lesson_id',lesson.id).eq('is_current',true).maybeSingle()
         ]);
         if(assignmentResult.error)throw assignmentResult.error;
         if(assessmentResult.error)throw assessmentResult.error;
