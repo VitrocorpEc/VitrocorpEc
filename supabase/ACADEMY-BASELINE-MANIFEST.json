@@ -29,7 +29,10 @@
     "pilot_progress_gate_archived": true,
     "active_migration_sql_file_count": 17,
     "replay_plan_documented": true,
-    "replay_tested": false
+    "replay_tested": false,
+    "core_content_tables_candidate_captured": true,
+    "unledgered_academy_tables_identified": 3,
+    "production_relevant_tables_with_ledger_create": 13
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -408,6 +411,74 @@
       "issuance": "Production definition enforces published lesson completion and 65% assignment/assessment rule",
       "acl_preserved_by_create_or_replace": true,
       "replay_tested": false
+    },
+    "unledgered_tables": {
+      "exact_production_ledger_create_search": {
+        "public_course_modules": 0,
+        "public_course_lessons": 0,
+        "private_academy_payment_settings": 0
+      },
+      "live_production_tables": {
+        "public_course_modules": {
+          "columns": [
+            "id",
+            "course_id",
+            "title",
+            "description",
+            "sort_order",
+            "is_published",
+            "created_at",
+            "updated_at"
+          ],
+          "rls": true,
+          "policies": 2,
+          "indexes": 2,
+          "constraints": 3,
+          "triggers": 0
+        },
+        "public_course_lessons": {
+          "columns": [
+            "id",
+            "module_id",
+            "title",
+            "description",
+            "youtube_video_id",
+            "presentation_url",
+            "sort_order",
+            "duration_minutes",
+            "is_published",
+            "created_at",
+            "updated_at"
+          ],
+          "rls": true,
+          "policies": 2,
+          "indexes": 2,
+          "constraints": 5,
+          "triggers": 0
+        },
+        "private_academy_payment_settings": {
+          "columns": [
+            "setting_key",
+            "bank_name",
+            "account_type",
+            "account_holder",
+            "account_number",
+            "updated_at"
+          ],
+          "rls": true
+        }
+      },
+      "pilot_only_content_columns": {
+        "course_modules": [
+          "cover_image_url"
+        ],
+        "course_lessons": [
+          "markdown_storage_path"
+        ]
+      },
+      "candidate_path": "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql",
+      "replay_position": "After 20261120223354_grant_course_write_operations_to_authenticated.sql and before 20261121015136_create_lesson_progress_with_student_rls.sql",
+      "replay_tested": false
     }
   },
   "pilot_gate_archive": {
@@ -432,6 +503,7 @@
     ],
     "excluded_pilot_file": "supabase/reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql",
     "replay_tested": false,
-    "status": "NOT_READY"
+    "status": "NOT_READY",
+    "core_tables_candidate": "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql"
   }
 }
