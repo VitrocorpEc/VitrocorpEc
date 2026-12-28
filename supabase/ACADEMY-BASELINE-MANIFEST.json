@@ -22,7 +22,9 @@
     "storage_policy_snapshot_only": true,
     "storage_policy_delta_captured": true,
     "storage_policy_delta_replay_tested": false,
-    "storage_bucket_config_reference_only": true
+    "storage_bucket_config_reference_only": true,
+    "certificate_production_overrides_captured": true,
+    "certificate_overrides_replay_tested": false
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -393,6 +395,14 @@
         "20261123212908"
       ],
       "replay_note": "Use the historical migration bucket inserts. Do not load the TOML fragment alongside them; course-materials insert has no ON CONFLICT."
+    },
+    "certificate_artifacts": {
+      "path": "supabase/reconciliation/ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql",
+      "certificate_code_default": "16 random bytes",
+      "verification": "Production definition preserves masked student_name",
+      "issuance": "Production definition enforces published lesson completion and 65% assignment/assessment rule",
+      "acl_preserved_by_create_or_replace": true,
+      "replay_tested": false
     }
   }
 }
