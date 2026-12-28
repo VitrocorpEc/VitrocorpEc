@@ -1,0 +1,195 @@
+name: Academy assessment versioning isolated replay
+
+on:
+  push:
+    branches:
+      - "academy/assessment-versioning-replay-20261228"
+    paths:
+      - ".github/workflows/academy-assessment-versioning-replay.yml"
+      - "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-CANDIDATE.sql"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: academy-assessment-versioning-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-replay:
+    name: Replay baseline plus assessment-only candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "true"
+
+    steps:
+      - name: Checkout isolated candidate branch
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install pinned Supabase CLI
+        run: npm install --global supabase@3.8.0
+
+      - name: Prepare disposable replay workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKDIR="$RUNNER_TEMP/vitrocorp-academy-assessment-replay"
+          rm -rf "$WORKDIR"
+          mkdir -p "$WORKDIR"
+          cp -R supabase "$WORKDIR/supabase"
+          supabase init --force --workdir "$WORKDIR"
+          echo "WORKDIR=$WORKDIR" >> "$GITHUB_ENV"
+
+      - name: Start disposable Supabase stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+          supabase start
+
+      - name: Verify Production-compatible baseline replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+          STATUS="$(supabase status --output env)"
+          DB_URL="$(printf '%s\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL" || { echo "Missing disposable DB_URL"; exit 1; }
+
+          MIGRATION_COUNT="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At \
+            -c 'select count(*) from supabase_migrations.schema_migrations;')"
+          echo "Baseline migration records: $MIGRATION_COUNT"
+          test "$MIGRATION_COUNT" = "21" || {
+            echo "Expected the validated 21-record baseline; found $MIGRATION_COUNT"
+            exit 1
+          }
+
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -A -t -F '|' \
+            -f "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql" \
+            | tee "$RUNNER_TEMP/academy-baseline-checks.txt"
+          PASS_COUNT="$(grep -c '^PASS|' "$RUNNER_TEMP/academy-baseline-checks.txt" || true)"
+          FAIL_COUNT="$(grep -c '^FAIL|' "$RUNNER_TEMP/academy-baseline-checks.txt" || true)"
+          echo "Baseline validation: $PASS_COUNT PASS / $FAIL_COUNT FAIL"
+          test "$PASS_COUNT" = "22" && test "$FAIL_COUNT" = "0"
+
+      - name: Apply assessment-only candidate to disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+          STATUS="$(supabase status --output env)"
+          DB_URL="$(printf '%s\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 \
+            -f "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-CANDIDATE.sql"
+
+      - name: Validate assessment versioning objects and scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+          STATUS="$(supabase status --output env)"
+          DB_URL="$(printf '%s\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $validation$
+          DECLARE
+            v_count integer;
+            v_definer boolean;
+            v_invoker boolean;
+          BEGIN
+            SELECT count(*) INTO v_count
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND ((table_name = 'lesson_assessments'
+                    AND column_name IN ('max_attempts','passing_score','version_number','is_current'))
+                OR (table_name = 'assessment_attempts' AND column_name = 'attempt_number'));
+            IF v_count <> 5 THEN
+              RAISE EXCEPTION 'Expected five assessment-versioning columns; found %.', v_count;
+            END IF;
+
+            IF EXISTS (
+              SELECT 1 FROM pg_catalog.pg_constraint
+              WHERE conrelid = 'public.assessment_attempts'::regclass
+                AND conname = 'assessment_attempts_assessment_id_user_id_key'
+            ) THEN
+              RAISE EXCEPTION 'Old one-attempt-per-student constraint remains.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_constraint
+              WHERE conrelid = 'public.assessment_attempts'::regclass
+                AND conname = 'assessment_attempts_assessment_user_attempt_key'
+            ) THEN
+              RAISE EXCEPTION 'Attempt-number uniqueness constraint is missing.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_index
+              WHERE indexrelid = 'public.lesson_assessments_one_current_per_lesson'::regclass
+                AND indisunique IS TRUE AND indpred IS NOT NULL
+            ) THEN
+              RAISE EXCEPTION 'One-current-assessment-per-lesson index is missing.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_trigger
+              WHERE tgrelid = 'public.assessment_attempts'::regclass
+                AND tgname = 'academy_assessment_attempt_number_guard'
+                AND NOT tgisinternal AND tgenabled <> 'D'
+            ) THEN
+              RAISE EXCEPTION 'Assessment attempt-number trigger is missing or disabled.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_policies
+              WHERE schemaname = 'public'
+                AND tablename = 'assessment_attempts'
+                AND policyname = 'Students submit own assessment attempts'
+                AND cmd = 'INSERT'
+                AND with_check ILIKE '%is_current%'
+            ) THEN
+              RAISE EXCEPTION 'Student submission policy is not gated to the current assessment.';
+            END IF;
+
+            SELECT p.prosecdef INTO v_definer
+            FROM pg_catalog.pg_proc p
+            WHERE p.oid = 'private.assign_academy_assessment_attempt_number()'::regprocedure;
+            IF v_definer IS DISTINCT FROM TRUE THEN
+              RAISE EXCEPTION 'Attempt numbering trigger function must be SECURITY DEFINER.';
+            END IF;
+
+            SELECT p.prosecdef INTO v_invoker
+            FROM pg_catalog.pg_proc p
+            WHERE p.oid = 'public.admin_save_academy_assessment(uuid,uuid,text,text,integer,numeric,boolean,jsonb)'::regprocedure;
+            IF v_invoker IS DISTINCT FROM FALSE THEN
+              RAISE EXCEPTION 'Admin assessment save RPC must remain SECURITY INVOKER.';
+            END IF;
+
+            IF has_function_privilege('anon',
+                 'private.assign_academy_assessment_attempt_number()'::regprocedure, 'EXECUTE') THEN
+              RAISE EXCEPTION 'anon must not execute the private trigger function.';
+            END IF;
+            IF NOT has_function_privilege('authenticated',
+                 'public.admin_save_academy_assessment(uuid,uuid,text,text,integer,numeric,boolean,jsonb)'::regprocedure, 'EXECUTE') THEN
+              RAISE EXCEPTION 'authenticated must be able to execute the admin save RPC.';
+            END IF;
+
+            IF to_regclass('public.academy_virtual_lab_resources') IS NOT NULL THEN
+              RAISE EXCEPTION 'Unexpected virtual-lab resources were included in the assessment-only replay.';
+            END IF;
+
+            RAISE NOTICE 'PASS: assessment versioning schema, functions, trigger, policy and scope.';
+          END;
+          $validation$;
+          SQL
+
+      - name: Stop and remove disposable Supabase stack
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${WORKDIR:-}" && -d "$WORKDIR/supabase" ]]; then
+            supabase stop --workdir "$WORKDIR" || true
+          fi
