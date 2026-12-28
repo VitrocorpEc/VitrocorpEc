@@ -275,3 +275,5 @@ La documentación actual de Supabase CLI v3 indica que los comandos DB apuntan a
 La secuencia ordenada de 17 migraciones activas y los tres overrides Production-compatible está documentada en [ACADEMY-BASELINE-REPLAY-PLAN.md](ACADEMY-BASELINE-REPLAY-PLAN.md). El documento distingue artefactos ejecutables futuros, snapshots de evidencia, referencias de configuración y el gate de Pilot excluido. No constituye una instrucción para ejecutar el replay.
 
 Estado: secuencia documentada; replay local no ejecutado; baseline todavía NO READY.
+
+El `supabase_db_VitroCorp-Restore-Test` actual conserva evidencia de QA previa (incluida una evaluación revisada y progreso/contenidos existentes); no debe resetearse ni utilizarse como base vacía. La validación requiere una nueva instancia desechable o una copia verificada vacía. El verificador SQL de solo lectura está en [ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql](reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql).
