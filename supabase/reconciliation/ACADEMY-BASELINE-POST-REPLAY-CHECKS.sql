@@ -37,7 +37,7 @@ WITH checks AS (
   SELECT
     '02_course_modules_columns_exact',
     ARRAY(
-      SELECT column_name
+      SELECT column_name::text
       FROM information_schema.columns
       WHERE table_schema='public' AND table_name='course_modules'
       ORDER BY ordinal_position
@@ -48,7 +48,7 @@ WITH checks AS (
   SELECT
     '03_course_lessons_columns_exact',
     ARRAY(
-      SELECT column_name
+      SELECT column_name::text
       FROM information_schema.columns
       WHERE table_schema='public' AND table_name='course_lessons'
       ORDER BY ordinal_position
@@ -59,7 +59,7 @@ WITH checks AS (
   SELECT
     '04_payment_settings_columns_exact',
     ARRAY(
-      SELECT column_name
+      SELECT column_name::text
       FROM information_schema.columns
       WHERE table_schema='private' AND table_name='academy_payment_settings'
       ORDER BY ordinal_position
