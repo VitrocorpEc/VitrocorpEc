@@ -2271,7 +2271,10 @@
           const title=document.createElement('strong');title.textContent=lesson.title;
           const detail=document.createElement('small');detail.textContent='Orden '+lesson.sort_order+' · '+(lesson.duration_minutes?lesson.duration_minutes+' min · ':'')+(lesson.youtube_video_id?'Video de YouTube':'Sin video')+(lesson.presentation_url?' · Material adjunto':'');
           const state=document.createElement('div');state.className='content-status'+(lesson.is_published?'':' draft');state.textContent=lesson.is_published?'Lección publicada':'Lección en borrador';
-          row.append(title,detail,state);card.append(row);
+          const assessmentButton=adminText('button','Administrar evaluación','admin-button secondary');
+          assessmentButton.type='button';
+          assessmentButton.addEventListener('click',()=>openAssessmentEditor(lesson));
+          row.append(title,detail,state,assessmentButton);card.append(row);
         });
         adminContentList.append(card);
       });
