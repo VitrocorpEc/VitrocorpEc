@@ -1433,10 +1433,16 @@
       select.disabled=true;issueButton.disabled=true;
       select.replaceChildren(new Option("Consultando matrículas vigentes…",""));
       try{
-        const {data,error}=await supabase.rpc("admin_list_enrollments");
+        const [{data,error},{data:publishedCourses,error:courseError}]=await Promise.all([
+          supabase.rpc("admin_list_enrollments"),
+          supabase.from("courses").select("id").eq("status","published")
+        ]);
         if(error)throw error;
+        if(courseError)throw courseError;
+        const publishedCourseIds=new Set((publishedCourses||[]).map(course=>course.id));
         const now=Date.now();
         const eligible=(data||[]).filter(row=>row.enrollment_status==="active"
+          &&publishedCourseIds.has(row.course_id)
           &&(!row.starts_at||Date.parse(row.starts_at)<=now)
           &&(!row.expires_at||Date.parse(row.expires_at)>now));
         adminCertificateCandidates=new Map();
