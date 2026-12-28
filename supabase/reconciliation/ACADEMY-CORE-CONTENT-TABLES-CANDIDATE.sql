@@ -26,10 +26,10 @@
 --   * Both tables have RLS enabled and FORCE RLS disabled in Production.
 --   * Authenticated has SELECT/INSERT/UPDATE/DELETE table privileges; RLS
 --     restricts students to SELECT only, while admins manage rows.
---   * Production's live ACL also contains platform/default REFERENCES,
---     TRIGGER, MAINTAIN and service-role TRUNCATE-related bits. Those are
---     environment-level default ACLs and must be compared after Restore-Test;
---     do not broaden them manually without comparing the isolated target.
+--   * Production's effective ACL is: anon has no DML/TRUNCATE; authenticated
+--     has CRUD plus platform MAINTAIN; service_role has TRUNCATE plus platform
+--     REFERENCES/TRIGGER/MAINTAIN. The scoped revokes below prevent inherited
+--     default ACLs from giving anon/authenticated TRUNCATE on newly created tables.
 
 BEGIN;
 
@@ -85,6 +85,11 @@ CREATE POLICY "Enrolled students view published modules"
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.course_modules TO authenticated;
+
+-- Match Production's table ACL: authenticated may manage rows through RLS,
+-- but clients must not have TRUNCATE; authenticated also has no REFERENCES/TRIGGER.
+REVOKE TRUNCATE ON TABLE public.course_modules FROM anon, authenticated;
+REVOKE REFERENCES, TRIGGER ON TABLE public.course_modules FROM authenticated;
 
 
 CREATE TABLE public.course_lessons (
@@ -151,5 +156,10 @@ CREATE POLICY "Enrolled students view published lessons"
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.course_lessons TO authenticated;
+
+-- Match Production's table ACL: authenticated may manage rows through RLS,
+-- but clients must not have TRUNCATE; authenticated also has no REFERENCES/TRIGGER.
+REVOKE TRUNCATE ON TABLE public.course_lessons FROM anon, authenticated;
+REVOKE REFERENCES, TRIGGER ON TABLE public.course_lessons FROM authenticated;
 
 COMMIT;
