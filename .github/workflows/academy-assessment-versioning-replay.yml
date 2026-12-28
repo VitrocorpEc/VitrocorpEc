@@ -229,8 +229,8 @@ jobs:
           set -euo pipefail
           cd "$WORKDIR"
           STATUS="$(supabase status --output env)"
-          DB_URL="$(printf '%s\\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
-          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f \\
+          DB_URL="$(printf '%s\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f \
             "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql"
 
       - name: Stop and remove disposable Supabase stack
