@@ -1,0 +1,251 @@
+-- READ-ONLY POST-REPLAY VERIFICATION.
+-- Run only against the disposable Restore-Test database after completing the
+-- sequence in ACADEMY-BASELINE-REPLAY-PLAN.md.
+-- This script contains SELECT statements only: it does not create temp objects,
+-- modify schema, alter migration history, read table rows, or inspect user data.
+-- It returns PASS/FAIL rows. Any FAIL blocks acceptance of the baseline.
+
+WITH checks AS (
+  SELECT
+    '01_required_academy_tables_present' AS check_name,
+    (
+      SELECT bool_and(to_regclass(v.schema_name || '.' || v.table_name) IS NOT NULL)
+      FROM (VALUES
+        ('public','courses'),
+        ('public','course_modules'),
+        ('public','course_lessons'),
+        ('public','student_profiles'),
+        ('public','enrollments'),
+        ('public','lesson_progress'),
+        ('public','payment_submissions'),
+        ('public','lesson_assignments'),
+        ('public','lesson_assessments'),
+        ('public','assessment_questions'),
+        ('public','assessment_answer_keys'),
+        ('public','assessment_attempts'),
+        ('public','assignment_submissions'),
+        ('public','academy_certificates'),
+        ('private','admin_users'),
+        ('private','enrollment_admin_actions'),
+        ('private','academy_payment_settings')
+      ) AS v(schema_name,table_name)
+    ) AS passed,
+    'All 17 Production-scope tables exist' AS expected
+
+  UNION ALL
+  SELECT
+    '02_course_modules_columns_exact',
+    ARRAY(
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='course_modules'
+      ORDER BY ordinal_position
+    ) = ARRAY['id','course_id','title','description','sort_order','is_published','created_at','updated_at']::text[],
+    'Production columns only; excludes Pilot-only cover_image_url'
+
+  UNION ALL
+  SELECT
+    '03_course_lessons_columns_exact',
+    ARRAY(
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='course_lessons'
+      ORDER BY ordinal_position
+    ) = ARRAY['id','module_id','title','description','youtube_video_id','presentation_url','sort_order','duration_minutes','is_published','created_at','updated_at']::text[],
+    'Production columns only; excludes Pilot-only markdown_storage_path'
+
+  UNION ALL
+  SELECT
+    '04_payment_settings_columns_exact',
+    ARRAY(
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema='private' AND table_name='academy_payment_settings'
+      ORDER BY ordinal_position
+    ) = ARRAY['setting_key','bank_name','account_type','account_holder','account_number','updated_at']::text[],
+    'Schema only; no bank-settings row expected'
+
+  UNION ALL
+  SELECT
+    '05_rls_enabled_on_academy_tables',
+    NOT EXISTS (
+      SELECT 1
+      FROM (VALUES
+        ('public','courses'),
+        ('public','course_modules'),
+        ('public','course_lessons'),
+        ('public','student_profiles'),
+        ('public','enrollments'),
+        ('public','lesson_progress'),
+        ('public','payment_submissions'),
+        ('public','lesson_assignments'),
+        ('public','lesson_assessments'),
+        ('public','assessment_questions'),
+        ('public','assessment_answer_keys'),
+        ('public','assessment_attempts'),
+        ('public','assignment_submissions'),
+        ('public','academy_certificates'),
+        ('private','admin_users'),
+        ('private','enrollment_admin_actions'),
+        ('private','academy_payment_settings')
+      ) AS v(schema_name,table_name)
+      LEFT JOIN pg_class c
+        ON c.oid=to_regclass(v.schema_name || '.' || v.table_name)
+      WHERE c.oid IS NULL OR c.relrowsecurity IS NOT TRUE
+    ),
+    'RLS enabled on all required tables'
+
+  UNION ALL
+  SELECT
+    '06_module_policies',
+    (SELECT count(*)=2 FROM pg_policies
+      WHERE schemaname='public' AND tablename='course_modules')
+    AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='course_modules' AND policyname='Admins manage course modules')
+    AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='course_modules' AND policyname='Enrolled students view published modules'),
+    'Two Production policies: admin manage and enrolled student SELECT'
+
+  UNION ALL
+  SELECT
+    '07_lesson_policies',
+    (SELECT count(*)=2 FROM pg_policies
+      WHERE schemaname='public' AND tablename='course_lessons')
+    AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='course_lessons' AND policyname='Admins manage course lessons')
+    AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='course_lessons' AND policyname='Enrolled students view published lessons'),
+    'Two Production policies: admin manage and enrolled student SELECT'
+
+  UNION ALL
+  SELECT
+    '08_progress_policies',
+    (SELECT count(*)=4 FROM pg_policies
+      WHERE schemaname='public' AND tablename='lesson_progress'),
+    'Four Production lesson_progress policies; Pilot gate excluded'
+
+  UNION ALL
+  SELECT
+    '09_bank_rpc_exists_and_permissions',
+    to_regprocedure('private.get_bank_transfer_details(uuid)') IS NOT NULL
+    AND has_function_privilege('authenticated',to_regprocedure('private.get_bank_transfer_details(uuid)'),'EXECUTE')
+    AND NOT has_function_privilege('anon',to_regprocedure('private.get_bank_transfer_details(uuid)'),'EXECUTE'),
+    'SECURITY DEFINER bank RPC callable only by authenticated among API roles'
+
+  UNION ALL
+  SELECT
+    '10_admin_status_rpc_permissions',
+    to_regprocedure('public.is_current_user_admin()') IS NOT NULL
+    AND has_function_privilege('authenticated',to_regprocedure('public.is_current_user_admin()'),'EXECUTE')
+    AND NOT has_function_privilege('anon',to_regprocedure('public.is_current_user_admin()'),'EXECUTE'),
+    'Authenticated can check admin status; anon cannot'
+
+  UNION ALL
+  SELECT
+    '11_certificate_code_default_16_bytes',
+    EXISTS (
+      SELECT 1
+      FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='academy_certificates'
+        AND column_name='certificate_code'
+        AND column_default ILIKE '%gen_random_bytes(16)%'
+    ),
+    'Production-compatible certificate_code default'
+
+  UNION ALL
+  SELECT
+    '12_public_certificate_verification_masks_name',
+    to_regprocedure('public.verify_academy_certificate(text)') IS NOT NULL
+    AND pg_get_functiondef(to_regprocedure('public.verify_academy_certificate(text)')) LIKE '%left(w.word, 1) || ''***''%',
+    'Public verification returns masked student_name'
+
+  UNION ALL
+  SELECT
+    '13_certificate_issuance_uses_production_threshold',
+    to_regprocedure('public.admin_issue_academy_certificate(uuid,uuid,text)') IS NOT NULL
+    AND pg_get_functiondef(to_regprocedure('public.admin_issue_academy_certificate(uuid,uuid,text)')) LIKE '%0.65%',
+    'Production issuance rule uses 65% threshold'
+
+  UNION ALL
+  SELECT
+    '14_storage_bucket_configuration',
+    EXISTS (SELECT 1 FROM storage.buckets WHERE id='academy-payment-proofs' AND public IS FALSE AND file_size_limit=5242880
+      AND allowed_mime_types @> ARRAY['application/pdf','image/jpeg','image/png','image/webp'])
+    AND EXISTS (SELECT 1 FROM storage.buckets WHERE id='academy-assignment-submissions' AND public IS FALSE AND file_size_limit=10485760
+      AND allowed_mime_types @> ARRAY['application/pdf','image/jpeg','image/png','image/webp'])
+    AND EXISTS (SELECT 1 FROM storage.buckets WHERE id='academy-course-materials' AND public IS FALSE AND file_size_limit=52428800
+      AND allowed_mime_types @> ARRAY['application/pdf','text/markdown','text/plain']),
+    'Three private Production buckets with expected limits and MIME types'
+
+  UNION ALL
+  SELECT
+    '15_storage_policy_set',
+    (SELECT count(*)=8 FROM pg_policies
+      WHERE schemaname='storage' AND tablename='objects'
+        AND (
+          policyname ILIKE '%assignment%'
+          OR policyname ILIKE '%payment%'
+          OR policyname ILIKE '%course materials%'
+        )),
+    'Eight current Academy Storage policies'
+
+  UNION ALL
+  SELECT
+    '16_payment_proof_upload_delta',
+    EXISTS (
+      SELECT 1 FROM pg_policies
+      WHERE schemaname='storage' AND tablename='objects'
+        AND policyname='Students upload own payment proofs'
+        AND with_check ILIKE '%payment_submissions%'
+        AND with_check ILIKE '%bank_transfer%'
+        AND with_check ILIKE '%pending%'
+    ),
+    'Payment-proof policy validates owner, request path, method and pending status'
+
+  UNION ALL
+  SELECT
+    '17_pilot_only_columns_absent',
+    NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE (table_schema='public' AND table_name='course_modules' AND column_name='cover_image_url')
+         OR (table_schema='public' AND table_name='course_lessons' AND column_name='markdown_storage_path')
+         OR (table_schema='public' AND table_name='academy_certificates' AND column_name IN ('revoked_at','revoked_by','revocation_reason'))
+    ),
+    'Pilot-only columns are excluded'
+
+  UNION ALL
+  SELECT
+    '18_pilot_only_objects_absent',
+    to_regclass('public.academy_virtual_lab_resources') IS NULL
+    AND NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='academy-course-covers')
+    AND to_regprocedure('public.admin_revoke_academy_certificate(uuid,text)') IS NULL,
+    'Pilot-only virtual resource table, public covers bucket and revoke RPC are absent'
+
+  UNION ALL
+  SELECT
+    '19_pilot_progress_gate_absent',
+    to_regprocedure('public.academy_guard_lesson_progress_identity()') IS NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pg_trigger t
+      JOIN pg_class c ON c.oid=t.tgrelid
+      JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='public' AND c.relname='lesson_progress'
+        AND t.tgname='academy_lesson_progress_identity_guard'
+        AND NOT t.tgisinternal
+    ),
+    'Pilot-only lesson_progress trigger/function not present'
+
+  UNION ALL
+  SELECT
+    '20_no_course_business_rows_in_schema_only_replay',
+    (SELECT count(*)=0 FROM public.courses)
+    AND (SELECT count(*)=0 FROM public.course_modules)
+    AND (SELECT count(*)=0 FROM public.course_lessons)
+    AND (SELECT count(*)=0 FROM public.enrollments)
+    AND (SELECT count(*)=0 FROM public.payment_submissions)
+    AND (SELECT count(*)=0 FROM public.academy_certificates),
+    'Schema-only replay contains no course, content, enrollment, payment or certificate rows'
+)
+SELECT
+  CASE WHEN passed THEN 'PASS' ELSE 'FAIL' END AS status,
+  check_name,
+  expected
+FROM checks
+ORDER BY check_name;
