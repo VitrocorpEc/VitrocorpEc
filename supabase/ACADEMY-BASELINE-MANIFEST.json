@@ -36,7 +36,8 @@
     "post_replay_readonly_validator_captured": true,
     "clean_replay_environment_pending": true,
     "existing_restore_test_protected": true,
-    "post_replay_validator_syntax_checked": true
+    "post_replay_validator_syntax_checked": true,
+    "unledgered_academy_rpc_count": 4
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -492,6 +493,22 @@
       "failed": 1,
       "expected_failure": "20_no_business_or_qa_data_imported — Production has live business data; this check must pass only on a new empty replay target",
       "writes": false,
+      "replay_tested": false
+    },
+    "unledgered_functions": {
+      "exact_production_ledger_create_search": {
+        "private_admin_list_enrollments": 0,
+        "public_admin_list_enrollments": 0,
+        "private_get_bank_transfer_details": 0,
+        "public_get_bank_transfer_details": 0
+      },
+      "definitions": {
+        "private.admin_list_enrollments()": "SECURITY DEFINER; validates auth.uid() and private.is_admin(); returns enrollment/student/payment summary for administrators only",
+        "public.admin_list_enrollments()": "SECURITY INVOKER wrapper around private.admin_list_enrollments(); authenticated EXECUTE only",
+        "private.get_bank_transfer_details(uuid)": "SECURITY DEFINER; validates user, payment ownership, method and status; authenticated EXECUTE only",
+        "public.get_bank_transfer_details(uuid)": "SECURITY INVOKER wrapper around private.get_bank_transfer_details(uuid); authenticated EXECUTE only"
+      },
+      "source_candidate": "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql",
       "replay_tested": false
     }
   },
