@@ -32,7 +32,10 @@
     "replay_tested": false,
     "core_content_tables_candidate_captured": true,
     "unledgered_academy_tables_identified": 3,
-    "production_relevant_tables_with_ledger_create": 13
+    "production_relevant_tables_with_ledger_create": 13,
+    "post_replay_readonly_validator_captured": true,
+    "clean_replay_environment_pending": true,
+    "existing_restore_test_protected": true
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -504,6 +507,14 @@
     "excluded_pilot_file": "supabase/reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql",
     "replay_tested": false,
     "status": "NOT_READY",
-    "core_tables_candidate": "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql"
+    "core_tables_candidate": "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql",
+    "target": "New disposable empty isolated database/instance only",
+    "do_not_reset_existing_restore_test": true,
+    "preserved_existing_restore_test_artifacts": [
+      "reviewed assessment attempt f8f537e9-6548-4092-bc1c-5fb9bd669542",
+      "pre-existing lesson_progress rows and course/content QA fixtures"
+    ],
+    "post_replay_validator": "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql",
+    "post_replay_validator_read_only": true
   }
 }
