@@ -125,9 +125,12 @@ WITH checks AS (
   SELECT
     '09_bank_rpc_exists_and_permissions',
     to_regprocedure('private.get_bank_transfer_details(uuid)') IS NOT NULL
+    AND to_regprocedure('public.get_bank_transfer_details(uuid)') IS NOT NULL
     AND has_function_privilege('authenticated',to_regprocedure('private.get_bank_transfer_details(uuid)'),'EXECUTE')
-    AND NOT has_function_privilege('anon',to_regprocedure('private.get_bank_transfer_details(uuid)'),'EXECUTE'),
-    'SECURITY DEFINER bank RPC callable only by authenticated among API roles'
+    AND NOT has_function_privilege('anon',to_regprocedure('private.get_bank_transfer_details(uuid)'),'EXECUTE')
+    AND has_function_privilege('authenticated',to_regprocedure('public.get_bank_transfer_details(uuid)'),'EXECUTE')
+    AND NOT has_function_privilege('anon',to_regprocedure('public.get_bank_transfer_details(uuid)'),'EXECUTE'),
+    'Private SECURITY DEFINER plus public SECURITY INVOKER bank RPC; authenticated only'
 
   UNION ALL
   SELECT
@@ -235,7 +238,22 @@ WITH checks AS (
 
   UNION ALL
   SELECT
-    '20_no_business_or_qa_data_imported',
+    '20_admin_enrollment_rpc_exists_and_permissions',
+    to_regprocedure('private.admin_list_enrollments()') IS NOT NULL
+    AND to_regprocedure('public.admin_list_enrollments()') IS NOT NULL
+    AND (SELECT prosecdef FROM pg_proc WHERE oid=to_regprocedure('private.admin_list_enrollments()')) IS TRUE
+    AND (SELECT prosecdef FROM pg_proc WHERE oid=to_regprocedure('public.admin_list_enrollments()')) IS FALSE
+    AND pg_get_functiondef(to_regprocedure('private.admin_list_enrollments()')) LIKE '%auth.uid()%'
+    AND pg_get_functiondef(to_regprocedure('private.admin_list_enrollments()')) LIKE '%private.is_admin()%'
+    AND has_function_privilege('authenticated',to_regprocedure('private.admin_list_enrollments()'),'EXECUTE')
+    AND NOT has_function_privilege('anon',to_regprocedure('private.admin_list_enrollments()'),'EXECUTE')
+    AND has_function_privilege('authenticated',to_regprocedure('public.admin_list_enrollments()'),'EXECUTE')
+    AND NOT has_function_privilege('anon',to_regprocedure('public.admin_list_enrollments()'),'EXECUTE'),
+    'Private SECURITY DEFINER checks signed-in admin; public invoker wrapper is authenticated-only'
+
+  UNION ALL
+  SELECT
+    '21_no_business_or_qa_data_imported',
     (SELECT count(*)=0 FROM public.courses)
     AND (SELECT count(*)=0 FROM public.course_modules)
     AND (SELECT count(*)=0 FROM public.course_lessons)
