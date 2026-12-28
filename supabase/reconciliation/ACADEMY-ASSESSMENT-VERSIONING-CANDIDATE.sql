@@ -134,7 +134,7 @@ ALTER TABLE public.lesson_assessments
     CHECK (version_number >= 1),
   ADD CONSTRAINT lesson_assessments_passing_score_check
     CHECK (
-      passing_score >= (pg_catalog.ceil(max_score * (2.0 / 3.0) * 100) / 100)
+      passing_score >= (pg_catalog.ceil((max_score * 200) / 3) / 100)
       AND passing_score <= max_score
     );
 
@@ -380,7 +380,7 @@ BEGIN
     RAISE EXCEPTION 'El puntaje total de la evaluación debe ser 3 puntos.';
   END IF;
   IF p_passing_score IS NULL
-     OR p_passing_score < (pg_catalog.ceil(v_total * (2.0 / 3.0) * 100) / 100)
+     OR p_passing_score < (pg_catalog.ceil((v_total * 200) / 3) / 100)
      OR p_passing_score > v_total THEN
     RAISE EXCEPTION 'La nota mínima debe estar entre dos tercios del puntaje total y el puntaje máximo (%).', v_total;
   END IF;
