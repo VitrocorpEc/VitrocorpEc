@@ -48,6 +48,40 @@ jobs:
           cp -R supabase "$WORKDIR/supabase"
           supabase init --force --workdir "$WORKDIR"
 
+          # Give each disposable CI project its own DB and shadow-DB ports.
+          # GitHub-hosted runners may share the Docker host with other jobs.
+          RUN_SUFFIX="$((GITHUB_RUN_ID % 4000))"
+          DB_PORT="$((55000 + RUN_SUFFIX))"
+          SHADOW_PORT="$((60000 + RUN_SUFFIX))"
+          python3 - "$WORKDIR/supabase/config.toml" "$DB_PORT" "$SHADOW_PORT" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          config_path = Path(sys.argv[1])
+          db_port, shadow_port = sys.argv[2], sys.argv[3]
+          original = config_path.read_text()
+          section = None
+          found = set()
+          updated = []
+          for line in original.splitlines():
+              section_match = re.match(r"^\\s*\\[([^]]+)\\]\\s*$", line)
+              if section_match:
+                  section = section_match.group(1)
+              if section == "db" and re.match(r"^\\s*port\\s*=", line):
+                  updated.append(f"port = {db_port}")
+                  found.add("port")
+              elif section == "db" and re.match(r"^\\s*shadow_port\\s*=", line):
+                  updated.append(f"shadow_port = {shadow_port}")
+                  found.add("shadow_port")
+              else:
+                  updated.append(line)
+          if found != {"port", "shadow_port"}:
+              raise SystemExit(f"Expected db.port and db.shadow_port in {config_path}; found {sorted(found)}")
+          config_path.write_text("\\n".join(updated) + "\\n")
+          print(f"Disposable Supabase DB ports: db={db_port}, shadow={shadow_port}")
+          PY
+
           MIGRATIONS="$WORKDIR/supabase/migrations"
           RECONCILIATION="$WORKDIR/supabase/reconciliation"
 
