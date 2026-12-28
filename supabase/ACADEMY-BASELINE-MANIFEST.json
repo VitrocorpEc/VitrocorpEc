@@ -489,9 +489,10 @@
       "path": "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql",
       "syntax_check_target": "Production",
       "execution_mode": "SELECT-only via connected database query",
-      "passed": 19,
+      "passed": 20,
       "failed": 1,
-      "expected_failure": "20_no_business_or_qa_data_imported — Production has live business data; this check must pass only on a new empty replay target",
+      "check_count": 21,
+      "expected_failure": "21_no_business_or_qa_data_imported — Production has live business data; this check must pass only on a new empty replay target",
       "writes": false,
       "replay_tested": false
     },
