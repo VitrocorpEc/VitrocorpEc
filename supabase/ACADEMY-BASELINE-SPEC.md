@@ -284,7 +284,7 @@ La consulta de solo lectura de `pg_class.relacl` y `has_table_privilege` confirm
 
 El `pg_default_acl` de Production contiene concesiones de plataforma que pueden incluir TRUNCATE para nuevos objetos, aunque las tablas existentes ya tienen ese permiso retirado a clientes. Por ello, excluir la migración global `revoke_client_truncate_on_public_tables` del baseline no debe dejar las dos tablas reconstruidas expuestas a ese permiso: el candidato ahora aplica revocaciones explícitas y acotadas a `course_modules` y `course_lessons`. También retira REFERENCES/TRIGGER de authenticated para reproducir el ACL observado. No se incorpora ni ejecuta la migración global, que afectaría tablas ajenas a Academy.
 
-Se amplió el validador a **22 controles**. El nuevo control 22 comprueba el ACL efectivo anterior y que `private.academy_payment_settings` no conceda privilegios directos a anon, authenticated ni service_role. La nueva versión se someterá a una ejecución SELECT-only contra Production para comprobar sintaxis y el control ACL; esa ejecución no sustituye el replay en una base vacía.
+Se amplió el validador a **22 controles**. El nuevo control 22 comprueba el ACL efectivo anterior y que `private.academy_payment_settings` no conceda privilegios directos a anon, authenticated ni service_role. La nueva versión se ejecutó mediante SELECT-only contra Production: 21 PASS y 1 FAIL esperado únicamente en el control de ausencia de datos reales; el control 22 de ACL pasó. Esto comprueba sintaxis y ACL vivo, pero no sustituye el replay en una base vacía.
 
 ### Resultado y límites
 
