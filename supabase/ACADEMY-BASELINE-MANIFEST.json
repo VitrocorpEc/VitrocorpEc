@@ -15,7 +15,10 @@
     "out_of_ledger_candidate_catalog_match_production": true,
     "out_of_ledger_candidate_replay_tested": false,
     "storage_environment_comparison_complete": true,
-    "pilot_security_parity_pending": true
+    "pilot_security_parity_pending": true,
+    "storage_policy_candidate_captured": true,
+    "storage_bucket_config_fragment_captured": true,
+    "storage_candidate_replay_tested": false
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -366,6 +369,14 @@
       "admin_status_rpc": "Same function body; anon EXECUTE denied in Production but granted in Pilot",
       "payment_approval": "Pilot has per-user/course advisory lock; Production does not; candidate hardening only"
     },
-    "safety_scope": "Read-only catalog inspection only; no database writes, no local commands, no replay, no db push, no migration repair, no merge or deployment."
+    "safety_scope": "Read-only catalog inspection only; no database writes, no local commands, no replay, no db push, no migration repair, no merge or deployment.",
+    "storage_artifacts": {
+      "production_storage_objects": "Captured the 8 current Academy storage.objects policies from pg_policies without modifying the database",
+      "bucket_fragment": "Captured 3 private Production Academy buckets with public=false, configured MIME allowlists, and size limits",
+      "policy_candidate_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql",
+      "bucket_config_fragment_path": "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml",
+      "replay_tested": false,
+      "applies_automatically": false
+    }
   }
 }
