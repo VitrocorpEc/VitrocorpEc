@@ -1,0 +1,73 @@
+# Academy Production-compatible baseline — replay plan (NOT EXECUTABLE YET)
+
+Date: 2026-12-27
+
+## Purpose and boundary
+
+This document defines the intended order for a future isolated Restore-Test replay of the Academy schema as it exists in Production. It is a review plan, not authorization to run commands or apply SQL. No local replay has been performed.
+
+Production is the compatibility reference. Do not include the Lab platform, ebooks, temporary QA access, or global schema hardening in this Academy-only baseline.
+
+## Active migration order
+
+The following 17 SQL files are currently in supabase/migrations/ and are sorted by timestamp. They represent 14 Academy historical migrations, two shared security dependencies, and the shared course-visibility hardening migration applied to both Production and Pilot.
+
+1. 20261120201344_create_academy_courses.sql
+2. 20261120201352_restrict_course_catalog_permissions.sql
+3. 20261120201503_create_student_profiles_and_enrollments.sql
+4. 20261120223304_secure_single_admin_access.sql
+5. 20261120223316_add_authenticated_admin_status_check.sql
+6. 20261120223354_grant_course_write_operations_to_authenticated.sql
+7. 20261121015136_create_lesson_progress_with_student_rls.sql
+8. 20261121022104_academy_payment_submissions_foundation.sql
+9. 20261121022338_secure_bank_transfer_payment_workflow.sql
+10. 20261121033032_admin_enrollment_controls_and_audit.sql
+11. 20261121034529_admin_enrollment_action_history.sql
+12. 20261121043457_academy_assignments_and_assessments.sql
+13. 20261121043823_secure_assignment_submission_paths.sql
+14. 20261121063345_academy_certificates_and_public_verification.sql
+15. 20261121063409_admin_issue_course_completion_certificates.sql
+16. 20261123212908_create_private_academy_course_materials_bucket.sql
+17. 20261227230721_harden_course_select_policy_require_published_active_enrollment.sql
+
+The migration 20261120223304_secure_single_admin_access.sql was sanitized to omit a fixed Auth UUID insertion. The first local replay must not create an administrator account or seed an identity. Provision the real admin identity separately through a protected, approved process.
+
+## Post-migration Production compatibility overrides
+
+Only after the 17 historical migrations have replayed successfully in a disposable Restore-Test environment, review the following artifacts in order:
+
+1. ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql
+   - Creates private.academy_payment_settings and private.get_bank_transfer_details(uuid), absent from Production's migration ledger.
+   - Contains no bank-settings row or bank account data.
+2. ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql
+   - Sets certificate_code default to 16 random bytes.
+   - Restores Production's masked public certificate verification function.
+   - Restores Production's certificate issuance rule (65% for published assignments/assessments, alongside published lesson completion).
+3. ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql
+   - Replaces only Students upload own payment proofs with Production's additional request ownership/path/method/pending checks.
+   - The original policy is already created by migration 20261121022104.
+
+These are candidate SQL files under supabase/reconciliation/, not timestamped migrations, and none has been replay-tested.
+
+## Reference-only files — do not execute/load
+
+- ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql is a catalog snapshot of all eight Storage policies. All eight already originate in historical migrations. It is not a replay file.
+- ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml is a reference snapshot of the three private bucket settings. The three buckets are already inserted by historical migrations. Do not load this fragment into supabase/config.toml alongside the historical migration sequence; the course-materials migration inserts without ON CONFLICT.
+- reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql is applied in Pilot only. It is intentionally outside supabase/migrations/ and must stay excluded from a Production-compatible replay.
+
+## Exclusions
+
+- 41 Lab/other migrations, the ebooks catalog, six temporary QA migrations, and global revoke_client_truncate_on_public_tables.
+- Pilot-only certificate revocation columns/RPC, academy-course-covers bucket, broader course-materials Storage policy, 70% latest-assignment certificate variant, and progress gate.
+- All Auth users, administrator records, courses/content, enrollments, payment settings rows, payment submissions, certificate rows, Storage objects, and user-uploaded files. This is schema reconstruction only; do not copy business data.
+
+## Acceptance conditions before calling the baseline executable
+
+- Replay all 17 active migrations into an empty isolated Restore-Test database without errors.
+- Apply the three compatibility candidate files in the specified order, after reviewing the catalog preconditions.
+- Compare tables, columns, indexes, constraints, functions, function ACLs, RLS flags/policies, triggers and Storage bucket settings with a fresh Production read-only inventory.
+- Verify that no Pilot-only gate, extension or Storage setting entered the resulting schema.
+- Verify that the sanitized administrator migration has no fixed user UUID and that no user/payment/certificate/storage data was imported.
+- Preserve evidence and hashes for the final replay result.
+
+Until all acceptance conditions pass, status remains NOT READY. Do not run supabase db push, migration repair, hosted mutations, merge, deploy or publish as a consequence of this plan.
