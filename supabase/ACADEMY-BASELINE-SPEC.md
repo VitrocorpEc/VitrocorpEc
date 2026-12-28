@@ -199,6 +199,18 @@ También se confirma el drift de emisión de certificados: el SQL histórico est
 **No ejecutar todavía `supabase db push`, `migration repair`, ni merge/deploy.** Las fuentes históricas ya están en GitHub, pero el directorio no es aún un baseline ejecutable: faltan los objetos fuera del ledger y resolver las divergencias de funciones/columnas entre Production y Pilot. El documento y su manifiesto son una especificación auditable, no una autorización de replay. Production, Pilot, PR #11 y los datos de negocio permanecen sin cambios por este trabajo.
 
 
+## 6.1 Tablas de contenido Academy ausentes del ledger — hallazgo 27/12/2026
+
+Un barrido exacto de las 66 filas del ledger de Production confirmó que no existe ninguna sentencia CREATE TABLE para public.course_modules ni public.course_lessons. Ambas tablas sí existen en Production y Pilot. En Production tienen RLS, dos políticas cada una (administración y lectura de contenido publicado por matrícula vigente), una clave primaria, una clave foránea, restricciones de título/formato/duración y un índice de orden. Se extrajo su estructura viva completa en [ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql](reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql), sin insertar filas.
+
+Las columnas de Production son:
+- course_modules: id, course_id, title, description, sort_order, is_published, created_at, updated_at.
+- course_lessons: id, module_id, title, description, youtube_video_id, presentation_url, sort_order, duration_minutes, is_published, created_at, updated_at.
+
+Pilot agrega cover_image_url a course_modules y markdown_storage_path a course_lessons. Esas extensiones no se incluyen en la candidata Production-compatible.
+
+La candidata debe ejecutarse en el replay aislado después de migration 20261120223354 y antes de 20261121015136_create_lesson_progress_with_student_rls.sql, que depende de course_lessons. Es un artefacto fuera de migrations/, no validado por replay ni autorizado para Production/Pilot.
+
 ## 7. Cotejo de solo lectura de los cuatro pendientes — 27/12/2026
 
 Se reconsultaron Production y Pilot mediante consultas SQL de solo lectura. Ambos proyectos están ACTIVE_HEALTHY y ejecutan PostgreSQL 17. El cotejo no modificó tablas, datos, permisos, migraciones, buckets ni objetos de Storage.
