@@ -145,7 +145,7 @@ Causa raíz identificada, corrección aplicada y escenario de múltiples asignac
 
 ## Versionado de evaluaciones de Academy — 28/12/2026
 
-**Candidato preparado; pendiente de integración/aplicación autorizada.** La migración `20261228100000_academy_assessment_versioning.sql` añade versiones de evaluación, límite de intentos, nota mínima y numeración histórica de intentos. Al editar una evaluación con intentos previos, archiva la versión anterior y crea una nueva, preservando los intentos y sus preguntas históricas.
+**Candidato preparado; pendiente de integración/aplicación autorizada.** La migración `20261228161630_20261228100000_academy_assessment_versioning.sql` añade versiones de evaluación, límite de intentos, nota mínima y numeración histórica de intentos. Al editar una evaluación con intentos previos, archiva la versión anterior y crea una nueva, preservando los intentos y sus preguntas históricas.
 
 ### Evidencia de aceptación aislada
 
@@ -162,3 +162,15 @@ Causa raíz identificada, corrección aplicada y escenario de múltiples asignac
 - El cambio de interfaz depende de que la migración se aplique primero o conjuntamente; no desplegar la UI sin esas columnas y funciones.
 - No incluye certificado lifecycle, recursos de laboratorio virtual, Storage, pagos, matrículas ni cambios de contenido.
 - Este registro no autoriza `db push`, despliegue, merge ni aplicación remota. Requiere revisión final y autorización expresa antes de modificar Production.
+
+
+## Aplicación autorizada en Production — 28/12/2026
+
+- Proyecto: `vitrocorp-ec` (`saxwbaiebvqfltumuqqo`).
+- Aplicación realizada mediante Supabase `apply_migration`; el resultado fue `success: true`.
+- Supabase registró la versión real `20261228161630` con nombre `20261228100000_academy_assessment_versioning`. El archivo versionado se alinea con ese par exacto de versión/nombre para que el historial remoto sea representable por el repositorio.
+- Verificación posterior: 9/9 controles PASS: columnas, RLS estudiante/admin, trigger, funciones, restricciones/índices, grants, integridad de intentos y configuración de evaluaciones.
+- Estado de datos tras aplicar: 13 evaluaciones, 1 intento existente; cero intentos con numeración inválida, cero configuraciones inválidas y cero lecciones con más de una versión actual.
+- La RPC nueva usa SECURITY INVOKER, con EXECUTE para `authenticated` y sin EXECUTE para `anon` ni `PUBLIC`. El trigger de numeración usa SECURITY DEFINER en esquema private con search_path vacío.
+- Security Advisors también muestra avisos generales de funciones SECURITY DEFINER para certificados/pagos y protección de contraseñas filtradas deshabilitada. Esos hallazgos están fuera del alcance de esta migración y no fueron modificados.
+- No se integró ni desplegó la UI. PR #17 sigue abierto; su fusión requiere autorización específica posterior.
