@@ -1,6 +1,7 @@
 -- READ-ONLY POST-REPLAY VERIFICATION.
--- Run only against the disposable Restore-Test database after completing the
--- sequence in ACADEMY-BASELINE-REPLAY-PLAN.md.
+-- Run only against a NEW disposable empty database/instance after completing
+-- the sequence in ACADEMY-BASELINE-REPLAY-PLAN.md. Do NOT run against or reset
+-- the existing supabase_db_VitroCorp-Restore-Test, which retains prior QA evidence.
 -- This script contains SELECT statements only: it does not create temp objects,
 -- modify schema, alter migration history, read table rows, or inspect user data.
 -- It returns PASS/FAIL rows. Any FAIL blocks acceptance of the baseline.
