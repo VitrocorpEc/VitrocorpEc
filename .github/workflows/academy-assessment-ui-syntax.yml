@@ -101,6 +101,9 @@ jobs:
               'student can print issued certificate': "button.addEventListener('click',()=>printAcademyCertificate(certificate))",
               'certificate print escapes student name': 'escapeCertificateText(certificate.student_name)',
               'public verification route reads certificate code': 'get("verify")',
+              'published courses are fetched for certificate candidates': 'supabase.from("courses").select("id").eq("status","published")',
+              'certificate candidates exclude unpublished course enrollments': 'publishedCourseIds.has(row.course_id)',
+              'candidate loading fails closed if published course query fails': 'if(courseError)throw courseError;',
           }
           missing = [label for label, token in required.items() if token not in source]
           if missing:
