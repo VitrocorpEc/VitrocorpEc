@@ -239,6 +239,7 @@ Configuración viva de los buckets principales:
 - La política de administración de academy-course-materials en Production requiere administrador y que el primer segmento de la ruta sea un ID de curso existente. La política de Pilot solo requiere administrador y bucket, sin validar que la ruta corresponda a un curso existente. La condición de Production es la referencia segura.
 - Pilot tiene un cuarto bucket academy-course-covers, público, de 5 MiB y solo imágenes; Production no lo tiene. Se considera extensión opcional, no necesaria para el baseline mínimo.
 - El baseline debe versionar expresamente los tres buckets privados, sus límites/MIME y las políticas de Production. No copiar objetos ni archivos de usuarios.
+- Se capturaron los ajustes de bucket en [ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml](reconciliation/ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml) y las ocho definiciones `CREATE POLICY` en [ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql](reconciliation/ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql). Ambos son artefactos de reconciliación fuera de `migrations/`; no son configuración activa, no son migraciones y no han sido ejecutados ni validados por replay.
 
 ### 7.5 Dependencias compartidas y pagos
 
