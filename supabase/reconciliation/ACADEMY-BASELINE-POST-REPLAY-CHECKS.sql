@@ -235,14 +235,27 @@ WITH checks AS (
 
   UNION ALL
   SELECT
-    '20_no_course_business_rows_in_schema_only_replay',
+    '20_no_business_or_qa_data_imported',
     (SELECT count(*)=0 FROM public.courses)
     AND (SELECT count(*)=0 FROM public.course_modules)
     AND (SELECT count(*)=0 FROM public.course_lessons)
+    AND (SELECT count(*)=0 FROM public.student_profiles)
     AND (SELECT count(*)=0 FROM public.enrollments)
+    AND (SELECT count(*)=0 FROM public.lesson_progress)
     AND (SELECT count(*)=0 FROM public.payment_submissions)
-    AND (SELECT count(*)=0 FROM public.academy_certificates),
-    'Schema-only replay contains no course, content, enrollment, payment or certificate rows'
+    AND (SELECT count(*)=0 FROM public.lesson_assignments)
+    AND (SELECT count(*)=0 FROM public.lesson_assessments)
+    AND (SELECT count(*)=0 FROM public.assessment_questions)
+    AND (SELECT count(*)=0 FROM public.assessment_answer_keys)
+    AND (SELECT count(*)=0 FROM public.assessment_attempts)
+    AND (SELECT count(*)=0 FROM public.assignment_submissions)
+    AND (SELECT count(*)=0 FROM public.academy_certificates)
+    AND (SELECT count(*)=0 FROM private.admin_users)
+    AND (SELECT count(*)=0 FROM private.enrollment_admin_actions)
+    AND (SELECT count(*)=0 FROM private.academy_payment_settings)
+    AND (SELECT count(*)=0 FROM storage.objects
+         WHERE bucket_id IN ('academy-payment-proofs','academy-assignment-submissions','academy-course-materials')),
+    'Schema-only replay contains no Academy courses, content, users, enrollments, progress, payment settings/submissions, assessment or assignment records, certificates, admin rows or Storage objects'
 )
 SELECT
   CASE WHEN passed THEN 'PASS' ELSE 'FAIL' END AS status,
