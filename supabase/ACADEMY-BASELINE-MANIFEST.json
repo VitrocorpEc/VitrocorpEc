@@ -495,7 +495,10 @@
       "check_count": 21,
       "expected_failure": "21_no_business_or_qa_data_imported — Production has live business data; this check must pass only on a new empty replay target",
       "writes": false,
-      "replay_tested": false
+      "replay_tested": false,
+      "read_only": true,
+      "static_write_statements_found": 0,
+      "note": "The earlier raw text scan matched SQL keywords only inside comments/labels. After stripping line comments, no INSERT/UPDATE/DELETE/DDL/GRANT/REVOKE statements were present; executable SQL consists of one read-only SELECT query."
     },
     "unledgered_functions": {
       "exact_production_ledger_create_search": {
