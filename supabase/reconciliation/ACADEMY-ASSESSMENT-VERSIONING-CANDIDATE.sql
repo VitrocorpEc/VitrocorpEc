@@ -21,7 +21,7 @@ BEGIN
      OR to_regclass('public.course_modules') IS NULL
      OR to_regclass('public.courses') IS NULL
      OR to_regclass('public.enrollments') IS NULL
-     OR to_regclass('private.is_admin()') IS NULL
+     OR to_regprocedure('private.is_admin()') IS NULL
      OR to_regprocedure('auth.uid()') IS NULL THEN
     RAISE EXCEPTION 'Assessment versioning preflight: required Academy objects are missing.';
   END IF;
@@ -57,6 +57,17 @@ BEGIN
        OR (table_name = 'assessment_attempts' AND column_name = 'attempt_number'))
   ) THEN
     RAISE EXCEPTION 'Assessment versioning preflight: a versioning column already exists; inspect partial installation before proceeding.';
+  END IF;
+
+  IF to_regprocedure('private.assign_academy_assessment_attempt_number()') IS NOT NULL
+     OR to_regprocedure('public.admin_save_academy_assessment(uuid,uuid,text,text,integer,numeric,boolean,jsonb)') IS NOT NULL
+     OR EXISTS (
+       SELECT 1 FROM pg_catalog.pg_trigger
+       WHERE tgrelid = 'public.assessment_attempts'::regclass
+         AND tgname = 'academy_assessment_attempt_number_guard'
+         AND NOT tgisinternal
+     ) THEN
+    RAISE EXCEPTION 'Assessment versioning preflight: trigger/function already exists; inspect partial installation before proceeding.';
   END IF;
 
   IF NOT EXISTS (
