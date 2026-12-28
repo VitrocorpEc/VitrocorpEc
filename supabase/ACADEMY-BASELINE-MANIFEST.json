@@ -660,6 +660,18 @@
     "hosted_production_or_pilot_modified": false,
     "restore_test_modified": false,
     "pull_request_11_modified": false,
-    "interpretation": "Production-compatible Academy schema reconstruction is executable and passed its acceptance validator in an empty ephemeral replay. This is not a deployment or authorization to apply SQL to Production or Pilot."
+    "interpretation": "Production-compatible Academy schema reconstruction is executable and passed its acceptance validator in an empty ephemeral replay. This is not a deployment or authorization to apply SQL to Production or Pilot.",
+    "confirmation_replay": {
+      "run_number": 6,
+      "run_id": 52210736961,
+      "run_url": "https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52210736961",
+      "validated_commit": "536d809b692ab3562d62f6fcc15c0d1fdf6c3521",
+      "completed_at_utc": "2026-12-28T02:38:17Z",
+      "migration_records_applied": 21,
+      "validator_passed": 22,
+      "validator_failed": 0,
+      "stack_cleanup": "success",
+      "purpose": "Confirmation replay after updating the replay plan; same migration inputs and acceptance checks."
+    }
   }
 }
