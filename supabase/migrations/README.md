@@ -142,3 +142,35 @@ Pruebas realizadas exclusivamente en `supabase_db_VitroCorp-Restore-Test`, desde
 
 ### Dictamen y alcance
 Causa raíz identificada, corrección aplicada y escenario de múltiples asignaciones validado localmente. Sin cambios en Production, Pilot o GitHub remoto; sin commit, push, merge ni deploy. PR #11 permanece abierto en draft.
+
+## Versionado de evaluaciones de Academy — 28/12/2026
+
+**Candidato preparado; pendiente de integración/aplicación autorizada.** La migración `20261228161630_20261228100000_academy_assessment_versioning.sql` añade versiones de evaluación, límite de intentos, nota mínima y numeración histórica de intentos. Al editar una evaluación con intentos previos, archiva la versión anterior y crea una nueva, preservando los intentos y sus preguntas históricas.
+
+### Evidencia de aceptación aislada
+
+- Replay completo de baseline + candidato + prueba funcional: GitHub Actions run [#10](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52325798402), SUCCESS. 21 migraciones de baseline; 22 controles PASS / 0 FAIL; aplicación del candidato; validación estructural; escenarios funcionales; limpieza del Supabase temporal.
+- Interfaz de estudiante y editor administrativo: GitHub Actions run [#6](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52327415064), SUCCESS. Incluye análisis sintáctico del módulo JavaScript y comprobaciones de contrato de la UI.
+- Prueba reversible de comportamiento: `supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql`. Usa usuarios y contenido sintéticos y termina con `ROLLBACK`; no contiene datos de Academy reales. Incluye ambos caminos del RPC: actualización de una evaluación con intentos previos (archiva la versión anterior) y edición antes del primer intento (conserva el mismo ID/versión y reemplaza preguntas y claves docentes). La versión ampliada pasó el replay #11.
+- Corrección RLS: las políticas SELECT de estudiantes para evaluaciones y preguntas ahora exigen la versión actual publicada. Las políticas administrativas `FOR ALL` se mantienen para conservar lectura del historial archivado.
+- Replay ampliado #12: [GitHub Actions](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52332839778), SUCCESS. 21 migraciones de baseline; 22 PASS / 0 FAIL; validación estructural de las tres políticas de escritura/lectura con gate `is_current`; test RLS confirma que el estudiante no ve v1 archivada ni sus preguntas, sí ve v2 actual y el administrador conserva acceso a v1; limpieza del Supabase temporal.
+- CI de interfaz #10: [GitHub Actions](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52332805766), SUCCESS sobre el commit actualizado del PR.
+
+### Alcance y cautelas
+
+- La aceptación se realizó en Supabase local desechable dentro de GitHub Actions, no en Production, Pilot o Restore-Test.
+- El cambio de interfaz depende de que la migración se aplique primero o conjuntamente; no desplegar la UI sin esas columnas y funciones.
+- No incluye certificado lifecycle, recursos de laboratorio virtual, Storage, pagos, matrículas ni cambios de contenido.
+- Este registro no autoriza `db push`, despliegue, merge ni aplicación remota. Requiere revisión final y autorización expresa antes de modificar Production.
+
+
+## Aplicación autorizada en Production — 28/12/2026
+
+- Proyecto: `vitrocorp-ec` (`saxwbaiebvqfltumuqqo`).
+- Aplicación realizada mediante Supabase `apply_migration`; el resultado fue `success: true`.
+- Supabase registró la versión real `20261228161630` con nombre `20261228100000_academy_assessment_versioning`. El archivo versionado se alinea con ese par exacto de versión/nombre para que el historial remoto sea representable por el repositorio.
+- Verificación posterior: 9/9 controles PASS: columnas, RLS estudiante/admin, trigger, funciones, restricciones/índices, grants, integridad de intentos y configuración de evaluaciones.
+- Estado de datos tras aplicar: 13 evaluaciones, 1 intento existente; cero intentos con numeración inválida, cero configuraciones inválidas y cero lecciones con más de una versión actual.
+- La RPC nueva usa SECURITY INVOKER, con EXECUTE para `authenticated` y sin EXECUTE para `anon` ni `PUBLIC`. El trigger de numeración usa SECURITY DEFINER en esquema private con search_path vacío.
+- Security Advisors también muestra avisos generales de funciones SECURITY DEFINER para certificados/pagos y protección de contraseñas filtradas deshabilitada. Esos hallazgos están fuera del alcance de esta migración y no fueron modificados.
+- No se integró ni desplegó la UI. PR #17 sigue abierto; su fusión requiere autorización específica posterior.
