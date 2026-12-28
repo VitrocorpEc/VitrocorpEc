@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/academy-assessment-versioning-replay.yml"
       - "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-CANDIDATE.sql"
+      - "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql"
 
 permissions:
   contents: read
@@ -196,6 +197,22 @@ jobs:
                  'public.admin_save_academy_assessment(uuid,uuid,text,text,integer,numeric,boolean,jsonb)'::regprocedure, 'EXECUTE') THEN
               RAISE EXCEPTION 'authenticated must be able to execute the admin save RPC.';
             END IF;
+            IF NOT has_table_privilege('authenticated','public.assessment_answer_keys','INSERT')
+               OR NOT has_table_privilege('authenticated','public.assessment_answer_keys','UPDATE')
+               OR NOT has_table_privilege('authenticated','public.assessment_answer_keys','DELETE') THEN
+              RAISE EXCEPTION 'authenticated needs table DML privileges for answer keys; RLS must restrict writes to admins.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_policies
+              WHERE schemaname='public'
+                AND tablename='assessment_answer_keys'
+                AND policyname='Admins read answer keys'
+                AND cmd='ALL'
+                AND qual ILIKE '%private.is_admin%'
+                AND with_check ILIKE '%private.is_admin%'
+            ) THEN
+              RAISE EXCEPTION 'Answer-key write policy is not restricted to administrators.';
+            END IF;
 
             IF to_regclass('public.academy_virtual_lab_resources') IS NOT NULL THEN
               RAISE EXCEPTION 'Unexpected virtual-lab resources were included in the assessment-only replay.';
@@ -205,6 +222,16 @@ jobs:
           END;
           $validation$;
           SQL
+
+      - name: Run assessment attempt and version lifecycle behavior tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+          STATUS="$(supabase status --output env)"
+          DB_URL="$(printf '%s\\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f \\
+            "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql"
 
       - name: Stop and remove disposable Supabase stack
         if: always()
