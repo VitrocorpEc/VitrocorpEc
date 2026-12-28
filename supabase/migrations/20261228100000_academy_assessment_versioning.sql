@@ -260,7 +260,64 @@ CREATE POLICY "Students submit own assessment attempts"
     )
   );
 
+-- 3a. Students may read only the current published assessment version.
+-- The admin FOR ALL policy remains unchanged so administrators can inspect archives.
+DROP POLICY IF EXISTS "Enrolled students read published assessments"
+  ON public.lesson_assessments;
+CREATE POLICY "Enrolled students read published assessments"
+  ON public.lesson_assessments
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_current IS TRUE
+    AND is_published IS TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM public.course_lessons AS lesson
+      JOIN public.course_modules AS module ON module.id = lesson.module_id
+      JOIN public.courses AS course ON course.id = module.course_id
+      JOIN public.enrollments AS enrollment ON enrollment.course_id = course.id
+      WHERE lesson.id = lesson_assessments.lesson_id
+        AND lesson.is_published IS TRUE
+        AND module.is_published IS TRUE
+        AND course.status = 'published'
+        AND enrollment.user_id = (SELECT auth.uid())
+        AND enrollment.status = 'active'
+        AND (enrollment.starts_at IS NULL OR enrollment.starts_at <= CURRENT_TIMESTAMP)
+        AND (enrollment.expires_at IS NULL OR enrollment.expires_at > CURRENT_TIMESTAMP)
+    )
+  );
+
+-- 3b. The same current-version gate protects question reads through the Data API.
+DROP POLICY IF EXISTS "Enrolled students read assessment questions"
+  ON public.assessment_questions;
+CREATE POLICY "Enrolled students read assessment questions"
+  ON public.assessment_questions
+  FOR SELECT
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.lesson_assessments AS assessment
+      JOIN public.course_lessons AS lesson ON lesson.id = assessment.lesson_id
+      JOIN public.course_modules AS module ON module.id = lesson.module_id
+      JOIN public.courses AS course ON course.id = module.course_id
+      JOIN public.enrollments AS enrollment ON enrollment.course_id = course.id
+      WHERE assessment.id = assessment_questions.assessment_id
+        AND assessment.is_current IS TRUE
+        AND assessment.is_published IS TRUE
+        AND lesson.is_published IS TRUE
+        AND module.is_published IS TRUE
+        AND course.status = 'published'
+        AND enrollment.user_id = (SELECT auth.uid())
+        AND enrollment.status = 'active'
+        AND (enrollment.starts_at IS NULL OR enrollment.starts_at <= CURRENT_TIMESTAMP)
+        AND (enrollment.expires_at IS NULL OR enrollment.expires_at > CURRENT_TIMESTAMP)
+    )
+  );
+
 -- 4. Admin editor save RPC. Security is invoker-based; authorization and RLS
+-- remain enforced by the authenticated administrator's database role.
 -- remain enforced by the authenticated administrator's database role.
 CREATE OR REPLACE FUNCTION public.admin_save_academy_assessment(
   p_assessment_id uuid,
