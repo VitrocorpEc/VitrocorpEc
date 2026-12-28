@@ -4,7 +4,7 @@ Este directorio versiona las migraciones de Supabase para Academy, incluidas las
 
 ## Estado del repositorio y del historial
 
-La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni las fuentes históricas. Esta rama de reconciliación ya recuperó 16 archivos históricos (14 migraciones Academy y 2 dependencias compartidas), además de delimitar el catálogo vivo y las diferencias con Pilot. Sin embargo, el baseline reproducible todavía no está cerrado: el candidato bancario no ha pasado replay local, Storage debe versionarse como configuración y faltan verificaciones en una base vacía. Por tanto **no ejecutar `supabase db push` ni asumir que un despliegue automatizado recogerá este directorio**.
+La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni las fuentes históricas. Esta rama de reconciliación recuperó 16 migraciones históricas (14 Academy y 2 dependencias compartidas) y añadió el hardening de visibilidad aplicado en ambos proyectos. El cotejo del catálogo Production encontró tres tablas sin DDL en el ledger (`course_modules`, `course_lessons`, `private.academy_payment_settings`) y una RPC privada fuera del ledger; sus estructuras están capturadas en candidatos separados. También están capturados los overrides de certificados y el delta de una política Storage. El baseline aún no es ejecutable: estos candidatos no han pasado replay, falta comprobar la equivalencia del esquema en una instancia nueva y preservar el Restore-Test existente con su evidencia QA. Por tanto **no ejecutar `supabase db push` ni asumir que un despliegue automatizado recogerá este directorio**.
 
 ### Aplicación verificada en Recovery QA
 
