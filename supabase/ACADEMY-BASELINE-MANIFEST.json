@@ -545,5 +545,40 @@
     ],
     "post_replay_validator": "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql",
     "post_replay_validator_read_only": true
+  },
+  "frontend_dependency_audit": {
+    "file": "academy.html",
+    "blob_sha": "2d3edaf9a457a36de79d413424435101adafe161",
+    "inspected_statically": true,
+    "table_references": [
+      "academy_certificates",
+      "assessment_attempts",
+      "assessment_questions",
+      "assignment_submissions",
+      "course_lessons",
+      "course_modules",
+      "courses",
+      "enrollments",
+      "lesson_assessments",
+      "lesson_assignments",
+      "lesson_progress",
+      "payment_submissions",
+      "student_profiles"
+    ],
+    "storage_buckets": [
+      "academy-assignment-submissions",
+      "academy-course-materials",
+      "academy-payment-proofs"
+    ],
+    "rpc_references": [
+      "admin_list_enrollments",
+      "admin_review_payment_submission",
+      "attach_bank_transfer_proof",
+      "create_bank_transfer_payment",
+      "get_bank_transfer_details",
+      "is_current_user_admin"
+    ],
+    "all_static_dependencies_mapped_to_migrations_or_candidates": true,
+    "references_to_pilot_only_virtual_resources_or_course_covers": false
   }
 }
