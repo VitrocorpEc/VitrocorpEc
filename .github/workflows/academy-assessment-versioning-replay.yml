@@ -47,6 +47,10 @@ jobs:
           mkdir -p "$WORKDIR"
           cp -R supabase "$WORKDIR/supabase"
           supabase init --force --workdir "$WORKDIR"
+          (
+            cd "$WORKDIR"
+            supabase config convert --to toml
+          )
 
           # Give each disposable CI project its own DB and shadow-DB ports.
           # GitHub-hosted runners may share the Docker host with other jobs.
