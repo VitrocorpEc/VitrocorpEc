@@ -278,6 +278,11 @@
     .student-certificate-item{border:1px solid #e4ebe4;border-radius:10px;padding:12px;display:grid;gap:5px}
     .student-certificate-item strong{color:#214b37}
     .student-certificate-item small{color:#718078;overflow-wrap:anywhere}
+    .student-certificate-item .lesson-select{justify-self:start;margin-top:6px}
+    #certificate-verification[hidden]{display:none}
+    #certificate-verification-result{line-height:1.7;overflow-wrap:anywhere}
+    #certificate-verification-result strong{display:block;color:#245d3a;font:800 1.05rem Syne,sans-serif;margin-bottom:8px}
+    #certificate-verification-result .certificate-invalid{color:#a33327}
     .student-support-materials{background:#fff;border:1px solid #dce9df;border-radius:12px;padding:16px;display:grid;gap:10px}
     .student-support-materials[hidden]{display:none}
     .student-support-materials h3{margin:0;color:#214b37;font:700 1rem Syne,sans-serif}
@@ -384,6 +389,20 @@
           <div class="admin-review-list" id="admin-assessment-review-list"><div class="dash-empty">Cargando evaluaciones…</div></div>
         </div>
       </section>
+      <section class="admin-academic-review" aria-label="Emisión de certificados">
+        <div class="admin-payment-head">
+          <div><h3>Emisión de certificados</h3><p class="admin-payment-note">Selecciona una matrícula vigente. La base de datos valida el progreso, las tareas y las evaluaciones antes de emitir; esta pantalla no permite omitir requisitos.</p></div>
+          <button class="admin-payment-refresh" type="button" id="admin-certificates-refresh">Actualizar matrículas</button>
+        </div>
+        <form id="admin-certificate-form" class="admin-form">
+          <div class="full"><label for="admin-certificate-enrollment">Estudiante y curso · matrícula vigente</label><select id="admin-certificate-enrollment" required><option value="">Cargando matrículas…</option></select></div>
+          <div class="full"><label for="admin-certificate-student-name">Nombre completo para el certificado</label><input id="admin-certificate-student-name" required maxlength="180" autocomplete="name" placeholder="Nombre y apellidos"></div>
+          <div class="full"><button class="admin-button" id="admin-certificate-issue" type="submit" disabled>Validar requisitos y emitir</button></div>
+        </form>
+        <p class="admin-payment-note" id="admin-certificate-message" role="status" aria-live="polite">La emisión requiere matrícula activa, todas las sesiones completadas y tareas/evaluaciones aprobadas.</p>
+        <p class="admin-payment-note"><a id="admin-certificate-verify-link" hidden target="_blank" rel="noopener noreferrer">Abrir verificación pública del certificado</a></p>
+      </section>
+
       <section class="content-manager" aria-label="Gestión de módulos y lecciones">
         <div><h2>Contenido académico</h2><p class="dash-muted">Organiza los cursos en módulos y añade lecciones con videos de YouTube no listados y presentaciones.</p></div>
         <form id="module-form" class="admin-form">
@@ -526,6 +545,14 @@
     <div class="catalog-grid" id="public-course-list">
       <div class="dash-empty">Consultando los cursos disponibles…</div>
     </div>
+  </section>
+  <section class="public-catalog" id="certificate-verification" hidden aria-labelledby="certificate-verification-title">
+    <div class="catalog-heading">
+      <div class="eyebrow">VitroCorp Academy · Validación pública</div>
+      <h2 id="certificate-verification-title">Verificación de certificado</h2>
+      <p>Consulta si un certificado fue emitido por VitroCorp Academy y si mantiene su vigencia.</p>
+    </div>
+    <div class="dash-card" id="certificate-verification-result" role="status" aria-live="polite">Consultando certificado…</div>
   </section>
   <footer>© VitroCorp EC · VitroCorp Academy</footer>
   <script type="module">
@@ -842,6 +869,7 @@
         await loadAdminPayments();
         await loadAdminEnrollments();
         await loadAdminAcademicReviews();
+        await loadAdminCertificateCandidates();
       } else {
         adminDashboard.hidden = true;
       }
@@ -921,6 +949,18 @@
       document.getElementById('student-progress-fill').style.width=percent+'%';
       document.getElementById('student-progress-detail').textContent=completed+' de '+total+' sesiones completadas';
     }
+    function escapeCertificateText(value){
+      return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    }
+    function printAcademyCertificate(certificate){
+      const verifyUrl=window.location.origin+window.location.pathname+"?verify="+encodeURIComponent(certificate.certificate_code);
+      const win=window.open("","_blank");
+      if(!win){alert("Permite las ventanas emergentes para imprimir tu certificado.");return;}
+      win.opener=null;
+      win.onload=()=>win.print();
+      const html="<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Certificado VitroCorp Academy</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#173326;font-family:Georgia,serif}.certificate{min-height:180mm;border:9px double #2d6a4f;padding:22mm 25mm;text-align:center;background:#fff}.brand{font:800 18px Arial,sans-serif;letter-spacing:3px;color:#2d6a4f}.eyebrow{font:700 12px Arial,sans-serif;letter-spacing:4px;text-transform:uppercase;margin:16px 0;color:#668071}.title{font-size:42px;margin:12px 0;color:#173326}.intro{font:16px Arial,sans-serif;color:#52675b}.name{font-size:36px;color:#2d6a4f;border-bottom:1px solid #b7cdbb;display:inline-block;padding:8px 30px 12px;margin:12px}.course{font-size:24px;margin:12px auto;max-width:800px}.meta{font:12px Arial,sans-serif;color:#627168;margin-top:26px}.code{font:700 13px Arial,sans-serif;letter-spacing:1px;margin-top:10px}.verify{font:11px Arial,sans-serif;color:#627168;margin-top:8px;overflow-wrap:anywhere}@media print{body{background:white}.certificate{min-height:180mm}}</style></head><body><main class=\"certificate\"><div class=\"brand\">VITROCORP EC</div><div class=\"eyebrow\">VitroCorp Academy</div><h1 class=\"title\">Certificado de finalización</h1><p class=\"intro\">Se otorga el presente certificado a</p><div class=\"name\">"+escapeCertificateText(certificate.student_name)+"</div><p class=\"intro\">por haber completado satisfactoriamente el curso</p><div class=\"course\">"+escapeCertificateText(certificate.course_title)+"</div><div class=\"meta\">Fecha de emisión: "+new Date(certificate.issued_at).toLocaleDateString("es-EC",{year:"numeric",month:"long",day:"numeric"})+"</div><div class=\"code\">Código: "+escapeCertificateText(certificate.certificate_code)+"</div><div class=\"verify\">Verificación: "+escapeCertificateText(verifyUrl)+"</div></main></body></html>";
+      win.document.open();win.document.write(html);win.document.close();
+    }
     async function loadStudentCertificates(){
       const list=document.getElementById('student-certificate-list');
       list.replaceChildren();
@@ -934,7 +974,13 @@
         const item=classroomText('article','','student-certificate-item');
         item.append(classroomText('strong',certificate.course_title||'Certificado académico'));
         item.append(classroomText('small','Código: '+certificate.certificate_code));
-        item.append(classroomText('small','Emitido: '+new Date(certificate.issued_at).toLocaleDateString('es-EC')+' · Estado: '+certificate.status));
+        item.append(classroomText('small','Emitido: '+new Date(certificate.issued_at).toLocaleDateString('es-EC')+' · Estado: '+(certificate.status==='issued'?'Válido':'Revocado')));
+        if(certificate.status==='issued'){
+          const button=classroomText('button','Ver / imprimir certificado','lesson-select');
+          button.type='button';
+          button.addEventListener('click',()=>printAcademyCertificate(certificate));
+          item.append(button);
+        }
         list.append(item);
       });
     }
@@ -1378,6 +1424,77 @@
         });
       }catch(error){adminEnrollmentsStatus.textContent='No se pudieron cargar las matrículas.';adminEnrollmentList.append(adminText('div',error.message||'Error al consultar matrículas.','dash-empty'));}
     }
+    let adminCertificateCandidates=new Map();
+    async function loadAdminCertificateCandidates(){
+      const select=document.getElementById("admin-certificate-enrollment");
+      const message=document.getElementById("admin-certificate-message");
+      const issueButton=document.getElementById("admin-certificate-issue");
+      if(!select||!message||!issueButton)return;
+      select.disabled=true;issueButton.disabled=true;
+      select.replaceChildren(new Option("Consultando matrículas vigentes…",""));
+      try{
+        const {data,error}=await supabase.rpc("admin_list_enrollments");
+        if(error)throw error;
+        const now=Date.now();
+        const eligible=(data||[]).filter(row=>row.enrollment_status==="active"
+          &&(!row.starts_at||Date.parse(row.starts_at)<=now)
+          &&(!row.expires_at||Date.parse(row.expires_at)>now));
+        adminCertificateCandidates=new Map();
+        select.replaceChildren(new Option("Selecciona una matrícula vigente",""));
+        eligible.forEach(row=>{
+          const id=String(row.enrollment_id);
+          const student=row.student_name||row.student_email||"Estudiante";
+          const course=row.course_title||"Curso";
+          const expiry=row.expires_at?" · vence "+new Date(row.expires_at).toLocaleDateString("es-EC"):"";
+          select.add(new Option(student+" · "+course+expiry,id));
+          adminCertificateCandidates.set(id,row);
+        });
+        select.disabled=eligible.length===0;
+        issueButton.disabled=eligible.length===0;
+        message.textContent=eligible.length
+          ?eligible.length+" matrícula(s) vigente(s). La emisión verificará todos los requisitos académicos en la base de datos."
+          :"No hay matrículas activas y vigentes disponibles para emitir certificados.";
+      }catch(error){
+        adminCertificateCandidates=new Map();
+        select.replaceChildren(new Option("No se pudieron consultar matrículas",""));
+        message.textContent=error.message||"No se pudieron consultar las matrículas.";
+      }
+    }
+    const adminCertificateSelect=document.getElementById("admin-certificate-enrollment");
+    const adminCertificateName=document.getElementById("admin-certificate-student-name");
+    if(adminCertificateSelect){
+      adminCertificateSelect.addEventListener("change",()=>{
+        const row=adminCertificateCandidates.get(adminCertificateSelect.value);
+        if(row&&adminCertificateName)adminCertificateName.value=row.student_name||"";
+      });
+    }
+    const adminCertificateRefresh=document.getElementById("admin-certificates-refresh");
+    if(adminCertificateRefresh)adminCertificateRefresh.addEventListener("click",loadAdminCertificateCandidates);
+    const adminCertificateForm=document.getElementById("admin-certificate-form");
+    if(adminCertificateForm)adminCertificateForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const row=adminCertificateCandidates.get(adminCertificateSelect?.value||"");
+      const message=document.getElementById("admin-certificate-message");
+      const button=document.getElementById("admin-certificate-issue");
+      const verifyLink=document.getElementById("admin-certificate-verify-link");
+      if(!row){message.textContent="Selecciona una matrícula activa y vigente.";return;}
+      const studentName=adminCertificateName.value.trim();
+      if(!studentName){message.textContent="Escribe el nombre completo que aparecerá en el certificado.";return;}
+      button.disabled=true;verifyLink.hidden=true;message.textContent="Validando matrícula, progreso, tareas y evaluaciones…";
+      try{
+        const {data,error}=await supabase.rpc("admin_issue_academy_certificate",{
+          p_user_id:row.user_id,p_course_id:row.course_id,p_student_name:studentName
+        });
+        if(error)throw error;
+        const certificate=Array.isArray(data)?data[0]:data;
+        if(!certificate?.certificate_code)throw new Error("La base de datos no devolvió un código de certificado.");
+        const verifyUrl=window.location.origin+window.location.pathname+"?verify="+encodeURIComponent(certificate.certificate_code);
+        message.textContent="Operación confirmada. Código: "+certificate.certificate_code;
+        verifyLink.href=verifyUrl;verifyLink.hidden=false;
+      }catch(error){message.textContent=error.message||"No se pudo emitir el certificado.";}
+      finally{button.disabled=!adminCertificateCandidates.size;}
+    });
+
     async function loadAdminAcademicReviews(){
       const assignmentList=document.getElementById('admin-assignment-review-list');
       const assessmentList=document.getElementById('admin-assessment-review-list');
@@ -2417,8 +2534,32 @@
       }
     });
 
+    const verificationCode=new URLSearchParams(window.location.search).get("verify");
+    if(verificationCode){
+      const panel=document.getElementById("certificate-verification");
+      const result=document.getElementById("certificate-verification-result");
+      panel.hidden=false;result.textContent="Consultando el registro oficial…";
+      try{
+        const {data,error}=await supabase.rpc("verify_academy_certificate",{p_code:verificationCode});
+        if(error)throw error;
+        const certificate=Array.isArray(data)?data[0]:data;
+        result.replaceChildren();
+        if(!certificate){result.textContent="No encontramos un certificado con ese código. Verifica que esté escrito correctamente.";}
+        else{
+          const state=document.createElement("strong");
+          state.textContent=certificate.status==="issued"?"CERTIFICADO VÁLIDO":"CERTIFICADO REVOCADO";
+          if(certificate.status!=="issued")state.className="certificate-invalid";
+          const student=document.createElement("p");student.textContent="Titular: "+(certificate.student_name||"No disponible");
+          const course=document.createElement("p");course.textContent="Curso: "+certificate.course_title;
+          const date=document.createElement("p");date.textContent="Fecha de emisión: "+new Date(certificate.issued_at).toLocaleDateString("es-EC");
+          const code=document.createElement("p");code.textContent="Código: "+certificate.certificate_code;
+          result.append(state,student,course,date,code);
+        }
+      }catch(error){result.textContent="No fue posible verificar el certificado en este momento.";}
+    }
+
     const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData.session?.user) {
+    if (sessionData.session?.user && !verificationCode) {
       await renderDashboard(sessionData.session.user);
     } else {
       await loadPublicCatalog();
