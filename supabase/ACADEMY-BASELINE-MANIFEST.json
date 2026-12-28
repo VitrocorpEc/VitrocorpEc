@@ -35,7 +35,8 @@
     "production_relevant_tables_with_ledger_create": 13,
     "post_replay_readonly_validator_captured": true,
     "clean_replay_environment_pending": true,
-    "existing_restore_test_protected": true
+    "existing_restore_test_protected": true,
+    "post_replay_validator_syntax_checked": true
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -481,6 +482,16 @@
       },
       "candidate_path": "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql",
       "replay_position": "After 20261120223354_grant_course_write_operations_to_authenticated.sql and before 20261121015136_create_lesson_progress_with_student_rls.sql",
+      "replay_tested": false
+    },
+    "post_replay_validator": {
+      "path": "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql",
+      "syntax_check_target": "Production",
+      "execution_mode": "SELECT-only via connected database query",
+      "passed": 19,
+      "failed": 1,
+      "expected_failure": "20_no_business_or_qa_data_imported — Production has live business data; this check must pass only on a new empty replay target",
+      "writes": false,
       "replay_tested": false
     }
   },
