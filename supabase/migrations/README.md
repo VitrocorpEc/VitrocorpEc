@@ -142,3 +142,20 @@ Pruebas realizadas exclusivamente en `supabase_db_VitroCorp-Restore-Test`, desde
 
 ### Dictamen y alcance
 Causa raíz identificada, corrección aplicada y escenario de múltiples asignaciones validado localmente. Sin cambios en Production, Pilot o GitHub remoto; sin commit, push, merge ni deploy. PR #11 permanece abierto en draft.
+
+## Versionado de evaluaciones de Academy — 28/12/2026
+
+**Candidato preparado; pendiente de integración/aplicación autorizada.** La migración `20261228100000_academy_assessment_versioning.sql` añade versiones de evaluación, límite de intentos, nota mínima y numeración histórica de intentos. Al editar una evaluación con intentos previos, archiva la versión anterior y crea una nueva, preservando los intentos y sus preguntas históricas.
+
+### Evidencia de aceptación aislada
+
+- Replay completo de baseline + candidato + prueba funcional: GitHub Actions run [#10](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52325798402), SUCCESS. 21 migraciones de baseline; 22 controles PASS / 0 FAIL; aplicación del candidato; validación estructural; escenarios funcionales; limpieza del Supabase temporal.
+- Interfaz de estudiante y editor administrativo: GitHub Actions run [#6](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52327415064), SUCCESS. Incluye análisis sintáctico del módulo JavaScript y comprobaciones de contrato de la UI.
+- Prueba reversible de comportamiento: `supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql`. Usa usuarios y contenido sintéticos y termina con `ROLLBACK`; no contiene datos de Academy reales.
+
+### Alcance y cautelas
+
+- La aceptación se realizó en Supabase local desechable dentro de GitHub Actions, no en Production, Pilot o Restore-Test.
+- El cambio de interfaz depende de que la migración se aplique primero o conjuntamente; no desplegar la UI sin esas columnas y funciones.
+- No incluye certificado lifecycle, recursos de laboratorio virtual, Storage, pagos, matrículas ni cambios de contenido.
+- Este registro no autoriza `db push`, despliegue, merge ni aplicación remota. Requiere revisión final y autorización expresa antes de modificar Production.
