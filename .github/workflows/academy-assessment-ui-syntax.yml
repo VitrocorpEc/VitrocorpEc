@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - academy/assessment-versioning-ui-20261228
+      - academy/assessment-versioning-integration-20261228
     paths:
       - academy.html
       - .github/workflows/academy-assessment-ui-syntax.yml
