@@ -24,7 +24,10 @@
     "storage_policy_delta_replay_tested": false,
     "storage_bucket_config_reference_only": true,
     "certificate_production_overrides_captured": true,
-    "certificate_overrides_replay_tested": false
+    "certificate_overrides_replay_tested": false,
+    "pilot_progress_gate_excluded_from_migrations": true,
+    "pilot_progress_gate_archived": true,
+    "active_migration_sql_file_count": 17
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -404,5 +407,13 @@
       "acl_preserved_by_create_or_replace": true,
       "replay_tested": false
     }
+  },
+  "pilot_gate_archive": {
+    "original_version": "20261223181241",
+    "status": "applied_in_pilot_not_production",
+    "path": "supabase/reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql",
+    "in_migrations_directory": false,
+    "replay_in_production_baseline": false,
+    "promotion_requires_separate_review_and_authorization": true
   }
 }
