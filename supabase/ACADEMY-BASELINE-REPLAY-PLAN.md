@@ -71,7 +71,8 @@ The content-table candidate is applied earlier, between migration steps 6 and 7.
 
 - Replay all 17 active migrations into a newly created disposable empty database/instance without errors; preserve the existing Restore-Test and its QA evidence.
 - Apply the core content-table candidate between migration steps 6 and 7, then the three compatibility override candidates after step 17.
-- Compare tables, columns, indexes, constraints, functions, function ACLs, RLS flags/policies, triggers and Storage bucket settings with a fresh Production read-only inventory.
+- Compare tables, columns, indexes, constraints, effective table ACLs, functions, function ACLs, RLS flags/policies, triggers and Storage bucket settings with a fresh Production read-only inventory.
+- Pass the explicit ACL validator: authenticated retains CRUD needed by admin RLS policies but has no TRUNCATE; anon has no data DML/TRUNCATE on content tables; the private bank-settings table has no direct anon/authenticated/service_role privileges.
 - Verify that no Pilot-only gate, extension or Storage setting entered the resulting schema.
 - Verify that the sanitized administrator migration has no fixed user UUID and that no user/payment/certificate/storage data was imported.
 - Preserve evidence and hashes for the final replay result.
