@@ -4,7 +4,9 @@ Date: 2026-12-27
 
 ## Purpose and boundary
 
-This document defines the intended order for a future isolated Restore-Test replay of the Academy schema as it exists in Production. It is a review plan, not authorization to run commands or apply SQL. No local replay has been performed.
+This document defines the intended order for a future clean, isolated Academy baseline replay of the Production schema. It is a review plan, not authorization to run commands or apply SQL. No local replay has been performed.
+
+**Do not use or reset the existing `supabase_db_VitroCorp-Restore-Test` instance as the clean baseline target.** It retains prior QA evidence, including a reviewed assessment attempt and preserved progress/content fixtures. Do not reset, overwrite, or clean it. The baseline replay must use a separate disposable empty database/instance or a copy explicitly proven empty, leaving the current Restore-Test untouched.
 
 Production is the compatibility reference. Do not include the Lab platform, ebooks, temporary QA access, or global schema hardening in this Academy-only baseline.
 
@@ -66,7 +68,7 @@ The content-table candidate is applied earlier, between migration steps 6 and 7.
 
 ## Acceptance conditions before calling the baseline executable
 
-- Replay all 17 active migrations into an empty isolated Restore-Test database without errors.
+- Replay all 17 active migrations into a newly created disposable empty database/instance without errors; preserve the existing Restore-Test and its QA evidence.
 - Apply the core content-table candidate between migration steps 6 and 7, then the three compatibility override candidates after step 17.
 - Compare tables, columns, indexes, constraints, functions, function ACLs, RLS flags/policies, triggers and Storage bucket settings with a fresh Production read-only inventory.
 - Verify that no Pilot-only gate, extension or Storage setting entered the resulting schema.
