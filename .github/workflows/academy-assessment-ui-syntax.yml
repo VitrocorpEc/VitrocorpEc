@@ -80,6 +80,14 @@ jobs:
               'attempt budget is enforced in UI': 'maxAttempts-attemptsUsed',
               'admin review receives attempt number': "assessment_id,attempt_number,user_id,responses",
               'admin preview uses current version': ".eq('lesson_id',lesson.id).eq('is_current',true).maybeSingle()",
+              'lesson row opens assessment editor': "openAssessmentEditor(lesson)",
+              'assessment editor saves through protected RPC': "supabase.rpc('admin_save_academy_assessment'",
+              'RPC payload includes attempt limit': 'p_max_attempts: maxAttempts',
+              'RPC payload includes passing score': 'p_passing_score: passingScore',
+              'RPC payload sends validated questions': 'p_questions: questions',
+              'assessment score is exactly three points': 'Math.abs(total - 3) > 0.0001',
+              'teacher answer keys are loaded for editing': "from('assessment_answer_keys')",
+              'version history warning is shown': 'Guardar creará una nueva versión y conservará intactos esta versión y su historial.',
           }
           missing = [label for label, token in required.items() if token not in source]
           if missing:
