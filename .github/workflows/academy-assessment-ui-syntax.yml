@@ -5,6 +5,7 @@ on:
     branches:
       - academy/assessment-versioning-ui-20261228
       - academy/assessment-versioning-integration-20261228
+      - academy/certificate-workflow-20261228
     paths:
       - academy.html
       - .github/workflows/academy-assessment-ui-syntax.yml
@@ -92,6 +93,17 @@ jobs:
               'assessment score is exactly three points': 'Math.abs(total - 3) > 0.0001',
               'teacher answer keys are loaded for editing': "from('assessment_answer_keys')",
               'version history warning is shown': 'Guardar creará una nueva versión y conservará intactos esta versión y su historial.',
+              'admin certificate candidate list uses protected admin RPC': 'supabase.rpc("admin_list_enrollments")',
+              'certificate issuance uses database eligibility RPC': 'supabase.rpc("admin_issue_academy_certificate"',
+              'public verification uses verification RPC': 'supabase.rpc("verify_academy_certificate"',
+              'admin certificate form selects an enrollment': 'admin-certificate-enrollment',
+              'only active and in-date enrollments are candidates': 'row.enrollment_status==="active"',
+              'student can print issued certificate': "button.addEventListener('click',()=>printAcademyCertificate(certificate))",
+              'certificate print escapes student name': 'escapeCertificateText(certificate.student_name)',
+              'public verification route reads certificate code': 'get("verify")',
+              'published courses are fetched for certificate candidates': 'supabase.from("courses").select("id").eq("status","published")',
+              'certificate candidates exclude unpublished course enrollments': 'publishedCourseIds.has(row.course_id)',
+              'candidate loading fails closed if published course query fails': 'if(courseError)throw courseError;',
           }
           missing = [label for label, token in required.items() if token not in source]
           if missing:
