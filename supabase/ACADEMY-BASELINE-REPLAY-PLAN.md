@@ -42,8 +42,9 @@ The migration 20261120223304_secure_single_admin_access.sql was sanitized to omi
 After all 17 historical migrations, review/apply the following schema-only candidates in this order in disposable Restore-Test:
 
 1. ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql
-   - Creates private.academy_payment_settings and private.get_bank_transfer_details(uuid), absent from Production's migration ledger.
-   - Contains no bank-settings row or bank account data.
+   - Creates private.academy_payment_settings, private.get_bank_transfer_details(uuid), public.get_bank_transfer_details(uuid), private.admin_list_enrollments() and public.admin_list_enrollments(), all absent from Production's migration ledger.
+   - The enrollment-list SECURITY DEFINER checks auth.uid() and private.is_admin(); public wrappers are SECURITY INVOKER and grant EXECUTE only to authenticated.
+   - Contains no bank-settings row, student rows, payment submissions or bank account data.
 2. ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql
    - Sets certificate_code default to 16 random bytes.
    - Restores Production's masked public certificate verification function.
