@@ -27,7 +27,9 @@
     "certificate_overrides_replay_tested": false,
     "pilot_progress_gate_excluded_from_migrations": true,
     "pilot_progress_gate_archived": true,
-    "active_migration_sql_file_count": 17
+    "active_migration_sql_file_count": 17,
+    "replay_plan_documented": true,
+    "replay_tested": false
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -415,5 +417,21 @@
     "in_migrations_directory": false,
     "replay_in_production_baseline": false,
     "promotion_requires_separate_review_and_authorization": true
+  },
+  "replay_plan": {
+    "path": "supabase/ACADEMY-BASELINE-REPLAY-PLAN.md",
+    "active_migration_sql_file_count": 17,
+    "compatibility_candidates_in_order": [
+      "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql",
+      "supabase/reconciliation/ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql",
+      "supabase/reconciliation/ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql"
+    ],
+    "evidence_only_files": [
+      "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-CANDIDATE.sql",
+      "supabase/reconciliation/ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml"
+    ],
+    "excluded_pilot_file": "supabase/reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql",
+    "replay_tested": false,
+    "status": "NOT_READY"
   }
 }
