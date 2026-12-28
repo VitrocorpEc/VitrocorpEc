@@ -126,7 +126,7 @@ Production tiene 15 registros Academy. Esta es la cadena que debe recuperarse de
 | `20261123212908` | `create_private_academy_course_materials_bucket` |
 | `20261227230721` | `harden_course_select_policy_require_published_active_enrollment` |
 
-La rama de GitHub ya incluye la migración `20261227230721`; las fuentes históricas anteriores no estaban versionadas en el repositorio base. La migración `20261223181241_lesson_progress_publication_gate.sql` de PR #11 es otra pieza: está aplicada y validada en Pilot, pero **no está aplicada en Production**.
+La rama de GitHub incluye `20261227230721` y las fuentes históricas recuperadas. El gate `20261223181241_lesson_progress_publication_gate.sql` sigue formando parte de PR #11 y está aplicado en Pilot, pero no en Production. En esta rama de reconciliación se conserva en `supabase/reconciliation/pilot-only/`, fuera de la cadena ejecutable del baseline Production-compatible.
 
 ### Fuentes históricas recuperadas a GitHub — 27/12/2026
 
@@ -139,7 +139,7 @@ Se versionaron en `supabase/migrations/`:
 
 Los 16 archivos recuperados pasaron una comparación de contenido contra las sentencias del ledger; 15 son idénticos y el de seguridad compartida solo difiere en la eliminación documentada del seed administrativo. El SQL no se aplicó a ninguna base.
 
-**Advertencia de promoción:** la carpeta también contiene `20261223181241_lesson_progress_publication_gate.sql`, aún pendiente en Production. Por tanto, el directorio completo no debe enviarse mediante `db push` a Production hasta resolver y autorizar expresamente esa migración y completar los objetos fuera de ledger.
+**Advertencia de promoción:** el gate `20261223181241` está archivado en `supabase/reconciliation/pilot-only/` y excluido de `supabase/migrations/`. No incorporarlo a la cadena Production-compatible. Cualquier promoción futura requiere replay y revisión separados, además de autorización expresa. El baseline sigue sin estar listo para ejecución por los objetos fuera de ledger, overrides y validaciones pendientes.
 
 
 ### Dependencias compartidas del historial
@@ -224,7 +224,7 @@ Se reconsultaron Production y Pilot mediante consultas SQL de solo lectura. Ambo
 
 - Production conserva cuatro políticas RLS de lesson_progress, pero sus políticas INSERT/UPDATE solo comprueban propietario y matrícula activa/vigente; no validan publicación de curso, módulo y lección. No hay trigger de identidad sobre esa tabla.
 - Pilot mantiene cuatro políticas, pero las reglas INSERT/UPDATE también exigen curso, módulo y lección publicados. Tiene además academy_lesson_progress_identity_guard como BEFORE UPDATE para proteger id, user_id, lesson_id y created_at.
-- Esto confirma que 20261223181241_lesson_progress_publication_gate.sql está aplicado solo en Pilot. Se mantiene fuera del baseline fiel a Production y como hardening separado para promoción controlada, posterior a Restore-Test y a autorización explícita para Production.
+- Esto confirma que 20261223181241_lesson_progress_publication_gate.sql está aplicado solo en Pilot. En la rama de reconciliación está archivado en `supabase/reconciliation/pilot-only/`, fuera del baseline fiel a Production. La promoción seguirá siendo un hardening separado, posterior a Restore-Test y a autorización explícita para Production.
 
 ### 7.4 Storage y políticas
 
