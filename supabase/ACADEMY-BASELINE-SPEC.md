@@ -214,6 +214,7 @@ Se reconsultaron Production y Pilot mediante consultas SQL de solo lectura. Ambo
 ### 7.2 Certificados: baseline técnico y extensión Pilot
 
 - El default vivo de certificate_code es gen_random_bytes(16) tanto en Production como en Pilot; la migración histórica original decía 6 bytes. Para un replay fiel del entorno de lanzamiento se conserva el default vivo de 16 bytes.
+- Los overrides de Production —default 16 bytes, verify_academy_certificate con nombre enmascarado y admin_issue_academy_certificate con el umbral Production del 65%— están capturados en [ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql](reconciliation/ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql). Es un candidato fuera de migrations/, no ejecutado y pendiente de replay local.
 - La función de emisión de Production requiere matrícula vigente, curso publicado, completar todas las sesiones publicadas y aprobar tareas/evaluaciones publicadas con al menos 65%. Para tareas acepta una entrega revisada que cumpla el umbral, aunque exista otra posterior.
 - Pilot usa 70% para la última entrega de cada tarea y 2/3 para evaluaciones. Production es la referencia técnica del primer baseline; la política de aprobación se registra como criterio funcional que puede revisarse antes de emitir certificados reales.
 - verify_academy_certificate(text) está expuesta para verificación pública en ambos proyectos y enmascara cada palabra del nombre del estudiante (inicial + ***). Conservar esta protección; no restaurar la función histórica que exponía el nombre completo.
