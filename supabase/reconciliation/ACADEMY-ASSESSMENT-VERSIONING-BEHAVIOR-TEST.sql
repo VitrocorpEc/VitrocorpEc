@@ -48,6 +48,15 @@ INSERT INTO public.course_lessons (
   'Fixture Lesson', 'Synthetic lesson.', 1, 10, true, pg_catalog.now(), pg_catalog.now()
 );
 
+INSERT INTO public.course_lessons (
+  id, module_id, title, description, sort_order, duration_minutes, is_published, created_at, updated_at
+) VALUES (
+  '00000000-0000-4000-8000-000000000209',
+  '00000000-0000-4000-8000-000000000202',
+  'Fixture Lesson Without Attempts', 'Synthetic lesson for the no-attempt editor path.',
+  2, 10, true, pg_catalog.now(), pg_catalog.now()
+);
+
 INSERT INTO public.enrollments (
   id, user_id, course_id, status, purchase_type, starts_at, expires_at, created_at, updated_at
 ) VALUES (
@@ -417,6 +426,94 @@ $attempt_limit_enforced$;
 
 RESET ROLE;
 
+-- TEST 5: create and update an assessment before the first student attempt.
+-- This exercises the RPC's no-history UPDATE branch and answer-key cascade.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000102',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000000102","role":"authenticated"}',true);
+
+DO $create_then_update_without_attempts$
+DECLARE
+  v_assessment_id uuid;
+  v_update_id uuid;
+  v_old_question_id uuid;
+  v_version integer;
+  v_attempt_limit integer;
+  v_question_count integer;
+  v_answer_key_count integer;
+  v_title text;
+  v_published boolean;
+  v_passing_score numeric;
+BEGIN
+  v_assessment_id := public.admin_save_academy_assessment(
+    NULL,
+    '00000000-0000-4000-8000-000000000209',
+    'No-history assessment v1',
+    'Initial instructions.',
+    1,
+    2,
+    false,
+    jsonb_build_array(
+      jsonb_build_object('prompt','Initial question','question_type','open_text','points',3,'expected_answer','Initial expected answer')
+    )
+  );
+
+  SELECT id INTO v_old_question_id
+  FROM public.assessment_questions
+  WHERE assessment_id=v_assessment_id;
+
+  IF v_old_question_id IS NULL THEN
+    RAISE EXCEPTION 'Initial admin RPC did not create a question.';
+  END IF;
+
+  v_update_id := public.admin_save_academy_assessment(
+    v_assessment_id,
+    '00000000-0000-4000-8000-000000000209',
+    'No-history assessment v1 updated',
+    'Updated instructions.',
+    2,
+    2.25,
+    true,
+    jsonb_build_array(
+      jsonb_build_object('prompt','Replacement question 1','question_type','open_text','points',1.5,'expected_answer','Replacement answer 1'),
+      jsonb_build_object('prompt','Replacement question 2','question_type','open_text','points',1.5,'expected_answer','Replacement answer 2')
+    )
+  );
+
+  IF v_update_id IS DISTINCT FROM v_assessment_id THEN
+    RAISE EXCEPTION 'Updating an assessment without attempts unexpectedly created a new version.';
+  END IF;
+
+  SELECT version_number, max_attempts, title, is_published, passing_score
+  INTO v_version, v_attempt_limit, v_title, v_published, v_passing_score
+  FROM public.lesson_assessments
+  WHERE id=v_assessment_id AND is_current IS TRUE;
+
+  IF v_version <> 1 OR v_attempt_limit <> 2 OR v_title <> 'No-history assessment v1 updated'
+     OR v_published IS DISTINCT FROM true OR v_passing_score <> 2.25 THEN
+    RAISE EXCEPTION 'No-history update did not correctly update the current version metadata.';
+  END IF;
+
+  SELECT count(*) INTO v_question_count
+  FROM public.assessment_questions WHERE assessment_id=v_assessment_id;
+  SELECT count(*) INTO v_answer_key_count
+  FROM public.assessment_answer_keys AS answer_key
+  JOIN public.assessment_questions AS question ON question.id=answer_key.question_id
+  WHERE question.assessment_id=v_assessment_id;
+
+  IF v_question_count <> 2 OR v_answer_key_count <> 2 THEN
+    RAISE EXCEPTION 'No-history update did not replace questions and answer keys cleanly.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.assessment_questions WHERE id=v_old_question_id) THEN
+    RAISE EXCEPTION 'Old question was not removed during no-history update.';
+  END IF;
+END;
+$create_then_update_without_attempts$;
+
+RESET ROLE;
+
 ROLLBACK;
 
-SELECT 'PASS | assessment attempt numbering, pending-review lock, retry-after-fail, approval lock, version archive, historical preservation, archived-version gate, answer-key RLS/ACL and max-attempt enforcement' AS result;
+SELECT 'PASS | attempt numbering, pending-review lock, retry-after-fail, approval lock, version archive, historical preservation, archived-version gate, answer-key RLS/ACL, max-attempt enforcement and create/update before first attempt' AS result;
