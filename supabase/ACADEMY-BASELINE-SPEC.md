@@ -265,6 +265,15 @@ Configuración viva de los buckets principales:
 - public.admin_review_payment_submission(...) de Production no contiene bloqueo advisory por usuario/curso. Pilot sí serializa aprobaciones con pg_advisory_xact_lock antes de comprobar matrículas activas. Es una mejora de concurrencia candidata; no se repitió el E2E de pago ya cerrado y no se promovió el cambio.
 - academy_virtual_lab_resources es una extensión didáctica de Academy exclusiva de Pilot; no es una tabla del sistema de gestión del laboratorio. Se mantiene fuera del baseline mínimo mientras la versión de lanzamiento no la consuma.
 
+### 7.6 Cruce estático con academy.html — 27/12/2026
+
+Se inspeccionó el archivo academy.html de esta rama (blob SHA 2d3edaf9a457a36de79d413424435101adafe161), sin ejecutarlo. Se extrajeron las referencias estáticas:
+- 15 nombres de tabla en llamadas .from(): academy_certificates, assessment_attempts, assessment_questions, assignment_submissions, course_lessons, course_modules, courses, enrollments, lesson_assessments, lesson_assignments, lesson_progress, payment_submissions y student_profiles, además de los buckets Storage academy-assignment-submissions y academy-course-materials.
+- 6 RPCs: admin_list_enrollments, admin_review_payment_submission, attach_bank_transfer_proof, create_bank_transfer_payment, get_bank_transfer_details e is_current_user_admin.
+- 3 buckets mencionados por su nombre: academy-assignment-submissions, academy-course-materials y academy-payment-proofs.
+
+Los .from() de buckets corresponden a Storage, no a tablas públicas. Todas las tablas/RPCs/buckets consumidos por ese archivo quedan ahora mapeados a migraciones activas o a candidatos fuera del ledger. Las únicas dependencias DDL sin fuente de creación en el ledger que requiere la app son course_modules, course_lessons, academy_payment_settings y los cuatro RPCs capturados. No se encontraron referencias estáticas a academy_virtual_lab_resources, academy-course-covers, markdown_storage_path ni cover_image_url en este archivo.
+
 ### Resultado y límites
 
 El cotejo está completo a nivel de catálogo, funciones, permisos, políticas RLS y configuración de buckets. Se ha identificado qué versión debe reproducir el baseline fiel a Production y qué diferencias quedan como hardening o extensiones.
