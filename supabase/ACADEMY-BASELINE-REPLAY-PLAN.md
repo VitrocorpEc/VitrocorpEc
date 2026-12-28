@@ -18,6 +18,9 @@ The following 17 SQL files are currently in supabase/migrations/ and are sorted 
 4. 20261120223304_secure_single_admin_access.sql
 5. 20261120223316_add_authenticated_admin_status_check.sql
 6. 20261120223354_grant_course_write_operations_to_authenticated.sql
+
+**Unledgered content-table prerequisite — insert here, before step 7:** run the schema-only candidate `supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql` in the disposable Restore-Test replay. Production contains `public.course_modules` and `public.course_lessons`, but an exact search across all 66 Production ledger rows found zero `CREATE TABLE` statements for either table. The candidate captures their columns, constraints, indexes, RLS, policies and authenticated CRUD grants; it contains no rows.
+
 7. 20261121015136_create_lesson_progress_with_student_rls.sql
 8. 20261121022104_academy_payment_submissions_foundation.sql
 9. 20261121022338_secure_bank_transfer_payment_workflow.sql
@@ -32,9 +35,9 @@ The following 17 SQL files are currently in supabase/migrations/ and are sorted 
 
 The migration 20261120223304_secure_single_admin_access.sql was sanitized to omit a fixed Auth UUID insertion. The first local replay must not create an administrator account or seed an identity. Provision the real admin identity separately through a protected, approved process.
 
-## Post-migration Production compatibility overrides
+## Remaining out-of-ledger Production compatibility candidates
 
-Only after the 17 historical migrations have replayed successfully in a disposable Restore-Test environment, review the following artifacts in order:
+After all 17 historical migrations, review/apply the following schema-only candidates in this order in disposable Restore-Test:
 
 1. ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql
    - Creates private.academy_payment_settings and private.get_bank_transfer_details(uuid), absent from Production's migration ledger.
@@ -47,7 +50,7 @@ Only after the 17 historical migrations have replayed successfully in a disposab
    - Replaces only Students upload own payment proofs with Production's additional request ownership/path/method/pending checks.
    - The original policy is already created by migration 20261121022104.
 
-These are candidate SQL files under supabase/reconciliation/, not timestamped migrations, and none has been replay-tested.
+The content-table candidate is applied earlier, between migration steps 6 and 7. These four candidate SQL files are under supabase/reconciliation/, not timestamped migrations, and none has been replay-tested.
 
 ## Reference-only files — do not execute/load
 
@@ -64,7 +67,7 @@ These are candidate SQL files under supabase/reconciliation/, not timestamped mi
 ## Acceptance conditions before calling the baseline executable
 
 - Replay all 17 active migrations into an empty isolated Restore-Test database without errors.
-- Apply the three compatibility candidate files in the specified order, after reviewing the catalog preconditions.
+- Apply the core content-table candidate between migration steps 6 and 7, then the three compatibility override candidates after step 17.
 - Compare tables, columns, indexes, constraints, functions, function ACLs, RLS flags/policies, triggers and Storage bucket settings with a fresh Production read-only inventory.
 - Verify that no Pilot-only gate, extension or Storage setting entered the resulting schema.
 - Verify that the sanitized administrator migration has no fixed user UUID and that no user/payment/certificate/storage data was imported.
