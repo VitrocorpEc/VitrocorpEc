@@ -305,6 +305,10 @@ DECLARE
   v_message text;
   v_new_id uuid;
   v_number integer;
+  v_archived_assessment_count integer;
+  v_archived_question_count integer;
+  v_current_assessment_count integer;
+  v_current_question_count integer;
 BEGIN
   SELECT id INTO v_new_id
   FROM public.lesson_assessments
@@ -335,8 +339,61 @@ BEGIN
   IF v_number <> 1 THEN
     RAISE EXCEPTION 'New assessment version should start at attempt 1; got %.', v_number;
   END IF;
+
+  SELECT count(*) INTO v_archived_assessment_count
+  FROM public.lesson_assessments
+  WHERE id='00000000-0000-4000-8000-000000000205';
+  SELECT count(*) INTO v_archived_question_count
+  FROM public.assessment_questions
+  WHERE assessment_id='00000000-0000-4000-8000-000000000205';
+  SELECT count(*) INTO v_current_assessment_count
+  FROM public.lesson_assessments
+  WHERE id=v_new_id;
+  SELECT count(*) INTO v_current_question_count
+  FROM public.assessment_questions
+  WHERE assessment_id=v_new_id;
+
+  IF v_archived_assessment_count <> 0 OR v_archived_question_count <> 0 THEN
+    RAISE EXCEPTION 'Student could read an archived assessment or its questions (assessment %, questions %).',
+      v_archived_assessment_count, v_archived_question_count;
+  END IF;
+  IF v_current_assessment_count <> 1 OR v_current_question_count <> 3 THEN
+    RAISE EXCEPTION 'Student could not read the current published assessment and its questions (assessment %, questions %).',
+      v_current_assessment_count, v_current_question_count;
+  END IF;
 END;
 $archived_gate$;
+
+RESET ROLE;
+
+-- TEST 3A: administrators retain access to archived assessments and their historical questions.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000102',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000000102","role":"authenticated"}',true);
+
+DO $admin_archived_read$
+DECLARE
+  v_assessment_count integer;
+  v_question_count integer;
+BEGIN
+  IF NOT private.is_admin() THEN
+    RAISE EXCEPTION 'Fixture admin was not recognized when testing archived reads.';
+  END IF;
+
+  SELECT count(*) INTO v_assessment_count
+  FROM public.lesson_assessments
+  WHERE id='00000000-0000-4000-8000-000000000205';
+  SELECT count(*) INTO v_question_count
+  FROM public.assessment_questions
+  WHERE assessment_id='00000000-0000-4000-8000-000000000205';
+
+  IF v_assessment_count <> 1 OR v_question_count <> 3 THEN
+    RAISE EXCEPTION 'Administrator lost access to archived assessment history (assessment %, questions %).',
+      v_assessment_count, v_question_count;
+  END IF;
+END;
+$admin_archived_read$;
 
 RESET ROLE;
 
@@ -516,4 +573,4 @@ RESET ROLE;
 
 ROLLBACK;
 
-SELECT 'PASS | attempt numbering, pending-review lock, retry-after-fail, approval lock, version archive, historical preservation, archived-version gate, answer-key RLS/ACL, max-attempt enforcement and create/update before first attempt' AS result;
+SELECT 'PASS | attempt numbering, pending-review lock, retry-after-fail, approval lock, version archive, historical preservation, student archived-version read denial, current-version read access, admin archive read access, answer-key RLS/ACL, max-attempt enforcement and create/update before first attempt' AS result;
