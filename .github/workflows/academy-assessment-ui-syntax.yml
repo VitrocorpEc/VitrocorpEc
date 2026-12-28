@@ -1,0 +1,91 @@
+name: Academy assessment UI syntax and contract check
+
+on:
+  push:
+    branches:
+      - academy/assessment-versioning-ui-20261228
+    paths:
+      - academy.html
+      - .github/workflows/academy-assessment-ui-syntax.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated UI branch
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Extract inline module and verify JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.buffer = []
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == 'script':
+                      self.active = True
+                      self.buffer = []
+              def handle_data(self, data):
+                  if self.active:
+                      self.buffer.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == 'script' and self.active:
+                      value = ''.join(self.buffer)
+                      if value.strip():
+                          self.scripts.append(value)
+                      self.active = False
+
+          source = Path('academy.html').read_text(encoding='utf-8')
+          parser = InlineScripts()
+          parser.feed(source)
+          if len(parser.scripts) != 1:
+              raise SystemExit(f'Expected exactly one inline script; found {len(parser.scripts)}')
+          output = Path(os.environ['RUNNER_TEMP']) / 'academy-inline.mjs'
+          output.write_text(parser.scripts[0], encoding='utf-8')
+          print(f'Extracted {len(parser.scripts[0])} JavaScript characters')
+          PY
+          node --check "$RUNNER_TEMP/academy-inline.mjs"
+
+      - name: Verify assessment versioning UI contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path('academy.html').read_text(encoding='utf-8')
+          required = {
+              'student selects the current published assessment': ".eq('lesson_id',lesson.id).eq('is_current',true).eq('is_published',true).maybeSingle()",
+              'student loads multiple attempts in order': ".order('attempt_number',{ascending:true})",
+              'pending review blocks another attempt': "latestAttempt.status!=='reviewed'",
+              'attempt budget is enforced in UI': 'maxAttempts-attemptsUsed',
+              'admin review receives attempt number': "assessment_id,attempt_number,user_id,responses",
+              'admin preview uses current version': ".eq('lesson_id',lesson.id).eq('is_current',true).maybeSingle()",
+          }
+          missing = [label for label, token in required.items() if token not in source]
+          if missing:
+              raise SystemExit('Missing assessment UI requirements: ' + ', '.join(missing))
+          legacy = ".eq('assessment_id',assessment.id).eq('user_id',studentClassroom.userId).maybeSingle()"
+          if legacy in source:
+              raise SystemExit('Legacy single-attempt query remains in the student classroom')
+          print(f'PASS: {len(required)} assessment UI contract checks')
+          PY
