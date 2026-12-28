@@ -36,13 +36,16 @@
     "post_replay_readonly_validator_captured": true,
     "clean_replay_environment_pending": true,
     "existing_restore_test_protected": true,
-    "post_replay_validator_syntax_checked": true,
+    "post_replay_validator_syntax_checked": false,
     "unledgered_academy_rpc_count": 4,
     "unledgered_rpc_definitions_compared": true,
     "core_content_tables_catalog_match_production": true,
     "unledgered_table_definitions_compared": true,
     "payment_settings_table_catalog_compared": true,
-    "out_of_ledger_candidate_fail_fast_create": true
+    "out_of_ledger_candidate_fail_fast_create": true,
+    "core_content_tables_acl_reconciled": true,
+    "post_replay_validator_acl_check_added": true,
+    "post_replay_validator_check_count": 22
   },
   "authority": {
     "initial_schema_reference": "vitrocorp-ec",
@@ -514,13 +517,17 @@
       "execution_mode": "SELECT-only via connected database query",
       "passed": 20,
       "failed": 1,
-      "check_count": 21,
+      "check_count": 22,
       "expected_failure": "21_no_business_or_qa_data_imported — Production has live business data; this check must pass only on a new empty replay target",
       "writes": false,
       "replay_tested": false,
       "read_only": true,
       "static_write_statements_found": 0,
-      "note": "The earlier raw text scan matched SQL keywords only inside comments/labels. After stripping line comments, no INSERT/UPDATE/DELETE/DDL/GRANT/REVOKE statements were present; executable SQL consists of one read-only SELECT query."
+      "note": "The earlier raw text scan matched SQL keywords only inside comments/labels. After stripping line comments, no INSERT/UPDATE/DELETE/DDL/GRANT/REVOKE statements were present; executable SQL consists of one read-only SELECT query. A 22nd ACL check is being added; the prior 21-check execution metrics refer to the previous script revision.",
+      "previous_execution_check_count": 21,
+      "new_acl_check": "22_reconstructed_table_acl_matches_production_safety",
+      "new_acl_check_executed": false,
+      "syntax_checked_for_current_revision": false
     },
     "unledgered_functions": {
       "exact_production_ledger_create_search": {
