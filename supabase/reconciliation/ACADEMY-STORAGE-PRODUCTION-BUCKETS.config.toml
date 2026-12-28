@@ -1,4 +1,16 @@
-# CONFIGURATION FRAGMENT ONLY — NOT A complete supabase/config.toml.
+# REFERENCE SNAPSHOT ONLY — NOT AN ACTIVE CLI CONFIGURATION.
+# Captured from Production on 2026-12-27 for review.
+# This file is under supabase/reconciliation/ and is NOT auto-loaded by the CLI.
+#
+# Important: the three buckets are already created by historical migrations:
+#   academy-payment-proofs         -> 20261121022104
+#   academy-assignment-submissions -> 20261121043457
+#   academy-course-materials       -> 20261123212908
+# Do NOT load these entries into a working supabase/config.toml while replaying
+# those migrations: the course-materials migration inserts without ON CONFLICT
+# and a second provisioning path would collide. Keep this only as evidence
+# of the live bucket settings. Do not use it to mutate hosted projects.
+#
 # Captured from Production on 2026-12-27 for review and local baseline replay.
 # This file is under supabase/reconciliation/ and is NOT auto-loaded by the CLI.
 # Do not use it to mutate an existing hosted project without explicit approval.
