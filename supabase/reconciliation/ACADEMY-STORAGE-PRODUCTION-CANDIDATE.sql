@@ -1,23 +1,18 @@
--- CANDIDATE ONLY — NOT A MIGRATION. DO NOT EXECUTE DIRECTLY.
--- Canonical CREATE POLICY definitions read from Production's live catalog on 2026-12-27.
--- This file is for reviewing/rebuilding a clean Restore-Test database only.
--- All eight policies already exist in Production. Nothing in this file was applied.
--- Stored under supabase/reconciliation/, not supabase/migrations/, so CLI won't
--- pick it up as a migration automatically.
+-- CATALOG SNAPSHOT ONLY — NOT A MIGRATION. DO NOT EXECUTE AS A GROUP.
+-- Captured from Production's live pg_policies on 2026-12-27.
+-- It contains the eight current Academy policies on storage.objects.
 --
--- Preconditions in a fresh local database:
---   Supabase-managed schema storage and storage.objects exist.
---   Academy tables and private.is_admin() exist.
---   storage.foldername() and auth.uid() are available.
+-- All eight policies are already created by the 20261121022104,
+-- 20261121043457, and 20261123212908 historical migrations. Replaying this
+-- snapshot after those migrations would cause duplicate-policy errors.
 --
--- No DROP POLICY, DDL of tables/buckets, or data statements are included.
--- Before any controlled local replay, inspect for duplicate policy names and
--- run the whole candidate only against an isolated disposable Restore-Test DB.
--- Never execute this candidate against Production or Pilot.
+-- Seven policies retain the behavior recorded in the historical migrations.
+-- The payment-proof upload policy has one additional ownership/path/status
+-- restriction in Production; its isolated delta is captured separately in:
+-- ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql
 --
--- Related bucket configuration fragment:
--- ACADEMY-STORAGE-PRODUCTION-BUCKETS.config.toml
-
+-- This file is evidence for catalog comparison only. Do not execute it.
+--
 CREATE POLICY "Academy admins manage course materials"
  ON storage.objects AS PERMISSIVE
  FOR ALL
