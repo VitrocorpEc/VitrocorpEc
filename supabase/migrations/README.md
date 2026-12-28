@@ -152,6 +152,9 @@ Causa raíz identificada, corrección aplicada y escenario de múltiples asignac
 - Replay completo de baseline + candidato + prueba funcional: GitHub Actions run [#10](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52325798402), SUCCESS. 21 migraciones de baseline; 22 controles PASS / 0 FAIL; aplicación del candidato; validación estructural; escenarios funcionales; limpieza del Supabase temporal.
 - Interfaz de estudiante y editor administrativo: GitHub Actions run [#6](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52327415064), SUCCESS. Incluye análisis sintáctico del módulo JavaScript y comprobaciones de contrato de la UI.
 - Prueba reversible de comportamiento: `supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql`. Usa usuarios y contenido sintéticos y termina con `ROLLBACK`; no contiene datos de Academy reales. Incluye ambos caminos del RPC: actualización de una evaluación con intentos previos (archiva la versión anterior) y edición antes del primer intento (conserva el mismo ID/versión y reemplaza preguntas y claves docentes). La versión ampliada pasó el replay #11.
+- Corrección RLS: las políticas SELECT de estudiantes para evaluaciones y preguntas ahora exigen la versión actual publicada. Las políticas administrativas `FOR ALL` se mantienen para conservar lectura del historial archivado.
+- Replay ampliado #12: [GitHub Actions](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52332839778), SUCCESS. 21 migraciones de baseline; 22 PASS / 0 FAIL; validación estructural de las tres políticas de escritura/lectura con gate `is_current`; test RLS confirma que el estudiante no ve v1 archivada ni sus preguntas, sí ve v2 actual y el administrador conserva acceso a v1; limpieza del Supabase temporal.
+- CI de interfaz #10: [GitHub Actions](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52332805766), SUCCESS sobre el commit actualizado del PR.
 
 ### Alcance y cautelas
 
