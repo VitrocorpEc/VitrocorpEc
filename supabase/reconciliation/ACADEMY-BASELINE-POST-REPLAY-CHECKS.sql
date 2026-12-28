@@ -253,6 +253,53 @@ WITH checks AS (
 
   UNION ALL
   SELECT
+    '22_reconstructed_table_acl_matches_production_safety',
+    -- Public content tables: authenticated CRUD for admin policies, but no
+    -- client TRUNCATE; anon gets no data access; service_role gets no CRUD.
+    has_table_privilege('authenticated','public.course_modules','SELECT')
+    AND has_table_privilege('authenticated','public.course_modules','INSERT')
+    AND has_table_privilege('authenticated','public.course_modules','UPDATE')
+    AND has_table_privilege('authenticated','public.course_modules','DELETE')
+    AND NOT has_table_privilege('authenticated','public.course_modules','TRUNCATE')
+    AND NOT has_table_privilege('authenticated','public.course_modules','REFERENCES')
+    AND NOT has_table_privilege('authenticated','public.course_modules','TRIGGER')
+    AND NOT has_table_privilege('anon','public.course_modules','SELECT')
+    AND NOT has_table_privilege('anon','public.course_modules','INSERT')
+    AND NOT has_table_privilege('anon','public.course_modules','UPDATE')
+    AND NOT has_table_privilege('anon','public.course_modules','DELETE')
+    AND NOT has_table_privilege('anon','public.course_modules','TRUNCATE')
+    AND NOT has_table_privilege('service_role','public.course_modules','SELECT')
+    AND NOT has_table_privilege('service_role','public.course_modules','INSERT')
+    AND NOT has_table_privilege('service_role','public.course_modules','UPDATE')
+    AND NOT has_table_privilege('service_role','public.course_modules','DELETE')
+    AND has_table_privilege('authenticated','public.course_lessons','SELECT')
+    AND has_table_privilege('authenticated','public.course_lessons','INSERT')
+    AND has_table_privilege('authenticated','public.course_lessons','UPDATE')
+    AND has_table_privilege('authenticated','public.course_lessons','DELETE')
+    AND NOT has_table_privilege('authenticated','public.course_lessons','TRUNCATE')
+    AND NOT has_table_privilege('authenticated','public.course_lessons','REFERENCES')
+    AND NOT has_table_privilege('authenticated','public.course_lessons','TRIGGER')
+    AND NOT has_table_privilege('anon','public.course_lessons','SELECT')
+    AND NOT has_table_privilege('anon','public.course_lessons','INSERT')
+    AND NOT has_table_privilege('anon','public.course_lessons','UPDATE')
+    AND NOT has_table_privilege('anon','public.course_lessons','DELETE')
+    AND NOT has_table_privilege('anon','public.course_lessons','TRUNCATE')
+    AND NOT has_table_privilege('service_role','public.course_lessons','SELECT')
+    AND NOT has_table_privilege('service_role','public.course_lessons','INSERT')
+    AND NOT has_table_privilege('service_role','public.course_lessons','UPDATE')
+    AND NOT has_table_privilege('service_role','public.course_lessons','DELETE')
+    -- Private payment settings must have no direct client/service grants.
+    AND NOT EXISTS (
+      SELECT 1
+      FROM (VALUES ('anon'),('authenticated'),('service_role')) AS roles(role_name)
+      CROSS JOIN (VALUES ('SELECT'),('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),
+                         ('REFERENCES'),('TRIGGER'),('MAINTAIN')) AS privileges(privilege_name)
+      WHERE has_table_privilege(roles.role_name,'private.academy_payment_settings',privileges.privilege_name)
+    ),
+    'Production-safe ACL: authenticated CRUD but no TRUNCATE on content tables; anon has no content DML; private payment settings have no client/service privileges'
+
+  UNION ALL
+  SELECT
     '21_no_business_or_qa_data_imported',
     (SELECT count(*)=0 FROM public.courses)
     AND (SELECT count(*)=0 FROM public.course_modules)
