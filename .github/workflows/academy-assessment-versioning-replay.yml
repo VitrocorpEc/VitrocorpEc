@@ -3,7 +3,7 @@ name: Academy assessment versioning isolated replay
 on:
   push:
     branches:
-      - "academy/assessment-versioning-replay-hold-20261228"
+      - "academy/assessment-versioning-replay-20261228"
     paths:
       - ".github/workflows/academy-assessment-versioning-replay.yml"
       - "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-CANDIDATE.sql"
