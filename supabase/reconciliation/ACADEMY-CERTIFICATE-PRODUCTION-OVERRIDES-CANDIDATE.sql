@@ -43,7 +43,7 @@ AS $function$
   FROM public.academy_certificates c
   WHERE upper(c.certificate_code) = upper(trim(p_code))
   LIMIT 1;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_issue_academy_certificate(p_user_id uuid, p_course_id uuid, p_student_name text)
  RETURNS TABLE(id uuid, certificate_code text, issued_at timestamp with time zone)
@@ -181,4 +181,4 @@ begin
 
   return query select v_id, v_code, v_issued;
 end;
-$function$
+$function$;

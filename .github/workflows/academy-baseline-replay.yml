@@ -89,7 +89,7 @@ jobs:
           cd "$WORKDIR"
           supabase start
 
-      - name: Replay all migrations from a clean local database
+      - name: Verify clean replay migration ledger
         shell: bash
         run: |
           set -euo pipefail
@@ -97,7 +97,9 @@ jobs:
 
           # Explicitly local: no supabase link, project ref, access token,
           # production URL, Pilot URL, or Restore-Test connection exists.
-          supabase db reset --local --no-seed
+          # supabase start initializes the brand-new local database and applies
+          # the 21 replay migrations once. Do not reset it a second time: the
+          # certificate and Storage candidates are intentionally not idempotent.
 
           STATUS="$(supabase status --output env)"
           DB_URL="$(printf '%s\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
