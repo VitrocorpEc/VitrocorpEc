@@ -59,12 +59,13 @@ INSERT INTO public.enrollments (
 );
 
 INSERT INTO public.lesson_assessments (
-  id, lesson_id, title, instructions, max_score, is_published, created_at, updated_at
+  id, lesson_id, title, instructions, max_score, is_published, created_at, updated_at,
+  max_attempts, passing_score
 ) VALUES (
   '00000000-0000-4000-8000-000000000205',
   '00000000-0000-4000-8000-000000000203',
   'Fixture Assessment v1', 'Answer all three questions.', 3, true,
-  pg_catalog.now(), pg_catalog.now()
+  pg_catalog.now(), pg_catalog.now(), 2, 2
 );
 
 INSERT INTO public.assessment_questions (
