@@ -256,3 +256,10 @@ El cotejo está completo a nivel de catálogo, funciones, permisos, políticas R
 El baseline ejecutable aún no está cerrado: el candidato bancario requiere validación de replay en Restore-Test; las migraciones históricas deben ordenarse y validarse en una base vacía; Storage debe empaquetarse como configuración reproducible; y debe validarse que el replay respete políticas y funciones vivas sin datos reales. No ejecutar db push, migration repair, merge, deploy ni cambios en Production como consecuencia de este cotejo.
 
 La documentación actual de Supabase CLI v3 indica que los comandos DB apuntan a local por defecto y requieren --remote para destinos alojados; los cambios alojados piden confirmación. Cualquier futura instrucción debe fijar el destino de forma explícita. Referencias: [CLI v3](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3) y [database migrations](https://supabase.com/docs/guides/local-development/database-migrations).
+
+
+## 8. Secuencia de replay propuesta — todavía no validada
+
+La secuencia ordenada de 17 migraciones activas y los tres overrides Production-compatible está documentada en [ACADEMY-BASELINE-REPLAY-PLAN.md](ACADEMY-BASELINE-REPLAY-PLAN.md). El documento distingue artefactos ejecutables futuros, snapshots de evidencia, referencias de configuración y el gate de Pilot excluido. No constituye una instrucción para ejecutar el replay.
+
+Estado: secuencia documentada; replay local no ejecutado; baseline todavía NO READY.
