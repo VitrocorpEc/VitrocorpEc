@@ -25,8 +25,10 @@
 --
 -- The shared migration that creates schema private and grants authenticated
 -- USAGE on it must precede this candidate.
+-- Plain CREATE intentionally fails if the target object already exists, so
+-- the replay cannot silently accept an unknown or drifted table definition.
 
-CREATE TABLE IF NOT EXISTS private.academy_payment_settings (
+CREATE TABLE private.academy_payment_settings (
   setting_key text NOT NULL,
   bank_name text NOT NULL,
   account_type text NOT NULL,
