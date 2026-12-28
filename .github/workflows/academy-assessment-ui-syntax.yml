@@ -8,7 +8,7 @@ on:
     paths:
       - academy.html
       - .github/workflows/academy-assessment-ui-syntax.yml
-      - supabase/migrations/20261228100000_academy_assessment_versioning.sql
+      - supabase/migrations/20261228161630_20261228100000_academy_assessment_versioning.sql
       - supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql
       - supabase/migrations/README.md
 
