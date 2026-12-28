@@ -151,7 +151,7 @@ Causa raíz identificada, corrección aplicada y escenario de múltiples asignac
 
 - Replay completo de baseline + candidato + prueba funcional: GitHub Actions run [#10](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52325798402), SUCCESS. 21 migraciones de baseline; 22 controles PASS / 0 FAIL; aplicación del candidato; validación estructural; escenarios funcionales; limpieza del Supabase temporal.
 - Interfaz de estudiante y editor administrativo: GitHub Actions run [#6](https://github.com/VitrocorpEc/VitrocorpEc/actions/runs/52327415064), SUCCESS. Incluye análisis sintáctico del módulo JavaScript y comprobaciones de contrato de la UI.
-- Prueba reversible de comportamiento: `supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql`. Usa usuarios y contenido sintéticos y termina con `ROLLBACK`; no contiene datos de Academy reales.
+- Prueba reversible de comportamiento: `supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-BEHAVIOR-TEST.sql`. Usa usuarios y contenido sintéticos y termina con `ROLLBACK`; no contiene datos de Academy reales. Incluye ambos caminos del RPC: actualización de una evaluación con intentos previos (archiva la versión anterior) y edición antes del primer intento (conserva el mismo ID/versión y reemplaza preguntas y claves docentes). La versión ampliada pasó el replay #11.
 
 ### Alcance y cautelas
 
