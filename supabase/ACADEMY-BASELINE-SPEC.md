@@ -269,11 +269,22 @@ Configuración viva de los buckets principales:
 ### 7.6 Cruce estático con academy.html — 27/12/2026
 
 Se inspeccionó el archivo academy.html de esta rama (blob SHA 2d3edaf9a457a36de79d413424435101adafe161), sin ejecutarlo. Se extrajeron las referencias estáticas:
-- 15 nombres de tabla en llamadas .from(): academy_certificates, assessment_attempts, assessment_questions, assignment_submissions, course_lessons, course_modules, courses, enrollments, lesson_assessments, lesson_assignments, lesson_progress, payment_submissions y student_profiles, además de los buckets Storage academy-assignment-submissions y academy-course-materials.
+- 13 nombres de tablas en llamadas .from(): academy_certificates, assessment_attempts, assessment_questions, assignment_submissions, course_lessons, course_modules, courses, enrollments, lesson_assessments, lesson_assignments, lesson_progress, payment_submissions y student_profiles. Además, hay 2 referencias .from() a buckets Storage: academy-assignment-submissions y academy-course-materials.
 - 6 RPCs: admin_list_enrollments, admin_review_payment_submission, attach_bank_transfer_proof, create_bank_transfer_payment, get_bank_transfer_details e is_current_user_admin.
 - 3 buckets mencionados por su nombre: academy-assignment-submissions, academy-course-materials y academy-payment-proofs.
 
 Los .from() de buckets corresponden a Storage, no a tablas públicas. Todas las tablas/RPCs/buckets consumidos por ese archivo quedan ahora mapeados a migraciones activas o a candidatos fuera del ledger. Las únicas dependencias DDL sin fuente de creación en el ledger que requiere la app son course_modules, course_lessons, academy_payment_settings y los cuatro RPCs capturados. No se encontraron referencias estáticas a academy_virtual_lab_resources, academy-course-covers, markdown_storage_path ni cover_image_url en este archivo.
+
+### 7.7 ACL efectivo de las tablas de contenido — 27/12/2026
+
+La consulta de solo lectura de `pg_class.relacl` y `has_table_privilege` confirmó en Production que `course_modules` y `course_lessons` tienen el mismo patrón efectivo:
+- `anon`: sin SELECT/INSERT/UPDATE/DELETE ni TRUNCATE.
+- `authenticated`: SELECT/INSERT/UPDATE/DELETE y MAINTAIN; sin TRUNCATE, REFERENCES ni TRIGGER.
+- `service_role`: sin CRUD; conserva los privilegios operativos de plataforma, incluido TRUNCATE.
+
+El `pg_default_acl` de Production contiene concesiones de plataforma que pueden incluir TRUNCATE para nuevos objetos, aunque las tablas existentes ya tienen ese permiso retirado a clientes. Por ello, excluir la migración global `revoke_client_truncate_on_public_tables` del baseline no debe dejar las dos tablas reconstruidas expuestas a ese permiso: el candidato ahora aplica revocaciones explícitas y acotadas a `course_modules` y `course_lessons`. También retira REFERENCES/TRIGGER de authenticated para reproducir el ACL observado. No se incorpora ni ejecuta la migración global, que afectaría tablas ajenas a Academy.
+
+Se amplió el validador a **22 controles**. El nuevo control 22 comprueba el ACL efectivo anterior y que `private.academy_payment_settings` no conceda privilegios directos a anon, authenticated ni service_role. La nueva versión se someterá a una ejecución SELECT-only contra Production para comprobar sintaxis y el control ACL; esa ejecución no sustituye el replay en una base vacía.
 
 ### Resultado y límites
 
