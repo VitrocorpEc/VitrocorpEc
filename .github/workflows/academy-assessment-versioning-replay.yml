@@ -46,6 +46,26 @@ jobs:
           mkdir -p "$WORKDIR"
           cp -R supabase "$WORKDIR/supabase"
           supabase init --force --workdir "$WORKDIR"
+
+          MIGRATIONS="$WORKDIR/supabase/migrations"
+          RECONCILIATION="$WORKDIR/supabase/reconciliation"
+
+          # Reconstruct the same clean Production-compatible 21-record baseline
+          # that already passed the dedicated isolated CI replay.
+          cp "$RECONCILIATION/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql" \
+            "$MIGRATIONS/20261120223355_academy_core_content_tables_replay.sql"
+          cp "$RECONCILIATION/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql" \
+            "$MIGRATIONS/20261227230722_academy_out_of_ledger_capture_replay.sql"
+          cp "$RECONCILIATION/ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql" \
+            "$MIGRATIONS/20261227230723_academy_certificate_production_overrides_replay.sql"
+          cp "$RECONCILIATION/ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql" \
+            "$MIGRATIONS/20261227230724_academy_storage_policy_delta_replay.sql"
+
+          MIGRATION_COUNT="$(find "$MIGRATIONS" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$MIGRATION_COUNT" = "21" || {
+            echo "Expected 21 baseline migrations; found $MIGRATION_COUNT"
+            exit 1
+          }
           echo "WORKDIR=$WORKDIR" >> "$GITHUB_ENV"
 
       - name: Start disposable Supabase stack
