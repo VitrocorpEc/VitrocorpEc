@@ -1,0 +1,151 @@
+name: Academy baseline isolated replay
+
+on:
+  push:
+    branches:
+      - "academy/migration-reconciliation-20261227"
+    paths:
+      - ".github/workflows/academy-baseline-replay.yml"
+      - "supabase/migrations/**"
+      - "supabase/reconciliation/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql"
+      - "supabase/reconciliation/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql"
+      - "supabase/reconciliation/ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql"
+      - "supabase/reconciliation/ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql"
+      - "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql"
+      - "supabase/ACADEMY-BASELINE-REPLAY-PLAN.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: academy-baseline-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-replay:
+    name: Replay in disposable Supabase stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "true"
+
+    steps:
+      - name: Checkout reconciliation branch
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install pinned Supabase CLI
+        run: npm install --global supabase@3.8.0
+
+      - name: Prepare a temporary replay project
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKDIR="$RUNNER_TEMP/vitrocorp-academy-baseline"
+          rm -rf "$WORKDIR"
+          mkdir -p "$WORKDIR"
+          cp -R supabase "$WORKDIR/supabase"
+
+          # Generate default local config only inside the ephemeral runner.
+          # No Supabase project is linked and no hosted credentials are used.
+          supabase init --force --workdir "$WORKDIR"
+
+          MIGRATIONS="$WORKDIR/supabase/migrations"
+          RECONCILIATION="$WORKDIR/supabase/reconciliation"
+
+          # Insert core content tables after historical migration 6 and before
+          # migration 7, which references public.course_lessons.
+          cp "$RECONCILIATION/ACADEMY-CORE-CONTENT-TABLES-CANDIDATE.sql" \
+            "$MIGRATIONS/20261120223355_academy_core_content_tables_replay.sql"
+
+          # Apply Production compatibility captures only after all 17
+          # historical migrations have completed.
+          cp "$RECONCILIATION/ACADEMY-OUT-OF-LEDGER-CAPTURE-CANDIDATE.sql" \
+            "$MIGRATIONS/20261227230722_academy_out_of_ledger_capture_replay.sql"
+          cp "$RECONCILIATION/ACADEMY-CERTIFICATE-PRODUCTION-OVERRIDES-CANDIDATE.sql" \
+            "$MIGRATIONS/20261227230723_academy_certificate_production_overrides_replay.sql"
+          cp "$RECONCILIATION/ACADEMY-STORAGE-POLICY-DELTA-CANDIDATE.sql" \
+            "$MIGRATIONS/20261227230724_academy_storage_policy_delta_replay.sql"
+
+          MIGRATION_COUNT="$(find "$MIGRATIONS" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$MIGRATION_COUNT" = "21" || {
+            echo "Expected 21 replay migrations; found $MIGRATION_COUNT"
+            exit 1
+          }
+
+          echo "Replay workspace prepared with $MIGRATION_COUNT migrations."
+          echo "WORKDIR=$WORKDIR" >> "$GITHUB_ENV"
+
+      - name: Start disposable Supabase stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+          supabase start
+
+      - name: Replay all migrations from a clean local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+
+          # Explicitly local: no supabase link, project ref, access token,
+          # production URL, Pilot URL, or Restore-Test connection exists.
+          supabase db reset --local --no-seed
+
+          STATUS="$(supabase status --output env)"
+          DB_URL="$(printf '%s\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL" || {
+            echo "Could not obtain the disposable local DB_URL."
+            exit 1
+          }
+
+          MIGRATION_COUNT="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -At \
+            -c 'select count(*) from supabase_migrations.schema_migrations;')"
+          echo "Applied migration records: $MIGRATION_COUNT"
+          test "$MIGRATION_COUNT" = "21" || {
+            echo "Expected 21 applied migration records; found $MIGRATION_COUNT"
+            exit 1
+          }
+
+      - name: Run read-only post-replay validator
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORKDIR"
+
+          STATUS="$(supabase status --output env)"
+          DB_URL="$(printf '%s\n' "$STATUS" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          REPORT="$RUNNER_TEMP/academy-baseline-validation.txt"
+
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -A -t -F '|' \
+            -f "supabase/reconciliation/ACADEMY-BASELINE-POST-REPLAY-CHECKS.sql" \
+            | tee "$REPORT"
+
+          PASS_COUNT="$(grep -c '^PASS|' "$REPORT" || true)"
+          FAIL_COUNT="$(grep -c '^FAIL|' "$REPORT" || true)"
+          TOTAL_COUNT="$((PASS_COUNT + FAIL_COUNT))"
+
+          echo "Validator totals: $PASS_COUNT PASS / $FAIL_COUNT FAIL / $TOTAL_COUNT total"
+          test "$TOTAL_COUNT" = "22" || {
+            echo "Expected 22 validator rows; found $TOTAL_COUNT"
+            exit 1
+          }
+          test "$FAIL_COUNT" = "0" || {
+            echo "One or more baseline acceptance checks failed."
+            exit 1
+          }
+
+      - name: Stop and remove ephemeral Supabase stack
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${WORKDIR:-}" && -d "$WORKDIR/supabase" ]]; then
+            supabase stop --workdir "$WORKDIR" || true
+          fi
