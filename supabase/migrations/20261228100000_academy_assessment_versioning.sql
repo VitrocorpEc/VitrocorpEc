@@ -1,5 +1,9 @@
 -- VitroCorp Academy — assessment versioning only.
--- CANDIDATE FOR DISPOSABLE CI REPLAY ONLY. DO NOT APPLY TO HOSTED PROJECTS.
+-- Release candidate: passed isolated replay and read-only Production preflight.
+-- No remote project is changed automatically by this file or by the PR.
+-- Apply only to an explicitly authorized target after its project-specific preflight
+-- and coordinated UI deployment sequence. Do not use db push while migration
+-- history in this repository remains unreconciled.
 -- Scope: lesson_assessments, assessment_attempts, assessment_questions,
 -- the attempt-number trigger/RLS policy, and the admin save RPC.
 -- Excludes certificates, payments, Storage, virtual resources and DBClass seeds.
