@@ -12,7 +12,7 @@ La migración fue aplicada al proyecto aislado `vitrocorp-academy-pilot` (`pbhqk
 
 - Archivo fuente: `20261223181241_lesson_progress_publication_gate.sql`.
 - Registro creado por Supabase en el historial de Pilot: `20261223181241 — lesson_progress_publication_gate`.
-- **Reconciliación completada:** se comparó `supabase_migrations.schema_migrations.statements[1]` de la versión remota `20261223181241` con el artefacto que inicialmente estaba nombrado `20261223173400_lesson_progress_publication_gate.sql`. El SQL coincidió exactamente, salvo el salto de línea final. El archivo de esta rama se renombró a `20261223181241_lesson_progress_publication_gate.sql` para que el versionado local coincida con el registro aplicado en Pilot. No se volvió a ejecutar la migración.
+- **Reconciliación completada:** se comparó `supabase_migrations.schema_migrations.statements[1]` de la versión remota `20261223181241` con el artefacto que inicialmente estaba nombrado `20261223173400_lesson_progress_publication_gate.sql`. El SQL coincidió exactamente, salvo el salto de línea final. El archivo de esta rama se renombró para coincidir con la versión Pilot y posteriormente se archivó en `supabase/reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql`; no se encuentra en la carpeta ejecutable de migraciones del baseline. No se volvió a ejecutar la migración.
 - No se aplicó en `vitrocorp-ec` (Producción).
 
 ## Validación en Recovery QA — 23/12/2026
@@ -37,7 +37,7 @@ Durante el montaje temporal se escribió `updated_at=now()` en el curso, sus mó
 
 Antes de cualquier aplicación en Producción:
 
-1. Mantener alineados el archivo `20261223181241_lesson_progress_publication_gate.sql` y el registro de Pilot `20261223181241` (reconciliación puntual completada); antes de automatizar o aplicar en Producción, reconciliar el historial histórico completo y la configuración del repositorio con el proyecto de destino.
+1. Mantener el artefacto archivado en `supabase/reconciliation/pilot-only/20261223181241_lesson_progress_publication_gate.sql` alineado con el registro Pilot `20261223181241`; no incluirlo en el baseline Production-compatible. Cualquier promoción exige evaluación y autorización separadas.
 2. Revisar el diff final y conservar la evidencia de las políticas actuales.
 3. Mantener la aceptación funcional en un entorno aislado. En Restore-Test se verificaron acceso al aula, progreso, envío y revisión de evaluación, carga/lectura del archivo de Deber 1 y limpieza del objeto Storage y su registro. También se validó la carga simultánea de dos asignaciones en S1. No usar la cuenta administradora como estudiante ni el Preview conectado a Producción para escrituras.
 4. Obtener autorización explícita para la acción concreta en Producción.
@@ -179,7 +179,7 @@ La reparación de historial no certifica por sí sola que el esquema completo de
 
 ### Migración del gate de progreso
 
-El archivo `20261223181241_lesson_progress_publication_gate.sql` ya existente en PR #11 permanece registrado como aplicado en Pilot (`20261223181241`) y no está registrado en Production. No marcarlo como aplicado en Production por reparación de historial: allí requiere una evaluación técnica y autorización de aplicación independiente.
+El gate `20261223181241_lesson_progress_publication_gate.sql` permanece registrado como aplicado en Pilot (`20261223181241`) y no está registrado en Production. El archivo original sigue en la rama de PR #11; en esta rama de reconciliación se conserva en `supabase/reconciliation/pilot-only/`, fuera de `supabase/migrations/`. No marcarlo como aplicado en Production por reparación de historial: requiere evaluación técnica y autorización de aplicación independiente.
 
 ### Límites de sincronización
 
@@ -212,7 +212,7 @@ La migración global `20261121071603_revoke_client_truncate_on_public_tables` se
 ### Dos migraciones que requieren especial atención
 
 - `20261227230721_harden_course_select_policy_require_published_active_enrollment.sql` está aplicada y registrada en Production y Pilot.
-- `20261223181241_lesson_progress_publication_gate.sql` está aplicada en Pilot, pero no en Production. El archivo permanece en la rama porque forma parte de PR #11; no autoriza a aplicarla en Production.
+- `20261223181241_lesson_progress_publication_gate.sql` está aplicada en Pilot, pero no en Production. PR #11 conserva su archivo original; esta rama de reconciliación lo archiva fuera de `supabase/migrations/` para excluirlo del baseline.
 
 Por eso, **no ejecutar `supabase db push` desde esta rama contra Production**. El directorio contiene una migración que Production aún no registra y su aplicación necesita una decisión independiente.
 
