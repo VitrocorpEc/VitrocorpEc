@@ -3,7 +3,7 @@ name: Academy assessment versioning isolated replay
 on:
   push:
     branches:
-      - "academy/assessment-versioning-replay-20261228"
+      - "academy/assessment-versioning-replay-hold-20261228"
     paths:
       - ".github/workflows/academy-assessment-versioning-replay.yml"
       - "supabase/reconciliation/ACADEMY-ASSESSMENT-VERSIONING-CANDIDATE.sql"
@@ -211,6 +211,27 @@ jobs:
                 AND with_check ILIKE '%is_current%'
             ) THEN
               RAISE EXCEPTION 'Student submission policy is not gated to the current assessment.';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_policies
+              WHERE schemaname = 'public'
+                AND tablename = 'lesson_assessments'
+                AND policyname = 'Enrolled students read published assessments'
+                AND cmd = 'SELECT'
+                AND qual ILIKE '%is_current%'
+            ) THEN
+              RAISE EXCEPTION 'Student assessment SELECT policy is not gated to the current version.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_policies
+              WHERE schemaname = 'public'
+                AND tablename = 'assessment_questions'
+                AND policyname = 'Enrolled students read assessment questions'
+                AND cmd = 'SELECT'
+                AND qual ILIKE '%is_current%'
+            ) THEN
+              RAISE EXCEPTION 'Student question SELECT policy is not gated to the current version.';
             END IF;
 
             SELECT p.prosecdef INTO v_definer
