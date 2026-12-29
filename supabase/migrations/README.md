@@ -45,9 +45,9 @@ Durante el montaje temporal se escribió `updated_at=now()` en el curso, sus mó
 
 Antes de cualquier aplicación:
 
-1. Generar/revisar `supabase/config.toml` con Supabase CLI 3.4.0 y verificar que el proyecto enlazado sea exactamente `vitrocorp-ec` (`saxwbaiebvqfltumuqqo`). No enlazar Pilot con esta rama.
-2. Ejecutar `supabase migration list --linked` en modo de lectura y comprobar que las 68 versiones locales/remotas coincidan, sin reparar ni alterar el ledger.
-3. Ejecutar únicamente `supabase db push --dry-run --linked`; el resultado esperado es que el único cambio propuesto sea `20261229150622_academy_certificate_lifecycle`. Si aparece cualquier otra versión, detenerse e investigar.
+1. La rama ya incluye `supabase/config.jsonc`, generado con Supabase CLI 3.4.0, `project_id=vitrocorp-ec` y PostgreSQL 17. `supabase config validate` pasó en CLI 3.4.0. Esta configuración es local y no enlaza ni modifica un proyecto remoto.
+2. Ejecutar `supabase migration list --remote=saxwbaiebvqfltumuqqo` en modo de lectura y comprobar que las 68 versiones locales/remotas coincidan, sin reparar ni alterar el ledger. El parámetro `--remote` apunta explícitamente a Production; no usar el ref de Pilot.
+3. Ejecutar únicamente `supabase db push --dry-run --remote=saxwbaiebvqfltumuqqo`; el resultado esperado es que el único cambio propuesto sea `20261229150622_academy_certificate_lifecycle`. Si aparece cualquier otra versión, detenerse e investigar.
 4. Revisar el diff, el backup y el plan de reversión; obtener autorización expresa para aplicar el candidato en Production. No ejecutar `db push` real antes de esa autorización.
 5. Después de una aplicación autorizada, verificar funciones, grants, RLS, índice parcial, ausencia de duplicados y reglas de elegibilidad. Mantener el E2E de certificado para el primer estudiante elegible legítimo.
 
