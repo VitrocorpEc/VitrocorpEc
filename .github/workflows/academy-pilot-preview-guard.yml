@@ -1,0 +1,49 @@
+name: Academy Pilot Preview Guard
+
+on:
+  push:
+    branches:
+      - "academy/pilot-preview-*"
+    paths:
+      - "academy-pilot.html"
+      - ".github/workflows/academy-pilot-preview-guard.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pilot-target:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Pilot Preview branch
+        uses: actions/checkout@v4
+      - name: Verify the page is pinned to Pilot and fails closed
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+
+          const html = fs.readFileSync('academy-pilot.html', 'utf8');
+          const expectedRef = 'pbhqkrwqujkpbawclhfs';
+          const expectedUrl = 'https://pbhqkrwqujkpbawclhfs.supabase.co';
+
+          assert.match(html, /PILOT · ENTORNO DE PRUEBAS/, 'Missing visible Pilot QA banner');
+          assert.match(html, /name="robots" content="noindex,nofollow,noarchive"/, 'Pilot page must not be indexed');
+          assert.match(html, new RegExp("EXPECTED_SUPABASE_PROJECT_REF = '" + expectedRef + "'"), 'Missing expected project ref guard');
+
+          const urls = [...html.matchAll(/const SUPABASE_URL = '([^']+)'/g)].map(m => m[1]);
+          assert.equal(urls.length, 1, 'Expected exactly one Supabase URL');
+          assert.equal(urls[0], expectedUrl, 'The page is not pinned to Pilot');
+
+          const keys = [...html.matchAll(/const SUPABASE_PUBLISHABLE_KEY = '([^']+)'/g)].map(m => m[1]);
+          assert.equal(keys.length, 1, 'Expected exactly one publishable key');
+          assert.ok(keys[0].startsWith('sb_publishable_'), 'Only a modern publishable key may be used');
+
+          assert.ok(!html.includes('saxwbaiebvqfltumuqqo'), 'Production project ref must not appear in the Pilot page');
+          assert.ok(!html.includes('https://saxwbaiebvqfltumuqqo.supabase.co'), 'Production URL must not appear in the Pilot page');
+          assert.match(html, /configuredProjectRef !== EXPECTED_SUPABASE_PROJECT_REF/, 'Missing fail-closed project-ref comparison');
+          assert.match(html, /Pilot Preview blocked/, 'Missing fail-closed stop condition');
+
+          console.log('PASS: Pilot page points only to the expected Pilot project and fails closed.');
+          NODE
