@@ -174,3 +174,20 @@ Causa raíz identificada, corrección aplicada y escenario de múltiples asignac
 - La RPC nueva usa SECURITY INVOKER, con EXECUTE para `authenticated` y sin EXECUTE para `anon` ni `PUBLIC`. El trigger de numeración usa SECURITY DEFINER en esquema private con search_path vacío.
 - Security Advisors también muestra avisos generales de funciones SECURITY DEFINER para certificados/pagos y protección de contraseñas filtradas deshabilitada. Esos hallazgos están fuera del alcance de esta migración y no fueron modificados.
 - No se integró ni desplegó la UI. PR #17 sigue abierto; su fusión requiere autorización específica posterior.
+
+## Candidato de ciclo de certificados — 29/12/2026
+
+Archivo: `20261229150622_academy_certificate_lifecycle.sql`.
+
+- Creado con Supabase CLI 3.4.0 (`supabase migration new academy_certificate_lifecycle`).
+- Candidato de release preparado desde el SQL probado en Restore-Test; no aplicado en Production ni Pilot.
+- SHA-256 del SQL fuente probado en Restore-Test: `8e6cbc9f8eae7059470edd3cf1ceb7d2f87ad0b9601968f284ec3eaea27ab460`.
+- Preflight equivalente ejecutado en Production mediante SELECT: columnas requeridas completas; tabla y RLS presentes; ACL de `private` compatible; sin cores previos; sin duplicados emitidos; sin certificados existentes; restricción única permanente identificada; política DML esperada presente.
+- La migración contiene preflight, creación de metadatos de revocación, índice parcial de un solo certificado emitido por estudiante/curso, RPC privadas SECURITY DEFINER con `search_path=''`, wrappers públicos SECURITY INVOKER y postflight de privilegios.
+- El wrapper transaccional externo `BEGIN/COMMIT` del artefacto de Restore-Test se omitió porque el ejecutor de migraciones administra la transacción.
+
+### Bloqueo de aplicación automatizada
+
+**No ejecutar `supabase db push` todavía.** En el corte del 29/12/2026 Production registra 68 migraciones aplicadas y el repositorio conserva solo dos archivos SQL. Además, la migración `lesson_progress_publication_gate` aparece en Production como versión `20261228030141` y en el repositorio/Pilot como `20261223181241`; su cuerpo SQL coincide (solo difiere una línea en blanco final), pero la versión del ledger no. Esa divergencia entre entornos y el historial incompleto deben reconciliarse antes de usar el flujo CLI automático.
+
+La creación de este archivo no autoriza DDL/DML en Production ni Pilot. La aplicación requiere revisión final, respaldo/plan de reversión y autorización explícita.
