@@ -665,8 +665,8 @@
         meta.append(price, duration);
         const note = document.createElement('p');
         note.className = 'catalog-note';
-        note.textContent = 'La inscripción y el pago se habilitarán próximamente.';
-        body.append(name, description, meta, note);
+        note.textContent = 'Para inscribirte, crea una cuenta o inicia sesión. Dentro del campus podrás solicitar el pago por transferencia y enviar tu comprobante para revisión.';
+        const accessLink = document.createElement('a'); accessLink.className = 'student-payment-start'; accessLink.href = '#auth-form'; accessLink.textContent = 'Crear cuenta o iniciar sesión'; accessLink.style.display = 'inline-block'; accessLink.style.textDecoration = 'none'; body.append(name, description, meta, note, accessLink);
         card.append(body);
         publicCourseList.append(card);
       });
