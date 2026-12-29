@@ -188,6 +188,6 @@ Archivo: `20261229150622_academy_certificate_lifecycle.sql`.
 
 ### Bloqueo de aplicación automatizada
 
-**No ejecutar `supabase db push` todavía.** En el corte del 29/12/2026 Production registra 68 migraciones aplicadas y el repositorio conserva solo dos archivos SQL. Además, la migración `lesson_progress_publication_gate` aparece en Production como versión `20261228030141` y en el repositorio/Pilot como `20261223181241`; su cuerpo SQL coincide (solo difiere una línea en blanco final), pero la versión del ledger no. Esa divergencia entre entornos y el historial incompleto deben reconciliarse antes de usar el flujo CLI automático.
+**No ejecutar `supabase db push` todavía.** En el corte del 29/12/2026 Production registra 68 migraciones aplicadas; la rama base antes de este candidato conservaba solo dos archivos SQL y esta rama añade el tercer archivo, que sigue sin aplicar. Además, la migración `lesson_progress_publication_gate` aparece en Production como versión `20261228030141` y en el repositorio/Pilot como `20261223181241`; su cuerpo SQL coincide (solo difiere una línea en blanco final), pero la versión del ledger no. Esa divergencia entre entornos y el historial incompleto deben reconciliarse antes de usar el flujo CLI automático.
 
 La creación de este archivo no autoriza DDL/DML en Production ni Pilot. La aplicación requiere revisión final, respaldo/plan de reversión y autorización explícita.
