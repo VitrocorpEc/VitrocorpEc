@@ -1,0 +1,1 @@
+grant select, insert, update, delete on public.lab_media_protocols to authenticated; create index if not exists lab_media_protocols_recipe_fk_idx on public.lab_media_protocols(organization_id, linked_recipe_id);

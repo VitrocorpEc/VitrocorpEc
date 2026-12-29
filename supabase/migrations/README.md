@@ -1,10 +1,14 @@
 # VitroCorp Academy — migraciones Supabase
 
-Este directorio versiona la migración de endurecimiento de `public.lesson_progress`.
+Este directorio contiene el snapshot versionado del historial de migraciones de **Production** de VitroCorp Academy. Incluye el corte histórico de 68 migraciones documentado en el manifiesto y la migración `20261229150622_academy_certificate_lifecycle`, aplicada posteriormente en Production el 29/12/2026.
 
-## Estado del repositorio y del historial
+## Estado del repositorio y del historial — corte 29/12/2026
 
-La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni los archivos históricos de migraciones versionadas. El proyecto Supabase de Producción sí conserva un historial de migraciones aplicadas. El repositorio y el historial remoto todavía no están reconciliados; por eso **no ejecutar `supabase db push` ni asumir que un despliegue automatizado recogerá este archivo** hasta recuperar/versionar los históricos y verificar explícitamente la configuración del proyecto.
+Se recuperaron 68 filas del ledger de Production, incluyendo la sentencia SQL de cada registro. El manifiesto `supabase/reconciliation/production-migration-ledger-20261229.csv` representa ese corte previo a la migración de certificados y conserva `statement_count`, `sql_chars` y `sql_md5`. Verificación de integridad del HEAD revisado: **68/68 archivos coinciden exactamente en MD5 y longitud** con sus filas del manifiesto. Production registra actualmente 69 versiones, incluida `20261229150622_academy_certificate_lifecycle`.
+
+Esta rama es **Production-canonical**. Pilot mantiene una discrepancia independiente para `lesson_progress_publication_gate`: Pilot registra `20261223181241`, mientras Production registra `20261228030141`. El cuerpo SQL es el mismo salvo una línea en blanco final. La copia de Pilot se conserva fuera de `supabase/migrations/` en `supabase/reconciliation/pilot-history/`; no usar esta rama para un `db push` hacia Pilot.
+
+La recuperación/versionado del historial no ejecuta SQL. La migración `20261229150622_academy_certificate_lifecycle` se aplicó después en Production mediante la operación autorizada de aplicación de migración de Supabase y quedó registrada en el ledger; el postflight confirmó el esquema y los permisos esperados y cero certificados emitidos. `supabase/config.jsonc` es configuración local de CLI y no enlaza ni modifica por sí sola un proyecto remoto. No ejecutar `db push` ni `migration repair` como parte de esta reconciliación. Cualquier DDL/DML futura en Production requiere autorización expresa.
 
 ### Aplicación verificada en Recovery QA
 
@@ -13,7 +17,7 @@ La migración fue aplicada al proyecto aislado `vitrocorp-academy-pilot` (`pbhqk
 - Archivo fuente: `20261223181241_lesson_progress_publication_gate.sql`.
 - Registro creado por Supabase en el historial de Pilot: `20261223181241 — lesson_progress_publication_gate`.
 - **Reconciliación completada:** se comparó `supabase_migrations.schema_migrations.statements[1]` de la versión remota `20261223181241` con el artefacto que inicialmente estaba nombrado `20261223173400_lesson_progress_publication_gate.sql`. El SQL coincidió exactamente, salvo el salto de línea final. El archivo de esta rama se renombró a `20261223181241_lesson_progress_publication_gate.sql` para que el versionado local coincida con el registro aplicado en Pilot. No se volvió a ejecutar la migración.
-- No se aplicó en `vitrocorp-ec` (Producción).
+- En el corte de QA del 23/12/2026 no se había aplicado en `vitrocorp-ec`. Posteriormente Production registró el mismo SQL bajo su versión propia `20261228030141`; esa copia canónica está en `supabase/migrations/`, mientras la versión Pilot `20261223181241` permanece fuera de esa carpeta.
 
 ## Validación en Recovery QA — 23/12/2026
 
@@ -33,15 +37,30 @@ Se eliminó el progreso temporal y la matrícula creada para la prueba; el curso
 
 Durante el montaje temporal se escribió `updated_at=now()` en el curso, sus módulos y sesiones. Se restauraron sus estados editoriales, pero no se capturaron los timestamps anteriores; por tanto, no se afirma que los valores históricos exactos de `updated_at` hayan sido restaurados.
 
-## Aplicación futura en Producción
+## Reconciliación y estado final de Production — corte 29/12/2026
 
-Antes de cualquier aplicación en Producción:
+**Reconciliación del historial: PASS.**
 
-1. Mantener alineados el archivo `20261223181241_lesson_progress_publication_gate.sql` y el registro de Pilot `20261223181241` (reconciliación puntual completada); antes de automatizar o aplicar en Producción, reconciliar el historial histórico completo y la configuración del repositorio con el proyecto de destino.
-2. Revisar el diff final y conservar la evidencia de las políticas actuales.
-3. Mantener la aceptación funcional en un entorno aislado. En Restore-Test se verificaron acceso al aula, progreso, envío y revisión de evaluación, carga/lectura del archivo de Deber 1 y limpieza del objeto Storage y su registro. También se validó la carga simultánea de dos asignaciones en S1. No usar la cuenta administradora como estudiante ni el Preview conectado a Producción para escrituras.
-4. Obtener autorización explícita para la acción concreta en Producción.
-5. Después de la aplicación, verificar políticas INSERT/UPDATE, trigger y función, y confirmar que las políticas SELECT/admin siguen intactas.
+- Production registra **69 migraciones**.
+- El manifiesto conserva el corte histórico de 68 filas anterior al ciclo de certificados. Sus 68 archivos locales coinciden exactamente en MD5 y longitud con el manifiesto (68/68).
+- Las 69 versiones del ledger tienen archivo correspondiente en el árbol de `supabase/migrations/`, con versión/nombre coincidentes.
+- La migración `20261228030141_lesson_progress_publication_gate` es la versión canónica de Production. Pilot conserva la misma lógica bajo `20261223181241`, fuera de `supabase/migrations/`.
+- La migración `20261229150622_academy_certificate_lifecycle` es la 69.ª versión y fue aplicada en Production con autorización expresa el 29/12/2026.
+
+### Aplicación y postflight del ciclo de certificados
+
+- La configuración local `supabase/config.jsonc` fue validada con Supabase CLI 3.4.0; `project_id=vitrocorp-ec`, PostgreSQL 17. La validación no enlaza ni modifica el proyecto remoto.
+- La migración de certificados se aplicó mediante la operación de aplicación de migración de Supabase, no mediante `supabase db push`.
+- La lectura posterior del ledger confirmó 69 entradas, incluida exactamente la versión `20261229150622` con nombre `academy_certificate_lifecycle`.
+- El postflight de solo lectura confirmó `public.academy_certificates`, las cuatro funciones del ciclo, RLS y ACL esperados; el conteo de certificados emitidos persistidos fue **0**.
+- No se ejecutó `migration repair` ni se volvió a aplicar el SQL durante la reconciliación del repositorio.
+
+### Integridad y límites
+
+- El manifiesto de 68 filas no incluye la migración de certificados porque representa el corte previo a su aplicación. No afirmar que el MD5 de ese CSV cubra la migración 69.
+- Las cabeceras de las migraciones históricas se conservan sin edición para preservar el SQL recuperado/ejecutado. Algunas anotaciones de estado, incluida la del candidato de certificados, describen el momento en que se preparó el archivo antes de la aplicación; **el estado actual se determina por el ledger de Production y este registro**, no por esas anotaciones históricas.
+- No usar esta rama Production-canonical para ejecutar migraciones contra Pilot. Su historial mantiene una versión independiente para `lesson_progress_publication_gate`.
+- Esta reconciliación no autoriza nuevas escrituras en Production. Cualquier futura migración o cambio de datos requiere revisión, backup/plan de reversión y autorización expresa.
 
 ## Alcance de la migración
 
@@ -54,7 +73,7 @@ La migración:
 
 Las políticas INSERT/UPDATE exigen propietario por `auth.uid()`, curso publicado, módulo publicado, sesión publicada y matrícula del mismo usuario activa, iniciada y no vencida. No modifica políticas SELECT/admin, datos de Producción, Storage, pagos, matrículas ni estados editoriales.
 
-**Estado:** migración aplicada y validada en Recovery QA/Pilot; no aplicada en Producción. PR #11 permanece abierto y en draft.
+**Estado:** aplicada y validada en Recovery QA/Pilot bajo `20261223181241`; Production registra posteriormente el mismo SQL bajo su versión canónica `20261228030141`. Mantener ambas versiones separadas por entorno; no aplicar la versión Pilot en Production.
 
 
 ## Aceptación funcional en Restore-Test local — 23/12/2026
@@ -174,3 +193,26 @@ Causa raíz identificada, corrección aplicada y escenario de múltiples asignac
 - La RPC nueva usa SECURITY INVOKER, con EXECUTE para `authenticated` y sin EXECUTE para `anon` ni `PUBLIC`. El trigger de numeración usa SECURITY DEFINER en esquema private con search_path vacío.
 - Security Advisors también muestra avisos generales de funciones SECURITY DEFINER para certificados/pagos y protección de contraseñas filtradas deshabilitada. Esos hallazgos están fuera del alcance de esta migración y no fueron modificados.
 - No se integró ni desplegó la UI. PR #17 sigue abierto; su fusión requiere autorización específica posterior.
+
+## Ciclo de certificados — aplicación autorizada en Production — 29/12/2026
+
+Archivo: `20261229150622_academy_certificate_lifecycle.sql`.
+
+- Creado con Supabase CLI 3.4.0 (`supabase migration new academy_certificate_lifecycle`).
+- El SQL funcional se derivó del candidato probado en Restore-Test. El wrapper transaccional exterior `BEGIN/COMMIT` se retiró para que el ejecutor de migraciones gestione la transacción.
+- SHA-256 de la fuente funcional probada en Restore-Test: `8e6cbc9f8eae7059470edd3cf1ceb7d2f87ad0b9601968f284ec3eaea27ab460`.
+- Antes de la aplicación se ejecutó un preflight de solo lectura en Production: columnas requeridas completas; tabla y RLS presentes; ACL de `private` compatible; ausencia de cores previos y duplicados emitidos; restricción única permanente y política DML esperadas.
+- La migración incluye metadatos de revocación, índice parcial para un solo certificado emitido por estudiante/curso, RPC privadas `SECURITY DEFINER` con `search_path=''`, wrappers públicos `SECURITY INVOKER` y postflight de privilegios.
+- La elegibilidad requiere matrícula activa/vigente, curso publicado, todas las sesiones publicadas completadas, última entrega de cada tarea publicada con al menos 70% y último intento de la evaluación vigente por encima de su `passing_score`. El Proyecto Final continúa siendo voluntario.
+
+### Aplicación y verificación posterior
+
+- Aplicada en Production con autorización expresa mediante la operación de aplicación de migración de Supabase.
+- Ledger posterior: versión `20261229150622`, nombre `academy_certificate_lifecycle`; Production totalizó 69 migraciones.
+- Postflight: tabla y cuatro funciones presentes; permisos/RLS confirmados; **0 certificados emitidos persistidos**.
+- No se emitió ni revocó ningún certificado real como parte de esta aplicación.
+
+### Nota de preservación histórica
+
+Las anotaciones de estado al inicio del archivo SQL se conservaron tal como estaban en el artefacto presentado para aplicación. Por ello, la frase que indicaba que la migración todavía no se había aplicado representa el estado del candidato en el momento de redactarla, no el estado actual. La referencia vigente es el ledger de Production (69 entradas) y el postflight anterior. No editar retrospectivamente el SQL de una migración aplicada; cualquier cambio funcional futuro debe ser una nueva migración versionada y autorizada.
+
