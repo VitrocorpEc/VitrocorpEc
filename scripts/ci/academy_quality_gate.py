@@ -67,7 +67,10 @@ def tracked_html_files() -> list[Path]:
         paths = [Path(item.decode("utf-8")) for item in result.stdout.split(b"\0") if item]
     except (FileNotFoundError, subprocess.CalledProcessError):
         paths = sorted(Path(".").rglob("*.html"))
-    return [\n        path for path in paths\n        if path.is_file() and (path.name == "academy.html" or path.stem.startswith("academy-"))\n    ]
+    return [
+        path for path in paths
+        if path.is_file() and (path.name == "academy.html" or path.stem.startswith("academy-"))
+    ]
 
 
 def check_html_and_javascript() -> tuple[int, int]:
