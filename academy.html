@@ -345,6 +345,10 @@
         <h2>Mis cursos</h2>
         <div class="dash-list" id="my-courses"><div class="dash-empty">Consultando tus matrículas…</div></div>
       </section>
+      <section class="dash-section student-certificates" id="student-certificates" aria-label="Mis certificados">
+        <h2>Mis certificados</h2>
+        <div id="student-certificate-list" class="dash-list" role="status" aria-live="polite"><p class="learning-note">Consultando certificados…</p></div>
+      </section>
       <section class="dash-section">
         <h2>Cursos disponibles</h2>
         <div class="dash-list" id="available-courses"><div class="dash-empty">Consultando el catálogo…</div></div>
@@ -524,9 +528,6 @@
         <div class="course-progress-track" role="progressbar" id="student-progress-bar" aria-label="Progreso del curso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="course-progress-fill" id="student-progress-fill"></div></div>
         <small id="student-progress-detail">0 de 0 sesiones completadas</small>
       </div>
-      <section class="student-certificates" id="student-certificates" aria-label="Mis certificados">
-        <h3>Mis certificados</h3><div id="student-certificate-list" class="dash-list"><p class="learning-note">Consultando certificados…</p></div>
-      </section>
       <div class="learning-modules" id="learning-modules"><div class="dash-empty">Cargando módulos…</div></div>
       <div class="learning-player" id="learning-player"><h3>Selecciona una sesión</h3><p class="learning-note">Aquí aparecerán el video, la lectura y las actividades de la sesión.</p></div>
       <section class="student-support-materials" id="student-support-materials" hidden aria-label="Materiales complementarios del curso">
@@ -860,6 +861,7 @@
         });
       }
       await loadStudentPayments(user);
+      await loadStudentCertificates(user.id);
       const { data: adminStatus, error: adminStatusError } = await supabase.rpc('is_current_user_admin');
       const adminDashboard = document.getElementById('admin-dashboard');
       if (!adminStatusError && adminStatus === true) {
@@ -1027,28 +1029,34 @@ body{background:#f7f3e9;color:#173b31;font-family:Baskerville,"Palatino Linotype
 </main></body></html>`;
       win.document.open();win.document.write(html);win.document.close();
     }
-    async function loadStudentCertificates(){
+    async function loadStudentCertificates(userId){
       const list=document.getElementById('student-certificate-list');
-      list.replaceChildren();
-      const {data,error}=await supabase.from('academy_certificates')
-        .select('certificate_code,student_name,course_title,issued_at,status')
-        .eq('user_id',studentClassroom.userId).eq('course_id',studentClassroom.courseId)
-        .order('issued_at',{ascending:false});
-      if(error)throw error;
-      if(!data?.length){list.append(classroomText('p','Aún no hay certificados emitidos para este curso. Cuando completes los requisitos y el equipo académico emita el certificado, aparecerá aquí.','learning-note'));return;}
-      data.forEach(certificate=>{
-        const item=classroomText('article','','student-certificate-item');
-        item.append(classroomText('strong',certificate.course_title||'Certificado académico'));
-        item.append(classroomText('small','Código: '+certificate.certificate_code));
-        item.append(classroomText('small','Emitido: '+new Date(certificate.issued_at).toLocaleDateString('es-EC')+' · Estado: '+(certificate.status==='issued'?'Válido':'Revocado')));
-        if(certificate.status==='issued'){
-          const button=classroomText('button','Ver / imprimir certificado','lesson-select');
-          button.type='button';
-          button.addEventListener('click',()=>printAcademyCertificate(certificate));
-          item.append(button);
-        }
-        list.append(item);
-      });
+      if(!list)return;
+      list.replaceChildren(classroomText('p','Consultando tus certificados…','learning-note'));
+      try{
+        const {data,error}=await supabase.from('academy_certificates')
+          .select('certificate_code,student_name,course_title,issued_at,status')
+          .eq('user_id',userId)
+          .order('issued_at',{ascending:false});
+        if(error)throw error;
+        list.replaceChildren();
+        if(!data?.length){list.append(classroomText('p','Todavía no tienes certificados emitidos. Cuando el equipo académico emita uno a tu nombre, aparecerá aquí.','learning-note'));return;}
+        data.forEach(certificate=>{
+          const item=classroomText('article','','student-certificate-item');
+          item.append(classroomText('strong',certificate.course_title||'Certificado académico'));
+          item.append(classroomText('small','Código: '+certificate.certificate_code));
+          item.append(classroomText('small','Emitido: '+new Date(certificate.issued_at).toLocaleDateString('es-EC')+' · Estado: '+(certificate.status==='issued'?'Válido':'Revocado')));
+          if(certificate.status==='issued'){
+            const button=classroomText('button','Ver / imprimir certificado','lesson-select');
+            button.type='button';
+            button.addEventListener('click',()=>printAcademyCertificate(certificate));
+            item.append(button);
+          }
+          list.append(item);
+        });
+      }catch(error){
+        list.replaceChildren(classroomText('p','No se pudieron cargar tus certificados. '+(error.message||'Inténtalo nuevamente.'),'activity-warning'));
+      }
     }
     async function loadStudentSupportMaterials(){
       const section=document.getElementById('student-support-materials');
@@ -1383,7 +1391,7 @@ body{background:#f7f3e9;color:#173b31;font-family:Baskerville,"Palatino Linotype
         });
         if(studentClassroom.lessons.length)renderStudentLesson(studentClassroom.lessons[0]);
         else learningPlayer.replaceChildren(classroomText('p','No hay sesiones publicadas en los módulos visibles.','learning-note'));
-        await Promise.all([loadStudentCertificates(),loadStudentSupportMaterials()]);
+        await loadStudentSupportMaterials();
       }catch(error){
         learningModules.replaceChildren(classroomText('p','No se pudo cargar el aula. '+(error.message||''),'activity-warning'));
       }
