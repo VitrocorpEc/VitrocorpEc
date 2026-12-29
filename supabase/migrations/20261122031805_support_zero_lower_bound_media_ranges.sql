@@ -1,0 +1,1 @@
+alter table public.lab_media_recipe_components drop constraint if exists lab_media_recipe_components_quantity_min_check; alter table public.lab_media_recipe_components add constraint lab_media_recipe_components_quantity_min_check check (quantity_min is null or quantity_min >= 0);

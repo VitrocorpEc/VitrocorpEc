@@ -1,10 +1,14 @@
 # VitroCorp Academy — migraciones Supabase
 
-Este directorio versiona la migración de endurecimiento de `public.lesson_progress`.
+Este directorio contiene el snapshot versionado del historial de migraciones de **Production** de VitroCorp Academy, junto al candidato de ciclo de certificados aún no aplicado.
 
-## Estado del repositorio y del historial
+## Estado del repositorio y del historial — corte 29/12/2026
 
-La rama base `a9731e3d321df0b575f0915afc339e51d155d0ed` no contiene `supabase/config.toml` ni los archivos históricos de migraciones versionadas. El proyecto Supabase de Producción sí conserva un historial de migraciones aplicadas. El repositorio y el historial remoto todavía no están reconciliados; por eso **no ejecutar `supabase db push` ni asumir que un despliegue automatizado recogerá este archivo** hasta recuperar/versionar los históricos y verificar explícitamente la configuración del proyecto.
+Se recuperaron las 68 filas de `supabase_migrations.schema_migrations` de Production, incluyendo la sentencia SQL de cada registro, y se reconstruyeron los archivos históricos con sus versiones/nombres exactos. El manifiesto `supabase/reconciliation/production-migration-ledger-20261229.csv` conserva conteo, longitud y MD5 del SQL fuente.
+
+Esta rama es **Production-canonical**. Pilot mantiene una discrepancia independiente para `lesson_progress_publication_gate`: Pilot registra `20261223181241`, mientras Production registra `20261228030141`. El cuerpo SQL es el mismo salvo una línea en blanco final. La copia de Pilot se conserva fuera de `supabase/migrations/` en `supabase/reconciliation/pilot-history/`; no usar esta rama para un `db push` hacia Pilot.
+
+La recuperación/versionado no aplica ninguna migración. **No ejecutar `supabase db push` ni `migration repair`** hasta revisar el diff de recuperación, incorporar/verificar `supabase/config.toml`, comprobar la conexión contra el proyecto destino y ejecutar primero el plan de validación en modo dry-run. La migración candidata de certificados sigue sin aplicar y requiere autorización explícita para cualquier DDL en Production.
 
 ### Aplicación verificada en Recovery QA
 
