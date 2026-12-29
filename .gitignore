@@ -1,0 +1,3 @@
+# Local Supabase CLI state (linked project refs, temporary metadata, local services)
+supabase/.temp/
+supabase/.branches/

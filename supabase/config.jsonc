@@ -1,0 +1,12 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Production-canonical migration branch. This file is local CLI config only;
+  // it does not link, migrate, or change any hosted Supabase project.
+  "project_id": "vitrocorp-ec",
+  "db": {
+    "major_version": 17,
+    "migrations": {
+      "enabled": true
+    }
+  }
+}

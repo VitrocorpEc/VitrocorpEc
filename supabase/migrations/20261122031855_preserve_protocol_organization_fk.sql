@@ -1,0 +1,1 @@
+alter table public.lab_media_protocols drop constraint if exists lab_media_protocols_recipe_fk; alter table public.lab_media_protocols add constraint lab_media_protocols_recipe_fk foreign key (organization_id,linked_recipe_id) references public.lab_media_recipes(organization_id,id) on delete restrict;

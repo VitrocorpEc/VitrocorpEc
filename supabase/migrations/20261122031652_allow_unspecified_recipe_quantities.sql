@@ -1,0 +1,1 @@
+alter table public.lab_media_recipe_components alter column quantity drop not null;

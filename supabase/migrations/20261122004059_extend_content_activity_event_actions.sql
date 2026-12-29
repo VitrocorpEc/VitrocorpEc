@@ -1,0 +1,2 @@
+alter table public.content_approval_events drop constraint if exists content_approval_events_action_check;
+alter table public.content_approval_events add constraint content_approval_events_action_check check (action = any (array['created'::text, 'updated'::text, 'submitted'::text, 'approved'::text, 'rejected'::text, 'changes_requested'::text, 'scheduled'::text, 'unscheduled'::text, 'published'::text]));
