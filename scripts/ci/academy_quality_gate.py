@@ -67,13 +67,13 @@ def tracked_html_files() -> list[Path]:
         paths = [Path(item.decode("utf-8")) for item in result.stdout.split(b"\0") if item]
     except (FileNotFoundError, subprocess.CalledProcessError):
         paths = sorted(Path(".").rglob("*.html"))
-    return [path for path in paths if path.is_file()]
+    return [\n        path for path in paths\n        if path.is_file() and (path.name == "academy.html" or path.stem.startswith("academy-"))\n    ]
 
 
 def check_html_and_javascript() -> tuple[int, int]:
     html_files = tracked_html_files()
     if not html_files:
-        raise RuntimeError("No tracked HTML files were found.")
+        raise RuntimeError("No tracked Academy HTML files were found.")
 
     checked_scripts = 0
     with tempfile.TemporaryDirectory(prefix="academy-ci-") as temp_dir:
