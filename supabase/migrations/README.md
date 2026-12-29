@@ -37,15 +37,21 @@ Se eliminó el progreso temporal y la matrícula creada para la prueba; el curso
 
 Durante el montaje temporal se escribió `updated_at=now()` en el curso, sus módulos y sesiones. Se restauraron sus estados editoriales, pero no se capturaron los timestamps anteriores; por tanto, no se afirma que los valores históricos exactos de `updated_at` hayan sido restaurados.
 
-## Aplicación futura en Producción
+## Siguiente validación para el release de Production — corte 29/12/2026
 
-Antes de cualquier aplicación en Producción:
+**Reconciliación del historial: PASS.** La carpeta `supabase/migrations/` contiene ahora 68/68 archivos históricos que coinciden por versión y nombre con el ledger consultado en Production. Se conserva la huella de cada sentencia en `supabase/reconciliation/production-migration-ledger-20261229.csv`. El archivo de evaluaciones coincide exactamente con el SQL remoto. El archivo `lesson_progress_publication_gate` de Production usa la versión `20261228030141`; la versión `20261223181241` de Pilot se conserva por separado fuera de la carpeta de migraciones.
 
-1. Mantener alineados el archivo `20261223181241_lesson_progress_publication_gate.sql` y el registro de Pilot `20261223181241` (reconciliación puntual completada); antes de automatizar o aplicar en Producción, reconciliar el historial histórico completo y la configuración del repositorio con el proyecto de destino.
-2. Revisar el diff final y conservar la evidencia de las políticas actuales.
-3. Mantener la aceptación funcional en un entorno aislado. En Restore-Test se verificaron acceso al aula, progreso, envío y revisión de evaluación, carga/lectura del archivo de Deber 1 y limpieza del objeto Storage y su registro. También se validó la carga simultánea de dos asignaciones en S1. No usar la cuenta administradora como estudiante ni el Preview conectado a Producción para escrituras.
-4. Obtener autorización explícita para la acción concreta en Producción.
-5. Después de la aplicación, verificar políticas INSERT/UPDATE, trigger y función, y confirmar que las políticas SELECT/admin siguen intactas.
+**Esto no autoriza aplicar nada.** En esta rama el único archivo pendiente de Production es el candidato `20261229150622_academy_certificate_lifecycle.sql`.
+
+Antes de cualquier aplicación:
+
+1. Generar/revisar `supabase/config.toml` con Supabase CLI 3.4.0 y verificar que el proyecto enlazado sea exactamente `vitrocorp-ec` (`saxwbaiebvqfltumuqqo`). No enlazar Pilot con esta rama.
+2. Ejecutar `supabase migration list --linked` en modo de lectura y comprobar que las 68 versiones locales/remotas coincidan, sin reparar ni alterar el ledger.
+3. Ejecutar únicamente `supabase db push --dry-run --linked`; el resultado esperado es que el único cambio propuesto sea `20261229150622_academy_certificate_lifecycle`. Si aparece cualquier otra versión, detenerse e investigar.
+4. Revisar el diff, el backup y el plan de reversión; obtener autorización expresa para aplicar el candidato en Production. No ejecutar `db push` real antes de esa autorización.
+5. Después de una aplicación autorizada, verificar funciones, grants, RLS, índice parcial, ausencia de duplicados y reglas de elegibilidad. Mantener el E2E de certificado para el primer estudiante elegible legítimo.
+
+En Restore-Test ya se completaron los E2E de aula, pagos y ciclo de certificados. No repetir esas pruebas sin una regresión. No usar la cuenta administradora como estudiante ni el Preview conectado a Production para escrituras.
 
 ## Alcance de la migración
 
