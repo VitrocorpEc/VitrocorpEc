@@ -968,8 +968,8 @@ body{background:#f7f3e9;color:#173b31;font-family:Baskerville,"Palatino Linotype
 .certificate{position:relative;width:100%;min-height:278mm;margin:0 auto;border:7px double #173b31;padding:10mm 13mm 9mm;text-align:center;background:#faf8f0;display:flex;flex-direction:column;align-items:center;overflow:hidden;break-inside:avoid}
 .certificate:before{content:"";position:absolute;inset:3mm;border:1px solid #b38a43;pointer-events:none}
 .certificate:after{content:"";position:absolute;inset:5mm;border:1px solid rgba(23,59,49,.28);pointer-events:none}
-.corner{position:absolute;font-size:22px;line-height:1;color:#b38a43;z-index:1}
-.corner.tl{top:5mm;left:5mm}.corner.tr{top:5mm;right:5mm}.corner.bl{bottom:5mm;left:5mm}.corner.br{bottom:5mm;right:5mm}
+.corner{position:absolute;display:block;width:9mm;height:9mm;font-size:0;line-height:0;border-color:#b38a43;border-style:solid;z-index:1}
+.corner.tl{top:5mm;left:5mm;border-width:1px 0 0 1px}.corner.tr{top:5mm;right:5mm;border-width:1px 1px 0 0}.corner.bl{bottom:5mm;left:5mm;border-width:0 0 1px 1px}.corner.br{bottom:5mm;right:5mm;border-width:0 1px 1px 0}
 .logo{display:block;width:35mm;max-height:26mm;object-fit:contain;margin:1mm auto 2mm}
 .academy{font:700 10px/1.4 Georgia,serif;letter-spacing:4px;text-transform:uppercase;color:#8a6a32;margin:1mm 0 3mm}
 .rule{display:flex;align-items:center;gap:3mm;width:72%;margin:1mm auto 4mm;color:#b38a43;font-size:12px}
