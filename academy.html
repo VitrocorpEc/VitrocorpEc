@@ -173,6 +173,17 @@
     .admin-review-form textarea{min-height:84px;resize:vertical}
     .admin-review-form button{justify-self:start;border:0;border-radius:8px;background:#2d6a4f;color:#fff;padding:9px 12px;font:600 .84rem 'DM Sans';cursor:pointer}
     .admin-review-form button:disabled{opacity:.55;cursor:wait}
+    .admin-certificate-revocation-form[hidden]{display:none}
+    .admin-certificate-revocation-form label{margin:0;font-size:.86rem;font-weight:600;color:#294d39}
+    .admin-certificate-revocation-form textarea{width:100%;min-width:0;min-height:84px;resize:vertical;border:1px solid #d8e1d8;border-radius:8px;padding:9px;font:inherit}
+    .admin-certificate-revocation-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .admin-certificate-revoke-button,.admin-certificate-revoke-confirm,.admin-certificate-revoke-cancel{border:0;border-radius:8px;padding:9px 12px;font:600 .84rem 'DM Sans',sans-serif;cursor:pointer}
+    .admin-review-form .admin-certificate-revoke-button,
+    .admin-review-form .admin-certificate-revoke-confirm{background:#fff0ed;color:#8a3327}
+    .admin-review-form .admin-certificate-revoke-cancel{background:#edf5ef;color:#214b37}
+    .admin-review-form .admin-certificate-revoke-button:disabled,
+    .admin-review-form .admin-certificate-revoke-confirm:disabled,
+    .admin-review-form .admin-certificate-revoke-cancel:disabled{opacity:.55;cursor:not-allowed}
     @media(max-width:600px){.admin-payment-manager,.admin-academic-review{padding:13px}}
     .content-manager{display:grid;gap:18px;background:#f8fbf8;border:1px solid #dce9df;border-radius:14px;padding:18px}
     .content-manager h3{font:700 1rem Syne,sans-serif;color:#214b37;margin:0 0 8px}
@@ -405,6 +416,16 @@
         </form>
         <p class="admin-payment-note" id="admin-certificate-message" role="status" aria-live="polite">La emisión requiere matrícula activa, todas las sesiones completadas y tareas/evaluaciones aprobadas.</p>
         <p class="admin-payment-note"><a id="admin-certificate-verify-link" hidden target="_blank" rel="noopener noreferrer">Abrir verificación pública del certificado</a></p>
+      </section>
+
+      <section class="admin-academic-review" aria-label="Historial y revocación de certificados">
+        <div class="admin-payment-head">
+          <div><h3>Historial de certificados</h3><p class="admin-payment-note">Consulta los certificados registrados. Los certificados emitidos pueden revocarse indicando un motivo; la operación se procesa mediante la RPC administrativa.</p></div>
+          <button class="admin-payment-refresh" type="button" id="admin-certificate-records-refresh">Actualizar historial</button>
+        </div>
+        <p class="admin-payment-note" id="admin-certificate-records-status" role="status" aria-live="polite">Cargando certificados...</p>
+        <p class="admin-payment-note" id="admin-certificate-records-feedback" role="status" aria-live="polite"></p>
+        <div class="admin-review-list" id="admin-certificate-record-list"><div class="dash-empty">Consultando certificados...</div></div>
       </section>
 
       <section class="content-manager" aria-label="Gestión de módulos y lecciones">
@@ -872,6 +893,7 @@
         await loadAdminEnrollments();
         await loadAdminAcademicReviews();
         await loadAdminCertificateCandidates();
+        await loadAdminCertificateRecords();
       } else {
         adminDashboard.hidden = true;
       }
@@ -1540,6 +1562,140 @@ body{background:#f7f3e9;color:#173b31;font-family:Baskerville,"Palatino Linotype
         message.textContent=error.message||"No se pudieron consultar las matrículas.";
       }
     }
+    async function loadAdminCertificateRecords(){
+      const list=document.getElementById("admin-certificate-record-list");
+      const status=document.getElementById("admin-certificate-records-status");
+      if(!list||!status)return;
+      list.replaceChildren();
+      status.textContent="Consultando certificados...";
+      try{
+        const {data,error}=await supabase.from("academy_certificates")
+          .select("id,certificate_code,student_name,course_title,status,issued_at,revoked_at,revocation_reason")
+          .order("issued_at",{ascending:false}).limit(100);
+        if(error)throw error;
+        const records=data||[];
+        if(!records.length){
+          status.textContent="No hay certificados registrados.";
+          list.append(adminText("div","Cuando se emita un certificado, aparecerá en este historial.","dash-empty"));
+          return;
+        }
+        status.textContent=records.length+" certificado(s) en el historial. Se muestran como máximo los 100 registros más recientes.";
+        records.forEach(record=>{
+          const card=document.createElement("article");
+          card.className="admin-review-card";
+          card.append(adminText("strong",(record.student_name||"Estudiante")+" · "+(record.course_title||"Curso")));
+          const state=record.status==="issued"?"Emitido":record.status==="revoked"?"Revocado":record.status||"Desconocido";
+          card.append(adminText("div","Estado: "+state+" · Emitido: "+paymentDate(record.issued_at),"admin-review-meta"));
+          card.append(adminText("div","Código: "+(record.certificate_code||"—"),"admin-review-meta"));
+          if(record.status==="revoked"){
+            card.append(adminText("div","Revocado: "+paymentDate(record.revoked_at),"admin-review-meta"));
+            if(record.revocation_reason)card.append(adminText("div","Motivo: "+record.revocation_reason,"admin-payment-note"));
+          }
+          const actions=document.createElement("div");
+          actions.className="admin-payment-actions";
+          const verifyLink=document.createElement("a");
+          verifyLink.href=window.location.origin+window.location.pathname+"?verify="+encodeURIComponent(record.certificate_code||"");
+          verifyLink.target="_blank";
+          verifyLink.rel="noopener noreferrer";
+          verifyLink.textContent="Verificar certificado";
+          actions.append(verifyLink);
+          card.append(actions);
+          if(record.status==="issued"){
+            const revokeButton=document.createElement("button");
+            revokeButton.type="button";
+            revokeButton.className="admin-certificate-revoke-button";
+            revokeButton.textContent="Revocar certificado";
+            const revokeForm=document.createElement("form");
+            revokeForm.className="admin-review-form admin-certificate-revocation-form";
+            revokeForm.id="admin-certificate-revoke-form-"+record.id;
+            revokeForm.hidden=true;
+            revokeButton.setAttribute("aria-controls",revokeForm.id);
+            revokeButton.setAttribute("aria-expanded","false");
+            const reasonId="admin-certificate-revoke-reason-"+record.id;
+            const reasonLabel=document.createElement("label");
+            reasonLabel.htmlFor=reasonId;
+            reasonLabel.textContent="Motivo de revocación (obligatorio)";
+            const reason=document.createElement("textarea");
+            reason.id=reasonId;
+            reason.name="revocation_reason";
+            reason.required=true;
+            reason.maxLength=1000;
+            reason.rows=3;
+            reason.placeholder="Describe brevemente por qué se revoca este certificado.";
+            const formFeedback=adminText("p","","admin-payment-note");
+            formFeedback.setAttribute("role","status");
+            formFeedback.setAttribute("aria-live","polite");
+            const formActions=document.createElement("div");
+            formActions.className="admin-certificate-revocation-actions";
+            const cancelButton=document.createElement("button");
+            cancelButton.type="button";
+            cancelButton.className="admin-certificate-revoke-cancel";
+            cancelButton.textContent="Cancelar";
+            const confirmButton=document.createElement("button");
+            confirmButton.type="submit";
+            confirmButton.className="admin-certificate-revoke-confirm";
+            confirmButton.textContent="Confirmar revocación";
+            formActions.append(cancelButton,confirmButton);
+            revokeForm.append(reasonLabel,reason,formFeedback,formActions);
+            revokeButton.addEventListener("click",()=>{
+              revokeForm.hidden=false;
+              revokeButton.disabled=true;
+              revokeButton.setAttribute("aria-expanded","true");
+              reason.focus();
+            });
+            cancelButton.addEventListener("click",()=>{
+              revokeForm.reset();
+              formFeedback.textContent="";
+              revokeForm.hidden=true;
+              revokeButton.disabled=false;
+              revokeButton.setAttribute("aria-expanded","false");
+              revokeButton.focus();
+            });
+            revokeForm.addEventListener("submit",async event=>{
+              event.preventDefault();
+              const reasonText=reason.value.trim();
+              if(!reasonText){
+                formFeedback.textContent="Escribe un motivo de revocación.";
+                reason.focus();
+                return;
+              }
+              if(!window.confirm("La revocación cambia el estado del certificado y conserva su historial. ¿Confirmas esta operación?"))return;
+              confirmButton.disabled=true;
+              cancelButton.disabled=true;
+              reason.disabled=true;
+              formFeedback.textContent="Procesando revocación...";
+              try{
+                const {data,error}=await supabase.rpc("admin_revoke_academy_certificate",{
+                  p_certificate_id:record.id,
+                  p_reason:reasonText
+                });
+                if(error)throw error;
+                const result=Array.isArray(data)?data[0]:data;
+                if(!result||result.id!==record.id||result.status!=="revoked"){
+                  throw new Error("La base de datos no confirmó la revocación del certificado.");
+                }
+                await loadAdminCertificateRecords();
+                const feedback=document.getElementById("admin-certificate-records-feedback");
+                if(feedback)feedback.textContent="Certificado "+(result.certificate_code||record.certificate_code)+" revocado correctamente.";
+              }catch(error){
+                formFeedback.textContent=error.message||"No se pudo revocar el certificado.";
+                confirmButton.disabled=false;
+                cancelButton.disabled=false;
+                reason.disabled=false;
+              }
+            });
+            actions.append(revokeButton);
+            card.append(revokeForm);
+          }
+          list.append(card);
+        });
+      }catch(error){
+        status.textContent="No se pudo cargar el historial de certificados.";
+        list.append(adminText("div",error.message||"Error al consultar certificados.","dash-empty"));
+      }
+    }
+    const adminCertificateRecordsRefresh=document.getElementById("admin-certificate-records-refresh");
+    if(adminCertificateRecordsRefresh)adminCertificateRecordsRefresh.addEventListener("click",loadAdminCertificateRecords);
     const adminCertificateSelect=document.getElementById("admin-certificate-enrollment");
     const adminCertificateName=document.getElementById("admin-certificate-student-name");
     if(adminCertificateSelect){
